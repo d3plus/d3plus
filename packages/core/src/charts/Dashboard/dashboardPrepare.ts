@@ -47,6 +47,8 @@ export function prepareCharts(dashboard: LegendHost): void {
     Record<string, unknown> | undefined;
   for (const child of children) {
     const nested = "_dashboard" in child.chart;
+    if (nested)
+      (child.chart as unknown as LegendHost)._dashboard.parent = dashboard;
     applyChartConfig(
       child,
       nested

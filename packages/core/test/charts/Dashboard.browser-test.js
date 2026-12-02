@@ -710,7 +710,7 @@ for (const renderer of ["svg", "canvas"]) {
     region), with `outer` and `inner` config added, and resolves each
     legend's entries.
 */
-const nestedLegends = ({outer = {}, inner = {}, extra = false, reverse}) =>
+const nestedLegends = ({outer = {}, inner = {}, extra = 0, reverse}) =>
   new Promise(resolve => {
     if (reverse)
       outer = {
@@ -735,8 +735,14 @@ const nestedLegends = ({outer = {}, inner = {}, extra = false, reverse}) =>
           });
       }),
     );
-    if (extra)
-      data.push({region: "Oceania", country: "Fiji", year: 2024, revenue: 4});
+    [
+      ["Oceania", "Fiji"],
+      ["Africa", "Kenya"],
+    ]
+      .slice(0, extra)
+      .forEach(([region, country]) =>
+        data.push({region, country, year: 2024, revenue: 4}),
+      );
     const latest = data.filter(d => d.year === 2024);
     const d3plus = window.d3plus;
     const innerDash = new d3plus.Dashboard().config(inner).charts([
@@ -769,7 +775,7 @@ const nestedLegends = ({outer = {}, inner = {}, extra = false, reverse}) =>
         {
           chart: "Pie",
           config: {
-            data: latest.filter(d => d.region !== "Oceania"),
+            data: latest.filter(d => !["Oceania", "Africa"].includes(d.region)),
             groupBy: "region",
             value: "revenue",
           },
@@ -800,24 +806,29 @@ it("Dashboard: with the outer legend off, a nested dashboard draws its own", asy
 });
 
 it("Dashboard: a nested dashboard the outer legendChart leaves out draws only the entries the outer lacks", async () => {
-  const result = await render(box, nestedLegends, {
+  const two = await render(box, nestedLegends, {
     outer: {legendChart: 0},
-    extra: true,
+    extra: 2,
   });
-  assert.deepStrictEqual(
-    result,
-    {
-      outer: ["Americas", "Asia", "Europe"],
-      inner: ["Oceania"],
-    },
-    JSON.stringify(result),
-  );
+  assert.deepStrictEqual(two, {
+    outer: ["Americas", "Asia", "Europe"],
+    inner: ["Africa", "Oceania"],
+  });
+  // Like any legend, one with a single entry stays hidden.
+  const one = await render(box, nestedLegends, {
+    outer: {legendChart: 0},
+    extra: 1,
+  });
+  assert.deepStrictEqual(one, {
+    outer: ["Americas", "Asia", "Europe"],
+    inner: [],
+  });
 });
 
 it("Dashboard: an inner legendChart limits what the outer legend gathers from it", async () => {
   const result = await render(box, nestedLegends, {
     inner: {legendChart: 0},
-    extra: true,
+    extra: 1,
   });
   // The inner's line plot holds Oceania's only row in 2024, so does its bar
   // chart; with legendChart 0 the outer gathers the bar chart alone.
@@ -832,3 +843,83 @@ it("Dashboard: a nested dashboard sorts its legend the way the outer one does", 
   });
   assert.deepStrictEqual(result.inner, ["Europe", "Asia", "Americas"]);
 });
+
+for (const renderer of ["svg", "canvas"]) {
+  it(`Dashboard ${renderer}: URL data arriving in a nested chart redraws the outer dashboard once, which gathers it`, async () => {
+    const result = await render(
+      box,
+      kind =>
+        new Promise(resolve => {
+          const d3plus = window.d3plus;
+          const rows = [
+            {region: "Americas", country: "Brazil", revenue: 10},
+            {region: "Europe", country: "France", revenue: 12},
+          ];
+          const remote = [
+            ...rows,
+            {region: "Oceania", country: "Fiji", revenue: 4},
+          ];
+          const original = window.fetch;
+          window.fetch = async (url, init) =>
+            String(url).endsWith("/__dash/rows.json")
+              ? new Promise(done =>
+                  setTimeout(
+                    () =>
+                      done(new Response(JSON.stringify(remote), {status: 200})),
+                    300,
+                  ),
+                )
+              : original(url, init);
+          const inner = new d3plus.Dashboard().charts([
+            {
+              chart: "BarChart",
+              config: {
+                data: "/__dash/rows.json",
+                groupBy: "country",
+                color: "region",
+                x: "country",
+                y: "revenue",
+              },
+            },
+          ]);
+          const outer = new d3plus.Dashboard()
+            .select("#dash")
+            .duration(0)
+            .renderer(kind)
+            .charts([
+              {
+                chart: "Pie",
+                config: {data: rows, groupBy: "region", value: "revenue"},
+              },
+              inner,
+            ]);
+          const entries = d =>
+            (d._legendClass?.data() ?? []).map(e => e.__d3plusLegendEntry);
+          let renders = 0;
+          const render = outer.render.bind(outer);
+          outer.render = (...args) => (renders++, render(...args));
+          outer.render();
+          let before;
+          setTimeout(() => (before = entries(outer)), 150);
+          setTimeout(() => {
+            window.fetch = original;
+            resolve({
+              before,
+              after: entries(outer),
+              inner: entries(inner),
+              renders,
+            });
+          }, 1500);
+        }),
+      renderer,
+    );
+    assert.deepStrictEqual(result.before, ["Americas", "Europe"]);
+    assert.deepStrictEqual(result.after, ["Americas", "Europe", "Oceania"]);
+    assert.deepStrictEqual(result.inner, []);
+    assert.strictEqual(
+      result.renders,
+      2,
+      "the first draw, and one outer redraw for the arrival",
+    );
+  });
+}

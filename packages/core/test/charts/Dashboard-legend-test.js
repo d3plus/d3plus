@@ -1,7 +1,6 @@
 import {it} from "vitest";
 import assert from "assert";
 import {
-  dashboardLegendRule,
   ENTRY_KEY,
   entryAccessor,
   entryKey,
@@ -112,18 +111,6 @@ it("Dashboard: treeCharts gathers a nested dashboard's charts, readying it first
   );
 });
 
-it("Dashboard: dashboardLegendRule shows a lone entry only in a nested dashboard", () => {
-  const viz = {
-    _defaultLegend: (config, arr) => arr.length > 1,
-    _dashboard: {legend: legendState()},
-  };
-  assert.strictEqual(dashboardLegendRule.call(viz, {}, [1]), false);
-  assert.strictEqual(dashboardLegendRule.call(viz, {}, [1, 2]), true);
-  viz._dashboard.legend.covered = new Set(["Asia"]);
-  assert.strictEqual(dashboardLegendRule.call(viz, {}, [1]), true);
-  assert.strictEqual(dashboardLegendRule.call(viz, {}, []), false);
-});
-
 it("Dashboard: entryAccessor ignores a color the chart's class sets itself", () => {
   const own = () => "#1c7ed6";
   const kpi = {
@@ -133,4 +120,26 @@ it("Dashboard: entryAccessor ignores a color the chart's class sets itself", () 
   assert.strictEqual(entryAccessor(kpi)({metric: "Revenue"}), "Revenue");
   kpi.schema.color = d => d.region;
   assert.strictEqual(entryAccessor(kpi)({region: "North"}), "North");
+});
+
+it("Dashboard: renderTree redraws the top of the tree, marking nested dashboards to redraw", async () => {
+  const {renderTree} =
+    await import("../../src/charts/Dashboard/dashboardRender.ts");
+  const renders = [];
+  const node = (name, children = []) => ({
+    name,
+    render: () => renders.push(name),
+    _dashboard: {children: children.map(chart => ({chart}))},
+  });
+  const inner = node("inner");
+  const middle = node("middle", [inner]);
+  const top = node("top", [middle]);
+  inner._dashboard.parent = middle;
+  middle._dashboard.parent = top;
+  renderTree(inner);
+  assert.deepStrictEqual(renders, ["top"]);
+  assert.ok(top._dashboard.children[0].dirty, "the middle dashboard redraws");
+  assert.ok(middle._dashboard.children[0].dirty, "and the inner one");
+  renderTree(top);
+  assert.deepStrictEqual(renders, ["top", "top"]);
 });

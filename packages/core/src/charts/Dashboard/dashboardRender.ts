@@ -42,6 +42,8 @@ export interface DashboardState {
   pending: number;
   /** Called once no chart render is pending. */
   waiters: (() => void)[];
+  /** The dashboard this one is nested in, if any. */
+  parent?: DashboardHost;
 }
 
 /** The dashboard, as the functions here read it. */
@@ -64,6 +66,25 @@ export function staleLegendRows(
   if (!legend.sources.includes(child)) return false;
   if (typeof child.chart._userData !== "string") return false;
   return !legend.signature.includes(chartRows(child.chart as never));
+}
+
+/**
+    Redraws the top of the dashboard tree `dashboard` sits in, so every
+    legend in it gathers again: each nested dashboard on the way up is
+    marked to redraw with it, while charts whose box and config haven't
+    changed keep their draw.
+*/
+export function renderTree(dashboard: DashboardHost): void {
+  let top = dashboard;
+  for (let parent = top._dashboard.parent; parent;) {
+    const entry = parent._dashboard.children.find(
+      c => (c.chart as unknown) === top,
+    );
+    if (entry) entry.dirty = true;
+    top = parent;
+    parent = top._dashboard.parent;
+  }
+  top.render?.();
 }
 
 /** A new, empty dashboard state. */
@@ -203,9 +224,16 @@ function prepareChild(
     child.drawn = true;
     recordReadings(child);
     queueSettle(dashboard);
-    // A legend chart that loaded its data from a URL has rows for the legend now.
-    if (staleLegendRows(dashboard._dashboard.legend, child))
-      dashboard.render?.();
+    // A legend chart that loaded its data from a URL has rows for the
+    // legend now: redraw the top of the tree, once per arrival.
+    const rows = chartRows(child.chart as never);
+    if (
+      rows !== child.requestedRows &&
+      staleLegendRows(dashboard._dashboard.legend, child)
+    ) {
+      child.requestedRows = rows;
+      renderTree(dashboard);
+    }
   };
 }
 

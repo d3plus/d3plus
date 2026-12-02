@@ -53,7 +53,11 @@ export interface DashboardLegendState {
 
 /** The dashboard, as the shared legend reads and writes it. */
 export type LegendHost = Viz & {
-  _dashboard: {children: DashboardChild[]; legend: DashboardLegendState};
+  _dashboard: {
+    children: DashboardChild[];
+    legend: DashboardLegendState;
+    parent?: unknown;
+  };
   _linkBy?: RowFn;
 };
 
@@ -386,37 +390,14 @@ export function syncDashboardLegend(
 /**
     Sets up the dashboard to draw its gathered rows as legend entries:
     grouped by entry, then by each chart's id, colored by entry, and sorted
-    by entry (so the dashboards in one tree list entries alike), with the
-    legend shown by `dashboardLegendRule`.
+    by entry (so the dashboards in one tree list entries alike).
 */
 export function legendGrouping(dashboard: {
   groupBy(_: string[]): unknown;
   color(_: string): unknown;
   legendSort(_: (a: DataPoint, b: DataPoint) => number): unknown;
-  legend(_: LegendRule): unknown;
 }): void {
   dashboard.groupBy([ENTRY_KEY, ID_KEY]);
   dashboard.color(ENTRY_KEY);
   dashboard.legendSort(entrySort);
-  dashboard.legend(dashboardLegendRule);
-}
-
-/** A legend rule: whether the legend shows, given its entries. */
-type LegendRule = (this: unknown, config: unknown, arr: DataPoint[]) => unknown;
-
-/**
-    The dashboard's `legend` rule: the chart default (two or more entries),
-    except that a dashboard nested in one whose legend already shows some
-    entries shows even a single entry of its own, so every entry in the tree
-    is named somewhere.
-*/
-export function dashboardLegendRule(
-  this: unknown,
-  config: unknown,
-  arr: DataPoint[],
-): unknown {
-  const viz = this as Partial<LegendHost> & {_defaultLegend?: LegendRule};
-  if (viz._dashboard?.legend.covered?.size && arr.length) return true;
-  const fallback = viz._defaultLegend;
-  return fallback ? fallback.call(viz, config, arr) : arr.length > 1;
 }

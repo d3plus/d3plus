@@ -98,7 +98,7 @@ Every chart takes the dashboard's `theme`, `locale`, and renderer. `chartConfig`
 
 ## Nesting dashboards
 
-A chart in a dashboard can be another Dashboard, which lays its own charts out in its cell: here a pie beside a bar chart stacked over a line plot. The nested dashboard's charts join the outer dashboard's link group, and the outer legend lists their entries too, so the nested dashboard draws a legend only for entries the outer one doesn't show (when the outer's `legendChart` leaves it out, or its `legend` is off). Both legends list entries in the same order.
+A chart in a dashboard can be another Dashboard, which lays its own charts out in its cell: here a pie beside a bar chart stacked over a line plot. The nested dashboard's charts join the outer dashboard's link group, and the outer legend lists their entries too, so the nested dashboard draws a legend only for entries the outer one doesn't show, two or more like any legend (when the outer's `legendChart` leaves it out, or its `legend` is off). Both legends list entries in the same order.
 
 <Playground chart="Dashboard" code={nestingDashboards} controls={["layoutConfig"]} />
 

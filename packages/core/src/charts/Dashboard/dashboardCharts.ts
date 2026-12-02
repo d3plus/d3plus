@@ -50,6 +50,8 @@ export interface DashboardChild {
   drawn: boolean;
   /** Whether something the dashboard gives the chart (config, link, legend) changed since it last drew. */
   dirty?: boolean;
+  /** The URL-loaded rows a redraw of the dashboard tree was last asked for, so each arrival asks once. */
+  requestedRows?: unknown;
   /** The size it last drew at. */
   drawnSize?: {width: number; height: number};
   /** How many times it has been redrawn to line up, since the dashboard last laid out. */
