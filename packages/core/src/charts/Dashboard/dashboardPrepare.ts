@@ -27,12 +27,12 @@ export function inheritedConfig(dashboard: {
 }
 
 /**
-    Readies the dashboard's charts for a render: reads `charts` (tearing
-    down the charts no longer listed), applies the dashboard's settings,
-    `chartConfig`, and each chart's own config, links the charts, and syncs
-    the shared legend.
+    Readies the dashboard's charts: reads `charts` (tearing down the charts
+    no longer listed), applies the dashboard's settings (and, to a nested
+    dashboard, its `legendSort`, so one tree lists legend entries alike),
+    `chartConfig`, and each chart's own config, and links the charts.
 */
-export function prepareDashboard(dashboard: LegendHost): void {
+export function prepareCharts(dashboard: LegendHost): void {
   const state = dashboard._dashboard;
   const charts = dashboard.schema.charts;
   const {children, removed} = syncDashboardCharts(
@@ -46,8 +46,24 @@ export function prepareDashboard(dashboard: LegendHost): void {
   const shared = dashboard.schema.chartConfig as
     Record<string, unknown> | undefined;
   for (const child of children) {
-    applyChartConfig(child, inherited, shared);
+    const nested = "_dashboard" in child.chart;
+    applyChartConfig(
+      child,
+      nested
+        ? {...inherited, legendSort: dashboard.schema.legendSort}
+        : inherited,
+      shared,
+    );
     linkChild(dashboard, child);
   }
-  syncDashboardLegend(dashboard);
+}
+
+/**
+    Readies the dashboard for a render: its charts (see `prepareCharts`),
+    then its shared legend, which readies any nested dashboard it gathers
+    entries from.
+*/
+export function prepareDashboard(dashboard: LegendHost): void {
+  prepareCharts(dashboard);
+  syncDashboardLegend(dashboard, prepareCharts);
 }

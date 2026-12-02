@@ -45,6 +45,10 @@ export interface DashboardLegendState {
   written: Record<string, unknown>;
   /** The user's own style values on the dashboard. */
   own: Record<string, unknown>;
+  /** The entries the legend's rows hold (see `entryKey`). */
+  shown?: Set<string>;
+  /** Entries a dashboard this one is nested in already shows (see `entryKey`), which this one leaves out. */
+  covered?: Set<string>;
 }
 
 /** The dashboard, as the shared legend reads and writes it. */
@@ -52,6 +56,16 @@ export type LegendHost = Viz & {
   _dashboard: {children: DashboardChild[]; legend: DashboardLegendState};
   _linkBy?: RowFn;
 };
+
+/** An entry's value as text, for telling entries apart across dashboards. */
+export function entryKey(value: unknown): string {
+  return value instanceof Date ? `${+value}` : `${value}`;
+}
+
+/** Orders legend entries by their text, the same way in every dashboard. */
+export function entrySort(a: DataPoint, b: DataPoint): number {
+  return entryKey(a[ENTRY_KEY]).localeCompare(entryKey(b[ENTRY_KEY]));
+}
 
 /** A new, empty shared legend state. */
 export function legendState(): DashboardLegendState {
@@ -115,12 +129,17 @@ export function combineStyle(
 
 /**
     The value each of a chart's rows is a legend entry for: the chart's
-    `color` when it sets one (and colors by category, not a colorScale),
-    else its top `groupBy` level.
+    `color` when the user sets one (a chart's own default color, such as
+    KPI's single sparkline color, names no category), else its top
+    `groupBy` level.
 */
-export function entryAccessor(chart: {schema: Record<string, unknown>}): RowFn {
+export function entryAccessor(chart: {
+  schema: Record<string, unknown>;
+  _defaultConfig?: () => Record<string, unknown>;
+}): RowFn {
   const {color, groupBy} = chart.schema;
-  if (typeof color === "function") return color as RowFn;
+  const fallback = chart._defaultConfig?.().color;
+  if (typeof color === "function" && color !== fallback) return color as RowFn;
   const levels = Array.isArray(groupBy) ? (groupBy as RowFn[]) : [];
   return levels[0] ?? ((d: DataPoint) => d.id);
 }
@@ -223,31 +242,48 @@ function adoptStyle(dashboard: LegendHost, sources: Viz[]): void {
   }
 }
 
-/** Gives the dashboard `rows` when what they are made from has changed. */
-function adoptRows(dashboard: LegendHost, sources: Viz[]): void {
+/**
+    Gives the dashboard the gathered rows of `charts`, less the entries in
+    `covered`, when what they are made from has changed. Returns the
+    entries the rows hold.
+*/
+function adoptRows(
+  dashboard: LegendHost,
+  charts: Viz[],
+  covered: Set<string>,
+): Set<string> {
   const state = dashboard._dashboard.legend;
-  const signature = sources.flatMap(chart => [
-    chartRows(chart as never),
-    entryAccessor(chart),
-    idAccessor(chart),
-  ]);
+  const signature = [
+    [...covered].sort().join("\u0000"),
+    ...charts.flatMap(chart => [
+      chartRows(chart as never),
+      entryAccessor(chart),
+      idAccessor(chart),
+    ]),
+  ];
   const same =
     signature.length === state.signature.length &&
     signature.every((v, i) => v === state.signature[i]);
-  if (same) return;
+  if (same && state.shown) return state.shown;
+  const rows = gatherRows(charts).filter(
+    d => !covered.has(entryKey(d[ENTRY_KEY])),
+  );
   state.signature = signature;
-  dashboard.data(gatherRows(sources));
+  state.shown = new Set(rows.map(d => entryKey(d[ENTRY_KEY])));
+  dashboard.data(rows);
+  return state.shown;
 }
 
 /**
-    Readies the shared legend for a render: hides the charts' own legends
-    (unless their own config or `chartConfig` sets `legend`, or the
-    dashboard's `legend` is off), gathers the source charts' rows and the
-    style they set, and joins the charts' link group, matching rows on their
-    entry and on their chart's id.
+    Hides `dashboard`'s charts' own legends (unless their own config or
+    `chartConfig` sets `legend`, or the dashboard's `legend` is off; a
+    nested dashboard keeps its own) and returns the charts whose entries its
+    legend holds, split into charts and nested dashboards.
 */
-export function syncDashboardLegend(dashboard: LegendHost): void {
-  const state = dashboard._dashboard.legend;
+export function legendCharts(dashboard: LegendHost): {
+  charts: DashboardChild[];
+  nested: DashboardChild[];
+} {
   const on = !legendOff(dashboard.schema.legend);
   const shared = dashboard.schema.chartConfig;
   const children = dashboard._dashboard.children;
@@ -271,29 +307,116 @@ export function syncDashboardLegend(dashboard: LegendHost): void {
       scaled: Boolean(child.chart.schema.colorScale),
     };
   });
-  const sources = on
-    ? legendSources(owns, dashboard.schema.legendChart).map(i => children[i])
-    : [];
-  state.sources = sources;
-  const charts = sources.map(c => c.chart);
-  adoptRows(dashboard, charts);
+  if (!on) return {charts: [], nested: []};
+  const picked = legendSources(owns, dashboard.schema.legendChart);
+  return {
+    charts: picked.map(i => children[i]),
+    nested: nestedSources(owns, dashboard.schema.legendChart).map(
+      i => children[i],
+    ),
+  };
+}
+
+/**
+    The nested dashboards whose charts a legend gathers too: those `pick`
+    names, else every nested dashboard whose own legend is on.
+*/
+export function nestedSources(
+  owns: {legend: unknown; dashboard: boolean}[],
+  pick: unknown,
+): number[] {
+  const picked = (Array.isArray(pick) ? pick : [pick]).filter(
+    (i): i is number => typeof i === "number" && !!owns[i],
+  );
+  const pool = picked.length ? picked : owns.map((_, i) => i);
+  return pool.filter(i => owns[i].dashboard && !legendOff(owns[i].legend));
+}
+
+/**
+    Every chart whose entries `dashboard`'s legend gathers: its own legend
+    charts and, through each nested dashboard it gathers from, that
+    dashboard's (readied first by `prepare`), at any depth.
+*/
+export function treeCharts(
+  dashboard: LegendHost,
+  prepare: (nested: LegendHost) => void,
+): Viz[] {
+  const {charts, nested} = legendCharts(dashboard);
+  return [
+    ...charts.map(c => c.chart),
+    ...nested.flatMap(n => {
+      const inner = n.chart as unknown as LegendHost;
+      prepare(inner);
+      return treeCharts(inner, prepare);
+    }),
+  ];
+}
+
+/**
+    Readies the shared legend for a render: hides the charts' own legends,
+    gathers the rows of every chart its legend holds (a nested dashboard's
+    included) less the entries a dashboard it sits in already shows, takes
+    the style those charts set, tells each nested dashboard which entries it
+    needn't repeat, and joins the charts' link group, matching rows on their
+    entry and on their chart's id. `prepare` readies a nested dashboard's
+    charts before their rows are read.
+*/
+export function syncDashboardLegend(
+  dashboard: LegendHost,
+  prepare: (nested: LegendHost) => void = () => undefined,
+): void {
+  const state = dashboard._dashboard.legend;
+  const charts = treeCharts(dashboard, prepare);
+  state.sources = legendCharts(dashboard).charts;
+  const covered = state.covered ?? new Set<string>();
+  const shown = adoptRows(dashboard, charts, covered);
   adoptStyle(dashboard, charts);
+  for (const child of dashboard._dashboard.children)
+    if (isDashboard(child.chart))
+      (child.chart as unknown as LegendHost)._dashboard.legend.covered =
+        new Set([...covered, ...shown]);
   dashboard._linkBy = (d: DataPoint) => [d[ENTRY_KEY], d[ID_KEY]];
   const group = dashboardLinkGroup(dashboard.schema.link);
-  if (group && sources.length && dashboard._linkGroup !== group)
+  if (group && charts.length && dashboard._linkGroup !== group)
     registerLink(dashboard as unknown as VizInstance);
-  else if (!group || !sources.length)
+  else if (!group || !charts.length)
     unregisterLink(dashboard as unknown as VizInstance);
 }
 
 /**
     Sets up the dashboard to draw its gathered rows as legend entries:
-    grouped by entry, then by each chart's id, and colored by entry.
+    grouped by entry, then by each chart's id, colored by entry, and sorted
+    by entry (so the dashboards in one tree list entries alike), with the
+    legend shown by `dashboardLegendRule`.
 */
 export function legendGrouping(dashboard: {
   groupBy(_: string[]): unknown;
   color(_: string): unknown;
+  legendSort(_: (a: DataPoint, b: DataPoint) => number): unknown;
+  legend(_: LegendRule): unknown;
 }): void {
   dashboard.groupBy([ENTRY_KEY, ID_KEY]);
   dashboard.color(ENTRY_KEY);
+  dashboard.legendSort(entrySort);
+  dashboard.legend(dashboardLegendRule);
+}
+
+/** A legend rule: whether the legend shows, given its entries. */
+type LegendRule = (this: unknown, config: unknown, arr: DataPoint[]) => unknown;
+
+/**
+    The dashboard's `legend` rule: the chart default (two or more entries),
+    except that a dashboard nested in one whose legend already shows some
+    entries shows even a single entry of its own, so every entry in the tree
+    is named somewhere.
+*/
+export function dashboardLegendRule(
+  this: unknown,
+  config: unknown,
+  arr: DataPoint[],
+): unknown {
+  const viz = this as Partial<LegendHost> & {_defaultLegend?: LegendRule};
+  if (viz._dashboard?.legend.covered?.size && arr.length) return true;
+  const fallback = viz._defaultLegend;
+  return fallback ? fallback.call(viz, config, arr) : arr.length > 1;
 }

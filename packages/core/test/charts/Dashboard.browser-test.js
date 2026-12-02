@@ -298,8 +298,8 @@ it("Dashboard: a nested dashboard's charts join the outer dashboard's link group
   assert.strictEqual(result.nested, 2);
   assert.deepStrictEqual(
     result.legends,
-    [2, 2],
-    "each dashboard draws its own legend",
+    [2, 0],
+    "the outer legend covers the nested dashboard's entries, so it draws none",
   );
   assert.ok(
     result.markup,
@@ -703,3 +703,132 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(result.renderer, renderer);
   });
 }
+
+/**
+    Runs in the page: the "A dashboard in a dashboard" example (a Pie by
+    region beside a nested Dashboard of a BarChart and LinePlot colored by
+    region), with `outer` and `inner` config added, and resolves each
+    legend's entries.
+*/
+const nestedLegends = ({outer = {}, inner = {}, extra = false, reverse}) =>
+  new Promise(resolve => {
+    if (reverse)
+      outer = {
+        ...outer,
+        legendSort: (a, b) =>
+          `${b.__d3plusLegendEntry}`.localeCompare(`${a.__d3plusLegendEntry}`),
+      };
+    const regions = {
+      Americas: ["Brazil", "Chile"],
+      Europe: ["France", "Spain"],
+      Asia: ["India", "Japan"],
+    };
+    const data = [];
+    Object.entries(regions).forEach(([region, countries], ri) =>
+      countries.forEach((country, ci) => {
+        for (let year = 2022; year <= 2024; year++)
+          data.push({
+            region,
+            country,
+            year,
+            revenue: 10 + ri * 5 + ci + year - 2022,
+          });
+      }),
+    );
+    if (extra)
+      data.push({region: "Oceania", country: "Fiji", year: 2024, revenue: 4});
+    const latest = data.filter(d => d.year === 2024);
+    const d3plus = window.d3plus;
+    const innerDash = new d3plus.Dashboard().config(inner).charts([
+      {
+        chart: "BarChart",
+        config: {
+          data: latest,
+          groupBy: "country",
+          color: "region",
+          x: "country",
+          y: "revenue",
+        },
+      },
+      {
+        chart: "LinePlot",
+        config: {
+          data,
+          groupBy: "country",
+          color: "region",
+          x: "year",
+          y: "revenue",
+        },
+      },
+    ]);
+    const outerDash = new d3plus.Dashboard()
+      .select("#dash")
+      .duration(0)
+      .config(outer)
+      .charts([
+        {
+          chart: "Pie",
+          config: {
+            data: latest.filter(d => d.region !== "Oceania"),
+            groupBy: "region",
+            value: "revenue",
+          },
+        },
+        innerDash,
+      ]);
+    const entries = d =>
+      (d._legendClass?.data() ?? []).map(e => e.__d3plusLegendEntry);
+    outerDash.render(() =>
+      resolve({outer: entries(outerDash), inner: entries(innerDash)}),
+    );
+  });
+
+it("Dashboard: a nested dashboard doesn't repeat the outer legend's entries", async () => {
+  const result = await render(box, nestedLegends, {});
+  assert.deepStrictEqual(result, {
+    outer: ["Americas", "Asia", "Europe"],
+    inner: [],
+  });
+});
+
+it("Dashboard: with the outer legend off, a nested dashboard draws its own", async () => {
+  const result = await render(box, nestedLegends, {outer: {legend: false}});
+  assert.deepStrictEqual(result, {
+    outer: [],
+    inner: ["Americas", "Asia", "Europe"],
+  });
+});
+
+it("Dashboard: a nested dashboard the outer legendChart leaves out draws only the entries the outer lacks", async () => {
+  const result = await render(box, nestedLegends, {
+    outer: {legendChart: 0},
+    extra: true,
+  });
+  assert.deepStrictEqual(
+    result,
+    {
+      outer: ["Americas", "Asia", "Europe"],
+      inner: ["Oceania"],
+    },
+    JSON.stringify(result),
+  );
+});
+
+it("Dashboard: an inner legendChart limits what the outer legend gathers from it", async () => {
+  const result = await render(box, nestedLegends, {
+    inner: {legendChart: 0},
+    extra: true,
+  });
+  // The inner's line plot holds Oceania's only row in 2024, so does its bar
+  // chart; with legendChart 0 the outer gathers the bar chart alone.
+  assert.ok(result.outer.includes("Oceania"));
+  assert.deepStrictEqual(result.inner, []);
+});
+
+it("Dashboard: a nested dashboard sorts its legend the way the outer one does", async () => {
+  const result = await render(box, nestedLegends, {
+    outer: {legend: false},
+    reverse: true,
+  });
+  assert.deepStrictEqual(result.inner, ["Europe", "Asia", "Americas"]);
+});

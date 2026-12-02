@@ -12,6 +12,13 @@ import oneLegend from "~/examples/core/charts/dashboard/one-legend.js?raw";
 import sharingAxes from "~/examples/core/charts/dashboard/sharing-axes.js?raw";
 import sharedConfig from "~/examples/core/charts/dashboard/shared-config.js?raw";
 import nestingDashboards from "~/examples/core/charts/dashboard/nesting-dashboards.js?raw";
+import unevenLayout from "~/examples/core/charts/dashboard/uneven-layout.js?raw";
+import responsiveLayout from "~/examples/core/charts/dashboard/responsive-layout.js?raw";
+import kpiRow from "~/examples/core/charts/dashboard/kpi-row.js?raw";
+import smallMultiples from "~/examples/core/charts/dashboard/small-multiples.js?raw";
+import linkedHighlight from "~/examples/core/charts/dashboard/linked-highlight.js?raw";
+import legendLevels from "~/examples/core/charts/dashboard/legend-levels.js?raw";
+import restrictingTheLegend from "~/examples/core/charts/dashboard/restricting-the-legend.js?raw";
 
 Places several different charts together as one dashboard: one title and subtitle above them, one legend for all of them, one download button that saves them all as one image, and a grid that sizes each chart. Where `facet` repeats one chart for each value of a key, a Dashboard combines charts of any kind.
 
@@ -27,11 +34,41 @@ List the `charts`: each is a chart instance (`new d3plus.BarChart().data(…)`),
 
 <Playground chart="Dashboard" code={placingCharts} controls={["layoutConfig"]} />
 
+## An uneven layout
+
+Spans and relative track sizes together make an uneven grid: here a wide area chart spans both columns of a row twice as tall as the one below it, which holds a donut and a bar chart side by side.
+
+<Playground chart="Dashboard" code={unevenLayout} controls={["layoutConfig"]} />
+
+## Responsive layouts
+
+`responsive` breakpoints change the dashboard's config with its width, like any chart's: below 600 pixels this one stacks its charts in one column. `sizeRatio` sets the dashboard's height from its width, two to one here, and taller in one column.
+
+<Playground chart="Dashboard" code={responsiveLayout} controls={["sizeRatio"]} />
+
+## Tiles above charts
+
+Any chart can take a cell, a KPI included: here a row of KPI tiles spans both columns above a line plot and a bar chart, in a row half as tall as theirs. Each chart names its own metric, so `legend: false` leaves the dashboard without a legend.
+
+<Playground chart="Dashboard" code={kpiRow} controls={["layoutConfig"]} />
+
+## Small multiples in a cell
+
+A chart with `facet` draws its small multiples inside its cell: here a bar chart per region beside a donut of every region's sales together.
+
+<Playground chart="Dashboard" code={smallMultiples} controls={["layoutConfig"]} />
+
 ## Lining up plot areas
 
 Charts with axes that start or end on the same grid line have their plot areas lined up, so stacked charts read against one x axis and charts side by side share their top and bottom, however wide each one's axis labels are. `layoutConfig.align: false` gives each chart its whole cell instead.
 
 <Playground chart="Dashboard" code={liningUpPlotAreas} controls={["layoutConfig"]} />
+
+## Linked charts
+
+Every chart in a dashboard joins one link group, whatever its type: hovering a country in the treemap, bar chart, or line plot highlights it in the other two, and the treemap's search box (`search: true` in its config) lights its matches in all three.
+
+<Playground chart="Dashboard" code={linkedHighlight} controls={["link"]} />
 
 ## Sharing axes
 
@@ -45,6 +82,14 @@ The dashboard draws one legend for all of its charts, in place of theirs. Each e
 
 <Playground chart="Dashboard" code={oneLegend} controls={["legendPosition","legendChart"]} />
 
+Charts grouped at different levels share one legend when they color by the same values: a pie grouped by region and a bar chart of countries colored by region both list Americas, Asia, and Europe, and clicking an entry hides the region's slice and its countries' bars.
+
+<Playground chart="Dashboard" code={legendLevels} controls={["legendPosition"]} />
+
+`legendChart` keeps the legend to the charts it names: here only the treemap's regions, leaving out the bar chart's products.
+
+<Playground chart="Dashboard" code={restrictingTheLegend} controls={["legendChart"]} />
+
 ## Shared config
 
 Every chart takes the dashboard's `theme`, `locale`, and renderer. `chartConfig` is config every chart gets after those and before its own, for what else they share, such as a `tooltipConfig`; by default it turns off each chart's download, table view, search, and zoom buttons, since the dashboard's download button saves them all. A chart's own config wins over both. Set `link` to a group name to link the charts with others on the page, or to `false` to unlink them; a chart with a `link` of its own keeps it.
@@ -53,7 +98,7 @@ Every chart takes the dashboard's `theme`, `locale`, and renderer. `chartConfig`
 
 ## Nesting dashboards
 
-A chart in a dashboard can be another Dashboard, which lays its own charts out in its cell: here a pie beside a bar chart stacked over an area plot. The nested dashboard's charts join the outer dashboard's link group, and it draws its own legend for its own charts.
+A chart in a dashboard can be another Dashboard, which lays its own charts out in its cell: here a pie beside a bar chart stacked over a line plot. The nested dashboard's charts join the outer dashboard's link group, and the outer legend lists their entries too, so the nested dashboard draws a legend only for entries the outer one doesn't show (when the outer's `legendChart` leaves it out, or its `legend` is off). Both legends list entries in the same order.
 
 <Playground chart="Dashboard" code={nestingDashboards} controls={["layoutConfig"]} />
 

@@ -45,7 +45,7 @@ const config = {
             },
           },
           {
-            chart: "AreaPlot",
+            chart: "LinePlot",
             config: {
               data,
               groupBy: "country",
