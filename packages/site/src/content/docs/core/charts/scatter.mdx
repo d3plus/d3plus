@@ -18,6 +18,8 @@ import logAxes from "~/examples/core/charts/scatter/log-axes.js?raw";
 import marginalHistograms from "~/examples/core/charts/scatter/marginal-histograms.js?raw";
 import marginalDistributions from "~/examples/core/charts/scatter/marginal-distributions.js?raw";
 import marginalStyling from "~/examples/core/charts/scatter/marginal-styling.js?raw";
+import draggableQuadrants from "~/examples/core/charts/scatter/draggable-quadrants.js?raw";
+import draggableRectangle from "~/examples/core/charts/scatter/draggable-rectangle.js?raw";
 
 Creates a scatter plot from an array of data: each row draws as a point at
 its `x` and `y` values, on continuous axes. Text values on an axis (on
@@ -104,5 +106,17 @@ Body and brain masses span several orders of magnitude, so both axes are `scale:
 `marginalConfig` also takes the paint keys `shapeConfig` uses: `fill`, `fillOpacity`, `stroke`, `strokeWidth`, `strokeOpacity`, `strokeDasharray`, and `opacity`. At its top level they style every mark; under `histogram`, `box`, or `density` they style one kind, and a box's `median`, `whisker`, and `outlier` (which also takes `r`) style one part. Lines take only the stroke keys, and a density curve's fill only the fill keys, its outline the stroke keys. Each key takes a value or a function of the mark (its `series`, `rows`, and `bin` or `box`) and its series' index.
 
 <Playground chart="Scatter" code={marginalStyling} controls={["marginalConfig"]} />
+
+## Draggable quadrants
+
+`quadrants` takes `draggable` like a reference line: each divider moves on its own, labeled with its value, setting the center's `x` or `y` (a statistic center becomes the value it is dragged to). The chart fires `drag.quadrants` and `end.quadrants` with the center as `{x, y}`.
+
+<Playground chart="Scatter" code={draggableQuadrants} controls={["quadrants"]} />
+
+## Draggable rectangle
+
+A reference band given both an `x` and a `y` span shades a rectangle; with `draggable`, each of its four edges moves on its own, and dragging inside it moves the whole rectangle on both axes, while the points under it keep their tooltips.
+
+<Playground chart="Scatter" code={draggableRectangle} controls={["referenceBands"]} />
 
 <ApiReference name="Scatter" pkg="core" />

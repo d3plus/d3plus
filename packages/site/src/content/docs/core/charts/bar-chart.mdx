@@ -39,6 +39,8 @@ import hoverAreas from "~/examples/core/charts/bar-chart/hover-areas.js?raw";
 import angledAxisLabels from "~/examples/core/charts/bar-chart/angled-axis-labels.js?raw";
 import referenceLinesAndBands from "~/examples/core/charts/bar-chart/reference-lines-and-bands.js?raw";
 import outliers from "~/examples/core/charts/bar-chart/outliers.js?raw";
+import draggableTarget from "~/examples/core/charts/bar-chart/draggable-target.js?raw";
+import draggableCategoryLine from "~/examples/core/charts/bar-chart/draggable-category-line.js?raw";
 
 Creates a bar chart based on an array of data. When stacked, each bar's
 fraction of its stack total is available to tooltip accessors as `share`
@@ -233,6 +235,18 @@ Bars named by their own `groupBy` category carry that name inside the bar, and t
 On a category axis, `referenceLines` and `referenceBands` take categories: a line through a category's slot, or a band from one category's slot to another's. Their labels draw above the bars, clear of the bars' own labels: a label that would cover one moves to the band's other corner, the line's other side or end, or along it, staying inside the plot, and is hidden only when no spot is free. Here "Campaign" leaves its top corner, where South's label sits.
 
 <Playground chart="BarChart" code={referenceLinesAndBands} controls={["referenceLines","referenceBands"]} />
+
+## Draggable target
+
+A draggable reference line with an `id`, named in `valueColors` `values`, recolors the bars as the reader drags it: here red below the target and green at or above it.
+
+<Playground chart="BarChart" code={draggableTarget} controls={["referenceLines","valueColors"]} />
+
+## Draggable category line
+
+On the category axis a draggable line snaps from one category to the next, and the value it stores is the category. The arrow keys step one category at a time.
+
+<Playground chart="BarChart" code={draggableCategoryLine} controls={["referenceLines"]} />
 
 ## Hover areas
 
