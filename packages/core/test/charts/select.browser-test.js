@@ -514,14 +514,14 @@ for (const renderer of ["svg", "canvas"]) {
     );
     assert.deepStrictEqual(
       [...layout.order.slice(0, -1), ...layout.zoomItems],
-      zoom,
-      "the zoom buttons keep their order, the rest in the Zoom section",
+      [...zoom, "zoom-brush"],
+      "the zoom buttons keep their order, the rest in the Zoom section ahead of Brush Zoom",
     );
     assert.deepStrictEqual(layout.headings, ["Zoom", "Select"]);
     assert.strictEqual(
       layout.items.length,
-      layout.zoomItems.length + 3,
-      "then the three tools",
+      layout.zoomItems.length + 2,
+      "then the two select tools",
     );
     assert.strictEqual(
       layout.items.at(-1),
@@ -605,7 +605,7 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(r.outside, false, "a click outside closes it");
   });
 
-  it(`[${renderer}] a wide chart shows every zoom button, then More Controls holding just the tools`, async () => {
+  it(`[${renderer}] a wide chart shows every zoom button, then More Controls holding Brush Zoom and the select tools`, async () => {
     const r = await page(
       `
       const chart = new d3plus.Plot().select("#viz").renderer(arg)
@@ -622,7 +622,7 @@ for (const renderer of ["svg", "canvas"]) {
     );
     assert.deepStrictEqual(r, {
       order: ["zoom-in", "zoom-out", "zoom-reset", "zoom-more"],
-      headings: ["Select"],
+      headings: ["Zoom", "Select"],
       items: ["zoom-brush", "select-box", "select-lasso"],
     });
   });

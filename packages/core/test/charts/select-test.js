@@ -654,7 +654,7 @@ it("fitZoomPanel: every zoom button beside More Controls when they fit, else as 
   );
 });
 
-it("zoomControlsHtml: zoom buttons past the room move into a Zoom section of the labeled More Controls menu", () => {
+it("zoomControlsHtml: zoom buttons past the room move into the Zoom section of the labeled More Controls menu, ahead of Brush Zoom", () => {
   const viz = new Treemap().selectMode("lasso");
   syncSelectTool(viz);
   const host = document.createElement("div");
@@ -688,7 +688,7 @@ it("zoomControlsHtml: zoom buttons past the room move into a Zoom section of the
     [
       ["Zoom", "zoom-out", "menuitem", null, "Zoom Out"],
       ["Zoom", "zoom-reset", "menuitem", null, "Reset Zoom"],
-      ["Select", "zoom-brush", "menuitemcheckbox", "false", "Brush Zoom"],
+      ["Zoom", "zoom-brush", "menuitemcheckbox", "false", "Brush Zoom"],
       ["Select", "select-box", "menuitemcheckbox", "false", "Box Select"],
       ["Select", "select-lasso", "menuitemcheckbox", "true", "Lasso Select"],
     ],
@@ -703,10 +703,16 @@ it("zoomControlsHtml: zoom buttons past the room move into a Zoom section of the
     host.querySelector(".zoom-menu-item.select-lasso").textContent,
     "Selección de Lazo",
   );
-  assert.strictEqual(
-    host.querySelector(".zoom-menu-heading").textContent,
-    "Selección",
-    "no Zoom section when every zoom button fits",
+  assert.deepStrictEqual(
+    [...host.querySelectorAll(".zoom-menu-zoom-section .zoom-menu-item")].map(
+      i => i.classList[1],
+    ),
+    ["zoom-brush"],
+    "just Brush Zoom in the Zoom section when every zoom button fits",
+  );
+  assert.deepStrictEqual(
+    [...host.querySelectorAll(".zoom-menu-heading")].map(h => h.textContent),
+    ["Zoom", "Selección"],
   );
 });
 

@@ -4,8 +4,9 @@ import assert from "~test/browser/assert.js";
 import {render} from "~test/browser/render.js";
 
 /**
-    `rangeSelector`: radio items in a "Range" section of the zoom panel's
-    "More Controls" menu that zoom a time axis to a recent window. A real
+    `rangeSelector`: radio items (a group labeled "Range") in the Zoom
+    section of the zoom panel's "More Controls" menu, below Brush Zoom, that
+    zoom a time axis to a recent window. A real
     click and the keyboard both pick them, the checked item follows the
     chart's zoom however it changes, the y axis refits (the zoom runs along
     the time axis alone), labels and spoken labels follow the locale, a
@@ -87,11 +88,18 @@ for (const renderer of ["svg", "canvas"]) {
       null,
       "nothing in the top-left controls",
     );
-    const section = items()[0].closest("[role=group]");
-    assert.strictEqual(section.getAttribute("aria-label"), "Range");
+    const group = items()[0].closest("[role=group]");
+    assert.strictEqual(group.getAttribute("aria-label"), "Range");
     assert.strictEqual(
-      section.querySelector(".zoom-menu-heading").textContent,
-      "Range",
+      group.querySelector(".zoom-menu-heading"),
+      null,
+      "with no heading of its own",
+    );
+    const section = group.parentElement.closest("[role=group]");
+    assert.strictEqual(section.getAttribute("aria-label"), "Zoom");
+    assert.ok(
+      group.previousElementSibling.classList.contains("zoom-brush"),
+      "right below Brush Zoom, with no divider between",
     );
     assert.deepStrictEqual(
       items().map(b => [
@@ -204,16 +212,18 @@ for (const renderer of ["svg", "canvas"]) {
     }
     assert.deepStrictEqual(order, [
       "Brush Zoom",
-      "Box Select",
-      "Lasso Select",
       "1M",
       "6M",
       "YTD",
       "1Y",
       "All",
+      "Box Select",
+      "Lasso Select",
       "Brush Zoom",
     ]);
-    await userEvent.keyboard("{End}{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}");
+    await userEvent.keyboard("{End}");
+    assert.strictEqual(focused(), "Lasso Select");
+    await userEvent.keyboard("{Home}{ArrowDown}");
     assert.strictEqual(focused(), "1M");
     await userEvent.keyboard("{Enter}");
     await frames();
@@ -225,8 +235,14 @@ for (const renderer of ["svg", "canvas"]) {
       span(month) > 27 * DAY && span(month) < 32 * DAY,
       "and shows a month",
     );
-    await userEvent.keyboard("{ArrowUp}{ArrowUp}{ArrowUp}");
-    assert.strictEqual(focused(), "YTD", "ArrowUp opens on the last item");
+    await userEvent.keyboard("{ArrowUp}");
+    assert.strictEqual(
+      focused(),
+      "Lasso Select",
+      "ArrowUp opens on the last item",
+    );
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}");
+    assert.strictEqual(focused(), "YTD");
     await userEvent.keyboard(" ");
     await frames();
     assert.deepStrictEqual(checked(), ["YTD"], "Space picks it too");
@@ -250,8 +266,8 @@ for (const renderer of ["svg", "canvas"]) {
       [...document.querySelectorAll("#viz .zoom-menu-heading")].map(
         h => h.textContent,
       ),
-      ["Range"],
-      "only the Range section",
+      ["Zoom"],
+      "only a Zoom section of the ranges",
     );
     await pick(1);
     assert.deepStrictEqual(checked(), ["6M"]);
@@ -312,7 +328,7 @@ it("labels follow the locale, and a choice that would show all the data is hidde
     [...document.querySelectorAll("#viz .zoom-menu-heading")].map(
       h => h.textContent,
     ),
-    ["Selección", "Rango"],
+    ["Zoom", "Selección"],
   );
   await pick(0);
   const two = xDomain();
@@ -337,9 +353,9 @@ it("hides without a time axis or with zoom off; an explicit zoomAxes wins", asyn
   });
   assert.strictEqual(items().length, 0, "no time axis");
   assert.strictEqual(
-    document.querySelector("#viz .zoom-menu-range-section"),
+    document.querySelector("#viz .zoom-menu-range-group"),
     null,
-    "nor a Range section",
+    "nor a Range group",
   );
   await draw("svg", {extra: {zoom: false}});
   assert.strictEqual(items().length, 0, "zoom off");
@@ -387,9 +403,9 @@ it("hides altogether when only All would be left", async () => {
   await draw("svg", {data: rows, extra: {rangeSelector: ["1M", "1Y", "All"]}});
   assert.strictEqual(items().length, 0);
   assert.strictEqual(
-    document.querySelector("#viz .zoom-menu-range-section"),
+    document.querySelector("#viz .zoom-menu-range-group"),
     null,
-    "no Range section",
+    "no Range group",
   );
   assert.ok(
     document.querySelector("#viz .zoom-menu-select-section"),

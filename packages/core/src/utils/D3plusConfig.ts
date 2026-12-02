@@ -2940,10 +2940,10 @@ export interface D3plusConfig {
       "All"; a list picks them, each a short form (a count and `D`, `W`,
       `M`, or `Y`, such as `"3M"`, or `"YTD"` or `"All"`) or an object
       `{step, count, label}`, where `step` is `"day"`, `"week"`, `"month"`,
-      `"year"`, `"ytd"`, or `"all"`. They sit in a "Range" section of the
-      zoom panel's "More Controls" (⋯) menu, which shows for them even with
-      `zoomControls: false`; the one showing the current window reads as
-      checked. A choice whose window takes in all the data is hidden, and the
+      `"year"`, `"ytd"`, or `"all"`. They sit in the Zoom section of the
+      zoom panel's "More Controls" (⋯) menu, below Brush Zoom, and the menu
+      shows for them even with `zoomControls: false`; the one showing the
+      current window reads as checked. A choice whose window takes in all the data is hidden, and the
       selector hides when only "All" would be left. Unless `zoomAxes` says
       otherwise, the zoom then runs along the time axis alone, and the other
       axis fits the data in view. Small multiples with independent scales
@@ -3764,8 +3764,9 @@ export interface D3plusConfig {
   /**
       Whether the zoom controls show in the chart's top-right corner: the
       zoom in, zoom out, and reset buttons, then a "More Controls" (⋯) menu
-      holding the Brush Zoom, Box Select, and Lasso Select tools (see
-      `selectMode`) and a Plot's `rangeSelector`. While a tool is on, the
+      with a Zoom section (Brush Zoom and a Plot's `rangeSelector`) and a
+      Select section (the Box Select and Lasso Select tools, see
+      `selectMode`). While a tool is on, the
       menu button shows its icon. On a chart too narrow for every zoom
       button beside the top-left controls, the ones that don't fit move into
       the menu too. `false` hides them (leaving just the menu button when a

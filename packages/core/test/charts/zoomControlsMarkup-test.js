@@ -126,31 +126,39 @@ it("buttonHtml and moreButtonHtml — a toggle reports its state; More Controls 
   );
 });
 
-it("zoomMenuSections — Select always; Zoom only for buttons that don't fit; Range only with a range selector", () => {
+it("zoomMenuSections — Zoom (folded buttons, Brush Zoom, ranges) then Select; empty sections left out", () => {
   const viz = new Treemap();
   const keys = sections => sections.map(s => [s.key, s.label, s.items.length]);
   assert.deepStrictEqual(keys(zoomMenuSections(viz)), [
-    ["select", "Select", 3],
+    ["zoom", "Zoom", 1],
+    ["select", "Select", 2],
   ]);
-  assert.deepStrictEqual(keys(zoomMenuSections(viz, 1)), [
-    ["zoom", "Zoom", 2],
-    ["select", "Select", 3],
-  ]);
+  assert.deepStrictEqual(
+    keys(zoomMenuSections(viz, 1)),
+    [
+      ["zoom", "Zoom", 3],
+      ["select", "Select", 2],
+    ],
+    "Zoom Out and Reset Zoom fold in before Brush Zoom",
+  );
   registerZoomMenuRange(RANGE);
-  assert.deepStrictEqual(keys(zoomMenuSections(viz, 0)), [
-    ["zoom", "Zoom", 3],
-    ["select", "Select", 3],
-    ["range", "Range", 2],
-  ]);
+  assert.deepStrictEqual(
+    keys(zoomMenuSections(viz, 0)),
+    [
+      ["zoom", "Zoom", 5],
+      ["select", "Select", 2],
+    ],
+    "three zoom buttons, Brush Zoom, and the range group",
+  );
   viz.zoomControls(false);
   assert.deepStrictEqual(
     keys(zoomMenuSections(viz)),
-    [["range", "Range", 2]],
-    "only the range without the zoom controls",
+    [["zoom", "Zoom", 1]],
+    "only the range group without the zoom controls",
   );
 });
 
-it("zoomMenuHtml — labeled groups under headings that aren't items, divided, in the chart's language", () => {
+it("zoomMenuHtml — labeled sections under headings that aren't items, divided, the ranges a nested group, in the chart's language", () => {
   registerZoomMenuRange(RANGE);
   const viz = new Treemap().locale("es-ES");
   const host = document.createElement("div");
@@ -165,8 +173,6 @@ it("zoomMenuHtml — labeled groups under headings that aren't items, divided, i
     ["group", "Zoom"],
     ["separator", null],
     ["group", "Selección"],
-    ["separator", null],
-    ["group", "Rango"],
   ]);
   const headings = [...menu.querySelectorAll(".zoom-menu-heading")];
   assert.deepStrictEqual(
@@ -179,8 +185,23 @@ it("zoomMenuHtml — labeled groups under headings that aren't items, divided, i
     [
       ["Zoom", "presentation", "true", false],
       ["Selección", "presentation", "true", false],
-      ["Rango", "presentation", "true", false],
     ],
+  );
+  const zoom = menu.children[0];
+  assert.deepStrictEqual(
+    [...zoom.children].map(el => el.className.split(" ").slice(0, 2).join(" ")),
+    [
+      "zoom-menu-heading",
+      "zoom-menu-item zoom-reset",
+      "zoom-menu-item zoom-brush",
+      "zoom-menu-range-group",
+    ],
+    "the ranges follow Brush Zoom, with no heading or divider between",
+  );
+  const range = zoom.querySelector(".zoom-menu-range-group");
+  assert.deepStrictEqual(
+    [range.getAttribute("role"), range.getAttribute("aria-label")],
+    ["group", "Rango"],
   );
   assert.deepStrictEqual(
     [...menu.querySelectorAll(".zoom-menu-item")].map(item =>
@@ -189,12 +210,12 @@ it("zoomMenuHtml — labeled groups under headings that aren't items, divided, i
     [
       "menuitem",
       "menuitemcheckbox",
-      "menuitemcheckbox",
-      "menuitemcheckbox",
       "menuitemradio",
       "menuitemradio",
+      "menuitemcheckbox",
+      "menuitemcheckbox",
     ],
-    "the headings and dividers aren't items",
+    "the headings, dividers, and groups aren't items",
   );
 });
 
@@ -217,6 +238,12 @@ it("zoomControlsHtml — range choices are text-only radio items, unchecked unti
       ["menuitemradio", "2", "All", "Full range", "false", null],
     ],
   );
+  const space = items[0].querySelector(".zoom-menu-icon-space");
+  assert.ok(space, "an icon-sized space keeps the text in line with labels");
+  assert.deepStrictEqual(
+    [space.style.width, space.getAttribute("aria-hidden")],
+    ["12px", "true"],
+  );
 });
 
 it("zoomControlsHtml — with zoomControls: false, a range selector keeps just the More Controls button", () => {
@@ -228,6 +255,11 @@ it("zoomControlsHtml — with zoomControls: false, a range selector keeps just t
     ["zoom-more"],
   );
   assert.strictEqual(host.querySelectorAll(".zoom-menu-item").length, 2);
+  assert.deepStrictEqual(
+    [...host.querySelectorAll(".zoom-menu-heading")].map(h => h.textContent),
+    ["Zoom"],
+    "a Zoom section of the ranges alone",
+  );
   registerZoomMenuRange(rangeSelectorMenu);
   host.innerHTML = zoomControlsHtml(new Treemap().zoomControls(false));
   assert.strictEqual(host.innerHTML, "", "nothing without a range");

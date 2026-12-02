@@ -369,14 +369,13 @@ trails** by default, and `trailPersist` can keep the whole path visible. See
 Charts zoom and pan their content by default, with controls in the
 chart's top-right corner, wheel zoom, drag-to-pan, and double-click to zoom
 in. The controls are zoom in, zoom out, and reset buttons, then a **More
-Controls** ("⋯") menu at the right end. Its **Select** section holds a
-drag-to-zoom brush (**Brush Zoom**, which ends after one selection) and the
-box and lasso select tools (see
-[Box and lasso selection](#box-and-lasso-selection)), and a LinePlot's
-[range selector](/core/charts/line-plot/#range-selector) adds a **Range**
-section. On a chart too narrow to fit every zoom button beside the top-left
-controls, the ones that don't fit move into a **Zoom** section at the top of
-the menu. A click or <kbd>Enter</kbd> opens the menu, the arrow keys move
+Controls** ("⋯") menu at the right end. Its **Zoom** section holds a
+drag-to-zoom brush (**Brush Zoom**, which ends after one selection) and, below
+it, a LinePlot's [range selector](/core/charts/line-plot/#range-selector)
+choices; its **Select** section holds the box and lasso select tools (see
+[Box and lasso selection](#box-and-lasso-selection)). On a chart too narrow
+to fit every zoom button beside the top-left controls, the ones that don't
+fit move to the top of the Zoom section. A click or <kbd>Enter</kbd> opens the menu, the arrow keys move
 between its items (skipping the section headings), and <kbd>Escape</kbd> or
 a click outside closes it. While a tool in the menu is on, the menu button
 shows that tool's icon.
@@ -499,7 +498,7 @@ document.querySelector("#brush").onclick = () =>
 ## Box and lasso selection
 
 The More Controls ("⋯") menu of every chart that shows zoom controls
-includes **Box Select** and **Lasso Select**, which let viewers pick out
+includes **Box Select** and **Lasso Select** in its **Select** section, which let viewers pick out
 marks by drawing around them. Picking one turns its tool on, and the menu
 button shows its icon; picking it again goes back to panning, and **Brush
 Zoom** turns selection off too. `selectMode: "box"` or

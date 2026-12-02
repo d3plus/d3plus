@@ -1,8 +1,8 @@
 /**
     The zoom panel's markup: its zoom buttons and the "More Controls" (⋯)
-    menu at its right end, which holds the zoom buttons that don't fit, the
-    Brush Zoom, Box Select, and Lasso Select tools, and a Plot's range
-    selector, in labeled sections.
+    menu at its right end, in two labeled sections: Zoom (the zoom buttons
+    that don't fit, Brush Zoom, and a Plot's range selector) and Select
+    (Box Select and Lasso Select).
 
     @module
 */
@@ -32,7 +32,7 @@ import {
 
 /** A section of the "More Controls" menu: its key, its heading, and its items' markup. */
 export interface ZoomMenuSection {
-  key: "zoom" | "select" | "range";
+  key: "zoom" | "select";
   label: string;
   items: string[];
 }
@@ -45,21 +45,34 @@ function toolItemHtml(viz: Viz, spec: ZoomButtonSpec): string {
   return `<button type="button" role="${role}" tabindex="-1" class="zoom-menu-item ${cls}${pressed ? " active" : ""}"${checked} style="${zoomMenuItemStyle(Boolean(pressed))}">${icon}<span class="zoom-menu-label">${escapeHtml(viz.schema.translate(label))}</span></button>`;
 }
 
+/** An empty slot the size of an item's icon, so a text-only item's text lines up with the labels beside icons. */
+const ICON_SPACE = `<span class="zoom-menu-icon-space" aria-hidden="true" style="display:inline-block;width:12px;height:12px;flex-shrink:0"></span>`;
+
 /**
-    A range choice's menu item: a `menuitemradio` showing its text, with its
-    spelled-out label for screen readers. It starts unchecked: the panel
-    checks the one in view on every paint (see `syncZoomMenuRange`), so a
-    change of window never rewrites the menu.
+    A range choice's menu item: a `menuitemradio` showing its text (in line
+    with the labels of the items with icons), with its spelled-out label for
+    screen readers. It starts unchecked: the panel checks the one in view on
+    every paint (see `syncZoomMenuRange`), so a change of window never
+    rewrites the menu.
 */
 function rangeItemHtml(item: ZoomMenuRangeItem): string {
-  return `<button type="button" role="menuitemradio" tabindex="-1" class="zoom-menu-item zoom-menu-range" data-range="${item.index}" aria-checked="false" aria-label="${escapeHtml(item.ariaLabel)}" style="${zoomMenuItemStyle(false)}">${escapeHtml(item.label)}</button>`;
+  return `<button type="button" role="menuitemradio" tabindex="-1" class="zoom-menu-item zoom-menu-range" data-range="${item.index}" aria-checked="false" aria-label="${escapeHtml(item.ariaLabel)}" style="${zoomMenuItemStyle(false)}">${ICON_SPACE}<span class="zoom-menu-label">${escapeHtml(item.label)}</span></button>`;
+}
+
+/**
+    The range choices as one group of radio items labeled "Range", with no
+    heading of its own: it sits in the Zoom section, below Brush Zoom.
+*/
+function rangeGroupHtml(viz: Viz, items: ZoomMenuRangeItem[]): string {
+  const label = escapeHtml(viz.schema.translate("Range"));
+  return `<span role="group" class="zoom-menu-range-group" aria-label="${label}" style="display:flex;flex-direction:column">${items.map(rangeItemHtml).join("")}</span>`;
 }
 
 /**
     The menu's sections, in order, leaving out any with no items: "Zoom"
-    (the zoom buttons past `visible`), "Select" (the brush, box, and lasso
-    tools), and "Range" (the range selector's choices). With `zoomControls:
-    false`, only the range.
+    (the zoom buttons past `visible`, Brush Zoom, and the range selector's
+    choices) and "Select" (the box and lasso tools). With `zoomControls:
+    false`, a Zoom section of the range choices alone.
     @param viz The chart.
     @param visible How many zoom buttons show in the panel.
 */
@@ -70,22 +83,22 @@ export function zoomMenuSections(
   const controls = viz.schema.zoomControls !== false;
   const specs = controls ? zoomButtonSpecs(viz) : [];
   const tool = (spec: ZoomButtonSpec): string => toolItemHtml(viz, spec);
+  const brush = specs.filter(spec => spec.key === "zoomBrush");
+  const select = specs.filter(
+    spec => spec.key === "selectBox" || spec.key === "selectLasso",
+  );
+  const range = zoomMenuRange().items(viz) ?? [];
   const sections: ZoomMenuSection[] = [
     {
       key: "zoom",
       label: "Zoom",
-      items: specs.slice(visible, ZOOM_PANEL_BUTTONS).map(tool),
+      items: [
+        ...specs.slice(visible, ZOOM_PANEL_BUTTONS).map(tool),
+        ...brush.map(tool),
+        ...(range.length ? [rangeGroupHtml(viz, range)] : []),
+      ],
     },
-    {
-      key: "select",
-      label: "Select",
-      items: specs.slice(ZOOM_PANEL_BUTTONS).map(tool),
-    },
-    {
-      key: "range",
-      label: "Range",
-      items: (zoomMenuRange().items(viz) ?? []).map(rangeItemHtml),
-    },
+    {key: "select", label: "Select", items: select.map(tool)},
   ];
   return sections.filter(section => section.items.length);
 }

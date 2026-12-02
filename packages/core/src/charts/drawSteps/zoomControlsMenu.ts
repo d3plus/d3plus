@@ -1,8 +1,9 @@
 /**
-    The "More Controls" menu at the right end of the zoom panel: it holds
-    the Brush Zoom, Box Select, and Lasso Select tools, a Plot's range
-    selector, and, on a chart too narrow for every zoom button beside the
-    top-left controls, the ones that don't fit (see `zoomControlsHtml`). A
+    The "More Controls" menu at the right end of the zoom panel: its Zoom
+    section holds Brush Zoom, a Plot's range selector, and, on a chart too
+    narrow for every zoom button beside the top-left controls, the ones that
+    don't fit; its Select section holds Box Select and Lasso Select (see
+    `zoomControlsHtml`). A
     menu button, as the download button's is: a click or Enter opens it, the
     arrow keys, Home, and End move between its items (skipping the section
     headings, which aren't items), Escape closes it and returns focus to the
