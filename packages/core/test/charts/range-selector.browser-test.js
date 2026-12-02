@@ -4,12 +4,13 @@ import assert from "~test/browser/assert.js";
 import {render} from "~test/browser/render.js";
 
 /**
-    `rangeSelector`: buttons in the top-left controls that zoom a time axis
-    to a recent window. A real click and the keyboard both press them, the
-    pressed state follows the chart's zoom however it changes, the y axis
-    refits (the zoom runs along the time axis alone), labels and spoken
-    labels follow the locale, and a button covering all the data is
-    disabled. Both backends.
+    `rangeSelector`: radio items in a "Range" section of the zoom panel's
+    "More Controls" menu that zoom a time axis to a recent window. A real
+    click and the keyboard both pick them, the checked item follows the
+    chart's zoom however it changes, the y axis refits (the zoom runs along
+    the time axis alone), labels and spoken labels follow the locale, a
+    choice covering all the data is hidden, and with `zoomControls: false`
+    the panel keeps just the menu button. Both backends.
 */
 
 const box = "<div id='viz' style='width:640px;height:400px'></div>";
@@ -49,13 +50,16 @@ function draw(renderer, config = {}) {
 
 const frames = () =>
   new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-const buttons = () => [
-  ...document.querySelectorAll("#viz .d3plus-range-button"),
-];
-const pressed = () =>
-  buttons()
-    .filter(b => b.getAttribute("aria-pressed") === "true")
+const items = () => [...document.querySelectorAll("#viz .zoom-menu-range")];
+const checked = () =>
+  items()
+    .filter(b => b.getAttribute("aria-checked") === "true")
     .map(b => b.textContent);
+const more = () => document.querySelector("#viz .zoom-more");
+const menuOpen = () =>
+  getComputedStyle(document.querySelector("#viz .d3plus-zoom-menu")).display ===
+  "flex";
+const dots = () => more().querySelectorAll("circle").length === 3;
 const xDomain = () => window.chart._xAxis._d3Scale.domain().map(Number);
 const yDomain = () => window.chart._yAxis._d3Scale.domain().map(Number);
 const span = d => Math.abs(d[1] - d[0]);
@@ -67,23 +71,43 @@ async function realClick(el) {
   await frames();
 }
 
+/** Opens the More Controls menu and picks a range choice, with the real pointer. */
+async function pick(index) {
+  if (!menuOpen()) await realClick(more());
+  await realClick(items()[index]);
+}
+
 for (const renderer of ["svg", "canvas"]) {
-  it(`[${renderer}] the buttons zoom the dates to their window, and read as pressed while it shows`, async () => {
+  it(`[${renderer}] the More Controls menu's Range choices zoom the dates to their window, and read as checked while it shows`, async () => {
     await draw(renderer);
-    const group = document.querySelector("#viz .d3plus-range-selector");
-    assert.strictEqual(group.getAttribute("role"), "group");
-    assert.strictEqual(group.getAttribute("aria-label"), "Zoom range");
+    assert.strictEqual(
+      document.querySelector(
+        "#viz .d3plus-top-left-controls-item .zoom-menu-range",
+      ),
+      null,
+      "nothing in the top-left controls",
+    );
+    const section = items()[0].closest("[role=group]");
+    assert.strictEqual(section.getAttribute("aria-label"), "Range");
+    assert.strictEqual(
+      section.querySelector(".zoom-menu-heading").textContent,
+      "Range",
+    );
     assert.deepStrictEqual(
-      buttons().map(b => [b.textContent, b.getAttribute("aria-label")]),
+      items().map(b => [
+        b.textContent,
+        b.getAttribute("aria-label"),
+        b.getAttribute("role"),
+      ]),
       [
-        ["1M", "Last month"],
-        ["6M", "Last 6 months"],
-        ["YTD", "Year to date"],
-        ["1Y", "Last year"],
-        ["All", "Full range"],
+        ["1M", "Last month", "menuitemradio"],
+        ["6M", "Last 6 months", "menuitemradio"],
+        ["YTD", "Year to date", "menuitemradio"],
+        ["1Y", "Last year", "menuitemradio"],
+        ["All", "Full range", "menuitemradio"],
       ],
     );
-    assert.deepStrictEqual(pressed(), ["All"], "All shows at first");
+    assert.deepStrictEqual(checked(), ["All"], "All shows at first");
     assert.deepStrictEqual(
       Object.keys(window.chart._plotZoomBase.scales),
       ["x"],
@@ -92,7 +116,7 @@ for (const renderer of ["svg", "canvas"]) {
     const baseY = yDomain();
     const last = +window.daily[window.daily.length - 1].date;
 
-    await realClick(buttons()[1]);
+    await pick(1);
     const six = xDomain();
     const start = new Date(last);
     start.setMonth(start.getMonth() - 6);
@@ -100,41 +124,112 @@ for (const renderer of ["svg", "canvas"]) {
       Math.abs(six[0] - +start) < DAY && Math.abs(six[1] - last) < DAY,
       `6M shows the last six months (${six.map(d => new Date(d).toISOString())})`,
     );
-    assert.deepStrictEqual(pressed(), ["6M"]);
+    assert.deepStrictEqual(checked(), ["6M"]);
+    assert.strictEqual(menuOpen(), false, "picking closes the menu");
+    assert.strictEqual(more().getAttribute("aria-expanded"), "false");
+    assert.ok(
+      items()[1].classList.contains("active"),
+      "the checked choice is active",
+    );
+    assert.ok(
+      dots() && !more().classList.contains("active"),
+      "a checked range leaves the menu button's dots",
+    );
     assert.ok(span(yDomain()) < span(baseY), "y refits to the months in view");
 
-    // Zooming another way leaves no button pressed.
+    // Zooming another way leaves nothing checked.
     document.querySelector("#viz .zoom-in").click();
     await frames();
-    assert.deepStrictEqual(pressed(), []);
+    assert.deepStrictEqual(checked(), []);
 
-    // "All" (via the reset) puts the natural view back.
-    await realClick(buttons()[4]);
-    assert.deepStrictEqual(pressed(), ["All"]);
+    // "All" puts the natural view back.
+    await pick(4);
+    assert.deepStrictEqual(checked(), ["All"]);
     assert.deepStrictEqual(yDomain(), baseY);
   });
 
-  it(`[${renderer}] the keyboard reaches and presses the buttons`, async () => {
+  it(`[${renderer}] the checked choice follows a wheel zoom and the reset button`, async () => {
     await draw(renderer);
-    const [oneMonth] = buttons();
-    oneMonth.focus();
+    await pick(0);
+    assert.deepStrictEqual(checked(), ["1M"]);
+    const surface = window.chart._zoomEventTarget.node();
+    const r = surface.getBoundingClientRect();
+    surface.dispatchEvent(
+      new WheelEvent("wheel", {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: true,
+        deltaY: -200,
+        clientX: r.left + r.width / 2,
+        clientY: r.top + r.height / 2,
+      }),
+    );
+    await frames();
+    assert.deepStrictEqual(checked(), [], "a wheel zoom unchecks it");
+    await realClick(document.querySelector("#viz .zoom-reset"));
+    assert.deepStrictEqual(checked(), ["All"], "the reset checks All");
+  });
+
+  it(`[${renderer}] a tool that is on shows on the menu button; a range doesn't replace it`, async () => {
+    await draw(renderer);
+    await realClick(more());
+    await realClick(
+      document.querySelector("#viz .zoom-menu-item.select-lasso"),
+    );
+    assert.ok(more().classList.contains("active"), "the lasso is on");
+    assert.ok(!dots(), "showing its icon");
+    await pick(1);
+    assert.deepStrictEqual(checked(), ["6M"]);
+    assert.ok(
+      more().classList.contains("active") && !dots(),
+      "still the lasso's icon",
+    );
+  });
+
+  it(`[${renderer}] the keyboard moves through the menu's items, skipping its headings, and picks a range`, async () => {
+    await draw(renderer);
+    // Park the pointer away from the menu, since hovering an item focuses it.
+    await commands.mouseMove(1, 700);
+    const focused = () => document.activeElement.textContent;
+    more().focus();
+    await userEvent.keyboard("{ArrowDown}");
+    const order = [focused()];
+    for (let i = 0; i < 8; i++) {
+      await userEvent.keyboard("{ArrowDown}");
+      assert.ok(
+        document.activeElement.classList.contains("zoom-menu-item"),
+        "focus lands on items only",
+      );
+      order.push(focused());
+    }
+    assert.deepStrictEqual(order, [
+      "Brush Zoom",
+      "Box Select",
+      "Lasso Select",
+      "1M",
+      "6M",
+      "YTD",
+      "1Y",
+      "All",
+      "Brush Zoom",
+    ]);
+    await userEvent.keyboard("{End}{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}");
+    assert.strictEqual(focused(), "1M");
     await userEvent.keyboard("{Enter}");
     await frames();
-    assert.deepStrictEqual(
-      pressed(),
-      ["1M"],
-      "Enter presses the focused button",
-    );
+    assert.deepStrictEqual(checked(), ["1M"], "Enter picks the focused choice");
+    assert.strictEqual(menuOpen(), false, "and closes the menu");
+    assert.strictEqual(document.activeElement, more(), "focus goes back");
     const month = xDomain();
     assert.ok(
       span(month) > 27 * DAY && span(month) < 32 * DAY,
       "and shows a month",
     );
-    await userEvent.keyboard("{Tab}{Tab}");
-    assert.strictEqual(document.activeElement, buttons()[2], "Tab moves along");
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}{ArrowUp}");
+    assert.strictEqual(focused(), "YTD", "ArrowUp opens on the last item");
     await userEvent.keyboard(" ");
     await frames();
-    assert.deepStrictEqual(pressed(), ["YTD"], "Space presses it too");
+    assert.deepStrictEqual(checked(), ["YTD"], "Space picks it too");
     const ytd = xDomain();
     const last = new Date(+window.daily[window.daily.length - 1].date);
     assert.ok(
@@ -142,9 +237,39 @@ for (const renderer of ["svg", "canvas"]) {
       "YTD starts on January 1",
     );
   });
+
+  it(`[${renderer}] with zoomControls: false, the panel keeps just the menu button, holding the range`, async () => {
+    await draw(renderer, {extra: {zoomControls: false}});
+    assert.deepStrictEqual(
+      [...document.querySelectorAll("#viz button.zoom-control")].map(
+        b => b.classList[1],
+      ),
+      ["zoom-more"],
+    );
+    assert.deepStrictEqual(
+      [...document.querySelectorAll("#viz .zoom-menu-heading")].map(
+        h => h.textContent,
+      ),
+      ["Range"],
+      "only the Range section",
+    );
+    await pick(1);
+    assert.deepStrictEqual(checked(), ["6M"]);
+    const top = window.chart._margin.top;
+    const bottom =
+      more().getBoundingClientRect().bottom -
+      document.querySelector("#viz").getBoundingClientRect().top;
+    assert.ok(top >= bottom, "the chart starts below the button");
+    await draw(renderer, {extra: {zoomControls: false, rangeSelector: false}});
+    assert.strictEqual(
+      document.querySelector("#viz .d3plus-zoom-control"),
+      null,
+      "no panel without a range",
+    );
+  });
 }
 
-it("labels follow the locale, and a button that would show all the data is hidden", async () => {
+it("labels follow the locale, and a choice that would show all the data is hidden", async () => {
   await render(box, () => {});
   const rows = [];
   for (let i = 0; i < 120; i++)
@@ -167,7 +292,7 @@ it("labels follow the locale, and a button that would show all the data is hidde
     },
   });
   assert.deepStrictEqual(
-    buttons().map(b => [
+    items().map(b => [
       b.textContent,
       b.getAttribute("aria-label"),
       b.dataset.range,
@@ -180,12 +305,16 @@ it("labels follow the locale, and a button that would show all the data is hidde
     "YTD and 1Y would show everything, so they're hidden",
   );
   assert.strictEqual(
-    document
-      .querySelector("#viz .d3plus-range-selector")
-      .getAttribute("aria-label"),
-    "Rango de zoom",
+    items()[0].closest("[role=group]").getAttribute("aria-label"),
+    "Rango",
   );
-  await realClick(buttons()[0]);
+  assert.deepStrictEqual(
+    [...document.querySelectorAll("#viz .zoom-menu-heading")].map(
+      h => h.textContent,
+    ),
+    ["Selección", "Rango"],
+  );
+  await pick(0);
   const two = xDomain();
   assert.ok(
     Math.abs(span(two) - 14 * DAY) < DAY,
@@ -206,11 +335,21 @@ it("hides without a time axis or with zoom off; an explicit zoomAxes wins", asyn
       .duration(0);
     await new Promise(resolve => chart.select("#viz").render(resolve));
   });
-  assert.strictEqual(buttons().length, 0, "no time axis");
+  assert.strictEqual(items().length, 0, "no time axis");
+  assert.strictEqual(
+    document.querySelector("#viz .zoom-menu-range-section"),
+    null,
+    "nor a Range section",
+  );
   await draw("svg", {extra: {zoom: false}});
-  assert.strictEqual(buttons().length, 0, "zoom off");
+  assert.strictEqual(items().length, 0, "zoom off");
+  assert.strictEqual(
+    document.querySelector("#viz .d3plus-zoom-control"),
+    null,
+    "no panel at all with zoom off",
+  );
   await draw("svg", {extra: {zoomAxes: ["x", "y"]}});
-  assert.strictEqual(buttons().length, 5, "shows with zoomAxes set");
+  assert.strictEqual(items().length, 5, "shows with zoomAxes set");
   assert.deepStrictEqual(
     Object.keys(window.chart._plotZoomBase.scales),
     ["x", "y"],
@@ -220,7 +359,7 @@ it("hides without a time axis or with zoom off; an explicit zoomAxes wins", asyn
 
 it("the minimap carries on from a button's window", async () => {
   await draw("svg");
-  await realClick(buttons()[1]);
+  await pick(1);
   const six = xDomain();
   const viewport = document.querySelector("#viz .d3plus-minimap-viewport");
   viewport.focus();
@@ -235,21 +374,26 @@ it("the minimap carries on from a button's window", async () => {
     "the minimap's arrow key pans to earlier dates",
   );
   assert.ok(Math.abs(span(nudged) - span(six)) < 1000, "at the same zoom");
-  assert.deepStrictEqual(pressed(), [], "so 6M no longer reads as pressed");
+  assert.deepStrictEqual(checked(), [], "so 6M no longer reads as checked");
 });
 
 it("hides altogether when only All would be left", async () => {
   await draw("svg", {extra: {rangeSelector: ["1Y", "All"]}});
-  assert.strictEqual(buttons().length, 2, "1Y fits in 1000 days of data");
+  assert.strictEqual(items().length, 2, "1Y fits in 1000 days of data");
   await render(box, () => {});
   const rows = [];
   for (let i = 0; i < 20; i++)
     rows.push({id: "t", date: new Date(2024, 0, 1 + i), value: i});
   await draw("svg", {data: rows, extra: {rangeSelector: ["1M", "1Y", "All"]}});
-  assert.strictEqual(buttons().length, 0);
+  assert.strictEqual(items().length, 0);
   assert.strictEqual(
-    document.querySelector("#viz .d3plus-range-selector"),
+    document.querySelector("#viz .zoom-menu-range-section"),
     null,
+    "no Range section",
+  );
+  assert.ok(
+    document.querySelector("#viz .zoom-menu-select-section"),
+    "the Select section stays",
   );
 });
 
@@ -268,7 +412,7 @@ const panelLines = () =>
   });
 
 for (const renderer of ["svg", "canvas"]) {
-  it(`[${renderer}] small multiples apply a button to each panel's own data, and All resets them`, async () => {
+  it(`[${renderer}] small multiples apply a choice to each panel's own data, and All resets them`, async () => {
     await render(box, () => {});
     const rows = [];
     ["a", "b"].forEach((id, p) => {
@@ -288,16 +432,16 @@ for (const renderer of ["svg", "canvas"]) {
         rangeSelector: ["1M", "All"],
       },
     });
-    assert.deepStrictEqual(pressed(), ["All"]);
+    assert.deepStrictEqual(checked(), ["All"]);
     const before = panelLines();
     assert.ok(
       before.every(l => l.span <= l.width + 1),
       "unzoomed lines fit",
     );
-    await realClick(buttons()[0]);
+    await pick(0);
     await frames();
     await frames();
-    assert.deepStrictEqual(pressed(), ["1M"], "1M reads as pressed");
+    assert.deepStrictEqual(checked(), ["1M"], "1M reads as checked");
     const [a, b] = panelLines();
     // A month of each panel's own data fills its width: 400 and 300 days.
     assert.ok(
@@ -308,10 +452,10 @@ for (const renderer of ["svg", "canvas"]) {
       Math.abs(a.span / b.span - 400 / 300) < 0.15,
       `each panel windows its own data (${a.span} vs ${b.span})`,
     );
-    await realClick(buttons()[1]);
+    await pick(1);
     await frames();
     await frames();
-    assert.deepStrictEqual(pressed(), ["All"]);
+    assert.deepStrictEqual(checked(), ["All"]);
     assert.ok(
       panelLines().every(l => l.span <= l.width + 1),
       "All resets them",

@@ -2935,28 +2935,22 @@ export interface D3plusConfig {
   */
   reducedMotion?: "auto" | boolean;
   /**
-      Plot: buttons above a time axis that zoom it to a recent window of the
-      data, ending at its last date. `true` shows "1M", "6M", "YTD", "1Y", and
-      "All"; a list picks the buttons, each a short form (a count and `D`,
-      `W`, `M`, or `Y`, such as `"3M"`, or `"YTD"` or `"All"`) or an object
+      Plot: choices that zoom a time axis to a recent window of the data,
+      ending at its last date. `true` offers "1M", "6M", "YTD", "1Y", and
+      "All"; a list picks them, each a short form (a count and `D`, `W`,
+      `M`, or `Y`, such as `"3M"`, or `"YTD"` or `"All"`) or an object
       `{step, count, label}`, where `step` is `"day"`, `"week"`, `"month"`,
-      `"year"`, `"ytd"`, or `"all"`. They sit with the chart's other top-left
-      controls; the button showing the current window reads as pressed. A
-      button whose window takes in all the data is hidden, and the selector
-      hides when only "All" would be left. Unless `zoomAxes` says otherwise,
-      the zoom then runs along the time axis alone, and the other axis fits
-      the data in view. Small multiples with independent scales apply a
-      button to each panel's own data. Needs `zoom` and a time axis. Defaults to `false`.
+      `"year"`, `"ytd"`, or `"all"`. They sit in a "Range" section of the
+      zoom panel's "More Controls" (⋯) menu, which shows for them even with
+      `zoomControls: false`; the one showing the current window reads as
+      checked. A choice whose window takes in all the data is hidden, and the
+      selector hides when only "All" would be left. Unless `zoomAxes` says
+      otherwise, the zoom then runs along the time axis alone, and the other
+      axis fits the data in view. Small multiples with independent scales
+      apply a choice to each panel's own data. Needs `zoom` and a time axis.
+      Defaults to `false`.
   */
   rangeSelector?: boolean | RangeSelectorOption[];
-  /** An additional CSS class name (or space-separated list) applied to each range-selector button, alongside the fixed `d3plus-range-button` class. Setting it drops the built-in `rangeSelectorStyle`, `rangeSelectorStyleActive`, and `rangeSelectorStyleHover` defaults you haven't customized, so a host page's own button styles apply. */
-  rangeSelectorClassName?: string;
-  /** CSS key/value pairs styling each range-selector button. `false` removes the default styling. */
-  rangeSelectorStyle?: Record<string, unknown> | false;
-  /** CSS key/value pairs styling the range-selector button that shows the chart's current window. `false` removes the default styling. */
-  rangeSelectorStyleActive?: Record<string, unknown> | false;
-  /** CSS key/value pairs styling a range-selector button on hover. None by default. */
-  rangeSelectorStyleHover?: Record<string, unknown> | false;
   /**
       Plot: shaded spans between two values, such as a recession or a target
       range. Give each entry `x` (vertical) or `y` (horizontal) as
@@ -3100,10 +3094,10 @@ export interface D3plusConfig {
   /**
       The box and lasso selection tool a chart starts with: `"box"` or
       `"lasso"`, or `false` (the default) to start out panning. Whatever it
-      starts with, the zoom controls' Box Select and Lasso Select buttons
-      switch between the tools, or back to panning when the one on is
-      pressed again (the brush-zoom button turns selection off too), and
-      changing `selectMode` later resets the tool.
+      starts with, the Box Select and Lasso Select items in the zoom
+      controls' "More Controls" (⋯) menu switch between the tools, or back
+      to panning when the one on is picked again (Brush Zoom turns selection
+      off too), and changing `selectMode` later resets the tool.
 
       While a tool is on, a drag over the chart draws a box (or a freehand
       lasso) instead of panning, and releasing it selects the marks inside,
@@ -3768,15 +3762,18 @@ export interface D3plusConfig {
   */
   zoomControlClassName?: string;
   /**
-      Whether the zoom-control buttons (zoom in, zoom out, reset, brush, and
-      the box and lasso select tools, see `selectMode`) show in the chart's
-      top-right corner; on a chart too narrow for all of them beside the
-      top-left controls, the ones that don't fit move into a "More Controls"
-      menu. `false` hides them and gives the room they take back
-      to the chart's title, legend, and other top content, while zooming
-      stays on: the wheel, pinch, drag, and double-click gestures still work,
-      and the chart's `zoomIn`, `zoomOut`, `zoomReset`, and `zoomBrush`
-      methods let buttons of your own drive it.
+      Whether the zoom controls show in the chart's top-right corner: the
+      zoom in, zoom out, and reset buttons, then a "More Controls" (⋯) menu
+      holding the Brush Zoom, Box Select, and Lasso Select tools (see
+      `selectMode`) and a Plot's `rangeSelector`. While a tool is on, the
+      menu button shows its icon. On a chart too narrow for every zoom
+      button beside the top-left controls, the ones that don't fit move into
+      the menu too. `false` hides them (leaving just the menu button when a
+      `rangeSelector` shows) and gives the room they take back to the
+      chart's title, legend, and other top content, while zooming stays on:
+      the wheel, pinch, drag, and double-click gestures still work, and the
+      chart's `zoomIn`, `zoomOut`, `zoomReset`, and `zoomBrush` methods let
+      buttons of your own drive it.
       Defaults to `true`.
   */
   zoomControls?: boolean;

@@ -1,15 +1,16 @@
 /**
-    A Plot's range selector (`rangeSelector`): buttons in the top-left
-    controls (`topLeftControls.ts`) that zoom a time axis to the last month,
-    six months, year to date, and so on, or back out to the whole span.
+    A Plot's range selector (`rangeSelector`): choices in the zoom panel's
+    "More Controls" menu (`zoomControlsMenuMarkup.ts`) that zoom a time axis
+    to the last month, six months, year to date, and so on, or back out to
+    the whole span.
 
-    A button zooms like any other zoom (the transform goes through `zoomTo`),
+    A choice zooms like any other zoom (the transform goes through `zoomTo`),
     so the wheel, a drag, the zoom buttons, and the minimap all carry on from
-    the window it shows, and a button reads as pressed whenever the chart
-    shows its window, however it got there. A button whose window would take
+    the window it shows, and a choice reads as checked whenever the chart
+    shows its window, however it got there. A choice whose window would take
     in all the data (a "1Y" on four months of data) is hidden, since it
     would show the same as "All"; when only "All" would be left, the whole
-    selector hides. Small multiples with independent scales apply a button
+    selector hides. Small multiples with independent scales apply a choice
     to each panel's own data (see `Plot/facetZoom.ts`).
 
     @module
@@ -25,26 +26,17 @@ import {
 } from "../Plot/zoomWindow.js";
 import type Viz from "../viz/Viz.js";
 import type {VizInstance} from "../viz/vizTypes.js";
-import {
-  controlButtonStyles,
-  escapeHtml,
-  paintControlButton,
-  type ControlButtonStyles,
-} from "./controlButtonStyle.js";
 import {setFacetZoom} from "./facetZoomRedraw.js";
 import {
   coversAll,
   rangeAriaLabel,
   rangeButtons,
   rangeLabel,
-  rangeSelectorStyleActiveDefault,
-  rangeSelectorStyleDefault,
-  rangeSelectorStyleHoverDefault,
   rangeWindow,
   type RangeButton,
 } from "./rangeSelectorButtons.js";
-import type {Contribution} from "./topLeftControlsMarkup.js";
 import {clampTransform, zoomTo} from "./zoomControls.js";
+import type {ZoomMenuRange, ZoomMenuRangeItem} from "./zoomControlsMarkup.js";
 import {broadcastWindows} from "./zoomLink.js";
 import {effectiveDuration} from "../viz/reducedMotion.js";
 
@@ -198,97 +190,26 @@ export function selectRange(viz: Viz, index: number): void {
   if (t) zoomTo(viz, t.k, t.x, t.y, effectiveDuration(viz));
 }
 
-/** The resolved base, active, and hover button styles. */
-function buttonStyles(viz: Viz): ControlButtonStyles {
-  return controlButtonStyles(viz.schema, "rangeSelector", {
-    base: rangeSelectorStyleDefault,
-    active: rangeSelectorStyleActiveDefault,
-    hover: rangeSelectorStyleHoverDefault,
-  });
-}
-
-/** The range selector's markup: a labelled group of buttons. */
-function rangeSelectorHtml(viz: Viz, state: RangeSelectorState): string {
-  const translate = viz.schema.translate;
-  const extraClass = viz.schema.rangeSelectorClassName
-    ? ` ${escapeHtml(viz.schema.rangeSelectorClassName)}`
-    : "";
-  const buttons = state.buttons.map(
-    ({button, index}) =>
-      `<button type="button" class="d3plus-range-button${extraClass}" data-range="${index}" aria-pressed="false" aria-label="${escapeHtml(rangeAriaLabel(button, translate))}">${escapeHtml(rangeLabel(button, translate))}</button>`,
-  );
-  return `<div class="d3plus-range-selector" role="group" aria-label="${escapeHtml(translate("Zoom range"))}" style="display:inline-flex;gap:2px">${buttons.join("")}</div>`;
-}
-
 /**
-    Marks the button showing the chart's current window as pressed, and
-    paints each button's style for its state.
+    The range selector's choices for the "More Controls" menu: each shown
+    button's index, text, and spelled-out label in the chart's language, or
+    null when the selector doesn't show.
     @param viz The chart.
-    @param host The element holding the buttons.
 */
-export function syncRangeButtons(viz: Viz, host: ParentNode): void {
-  const active = activeRangeButton(viz);
-  host
-    .querySelectorAll<HTMLButtonElement>(".d3plus-range-button")
-    .forEach(btn => {
-      const on = Number(btn.dataset.range) === active;
-      btn.classList.toggle("active", on);
-      btn.setAttribute("aria-pressed", String(on));
-      paintRangeButton(viz, btn, btn.dataset.hovered === "1");
-    });
-}
-
-/** Paints a button's style for its state. */
-function paintRangeButton(
-  viz: Viz,
-  btn: HTMLButtonElement,
-  hovered: boolean,
-): void {
-  paintControlButton(
-    btn,
-    buttonStyles(viz),
-    hovered,
-    btn.classList.contains("active"),
-  );
-}
-
-/** Binds each button's hover styling once. */
-function bindRangeButtons(viz: Viz, host: HTMLElement): void {
-  host
-    .querySelectorAll<HTMLButtonElement>(".d3plus-range-button")
-    .forEach(btn => {
-      if (btn.dataset.rangeBound) return;
-      btn.dataset.rangeBound = "1";
-      btn.addEventListener("mouseenter", () => {
-        btn.dataset.hovered = "1";
-        paintRangeButton(viz, btn, true);
-      });
-      btn.addEventListener("mouseleave", () => {
-        delete btn.dataset.hovered;
-        paintRangeButton(viz, btn, false);
-      });
-    });
-  syncRangeButtons(viz, host);
-}
-
-/** The range selector's piece of the top-left controls, or null when it doesn't show. */
-export function rangeSelectorContribution(viz: Viz): Contribution | null {
+export function rangeMenuItems(viz: Viz): ZoomMenuRangeItem[] | null {
   const state = rangeSelectorState(viz);
   if (!state) return null;
-  return {
-    key: "range-selector",
-    html: rangeSelectorHtml(viz, state),
-    styleSignature: JSON.stringify(buttonStyles(viz)),
-    events: {
-      ".d3plus-range-button": {
-        click: (e: Event) => {
-          const btn = (e.target as Element | null)?.closest<HTMLButtonElement>(
-            ".d3plus-range-button",
-          );
-          if (btn) selectRange(viz, Number(btn.dataset.range));
-        },
-      },
-    },
-    onUpdate: (host: HTMLElement) => bindRangeButtons(viz, host),
-  };
+  const translate = viz.schema.translate;
+  return state.buttons.map(({button, index}) => ({
+    index,
+    label: rangeLabel(button, translate),
+    ariaLabel: rangeAriaLabel(button, translate),
+  }));
 }
+
+/** The range selector as the "More Controls" menu reads and drives it (see `registerZoomMenuRange`). */
+export const rangeSelectorMenu: ZoomMenuRange = {
+  items: rangeMenuItems,
+  active: activeRangeButton,
+  select: selectRange,
+};

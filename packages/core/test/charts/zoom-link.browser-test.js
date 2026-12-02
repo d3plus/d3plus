@@ -77,7 +77,7 @@ for (const renderer of ["svg", "canvas"]) {
       drag(b, [200, 120], 120);
       await frames();
       const panned = {a: x(a), b: x(b)};
-      document.querySelector("#a .d3plus-range-button").click();
+      document.querySelector("#a .zoom-menu-range").click();
       await frames();
       const ranged = {a: x(a), b: x(b)};
       click("#b", "zoom-reset");

@@ -223,7 +223,7 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(opacity.b, 0.25, "the other dims");
   });
 
-  it(`[${renderer}] the toolbar's select buttons switch tools, and brush mode turns them off`, async () => {
+  it(`[${renderer}] the More Controls menu's select tools switch tools, and brush mode turns them off`, async () => {
     const r = await page(
       `
       const chart = new d3plus.Plot().select("#viz").renderer(arg)
@@ -232,8 +232,8 @@ for (const renderer of ["svg", "canvas"]) {
       const button = cls => document.querySelector("#viz .d3plus-zoom-control ." + cls);
       const state = () => ({
         tool: chart._selectTool,
-        box: button("select-box").getAttribute("aria-pressed"),
-        lasso: button("select-lasso").getAttribute("aria-pressed"),
+        box: button("select-box").getAttribute("aria-checked"),
+        lasso: button("select-lasso").getAttribute("aria-checked"),
         touch: (chart._zoomEventTarget.node()).style.touchAction,
       });
       const out = [state()];
@@ -241,12 +241,13 @@ for (const renderer of ["svg", "canvas"]) {
       button("select-lasso").click(); out.push(state());
       button("select-box").click(); out.push(state());
       button("zoom-brush").click(); out.push({...state(), brushing: chart.zoomBrush()});
-      return {out, labels: [button("select-box").getAttribute("aria-label"), button("select-lasso").getAttribute("aria-label")]};
+      return {out, labels: [button("select-box").textContent, button("select-lasso").textContent], roles: [button("select-box").getAttribute("role"), button("select-lasso").getAttribute("role")]};
     `,
       renderer,
     );
     const [start, lasso, off, boxOn, brush] = r.out;
     assert.deepStrictEqual(r.labels, ["Box Select", "Lasso Select"]);
+    assert.deepStrictEqual(r.roles, ["menuitemcheckbox", "menuitemcheckbox"]);
     assert.deepStrictEqual(
       [start.tool, start.box, start.lasso, start.touch],
       ["box", "true", "false", "none"],
@@ -460,10 +461,10 @@ for (const renderer of ["svg", "canvas"]) {
     assert.deepStrictEqual(r, {buttons: 0, selected: ["p2-2"]});
   });
 
-  it(`[${renderer}] a narrow chart moves the buttons that don't fit into a More Controls menu, and Lasso picked there selects`, async () => {
+  it(`[${renderer}] a narrow chart moves the zoom buttons that don't fit into the menu's Zoom section, and Lasso picked there selects`, async () => {
     const r = await page(
       `
-      document.querySelector("#viz").style.width = "180px";
+      document.querySelector("#viz").style.width = "130px";
       const chart = new d3plus.Plot().select("#viz").renderer(arg)
         .data(grid).groupBy("id").x("x").y("y").legend(false);
       await done(chart);
@@ -477,6 +478,8 @@ for (const renderer of ["svg", "canvas"]) {
       const menu = document.querySelector("#viz .d3plus-zoom-menu");
       const layout = {
         order: [...document.querySelectorAll("#viz button.zoom-control")].map(b => b.classList[1]),
+        headings: [...menu.querySelectorAll(".zoom-menu-heading")].map(h => h.textContent),
+        zoomItems: [...menu.querySelectorAll(".zoom-menu-zoom-section .zoom-menu-item")].map(b => b.classList[1]),
         items: [...menu.querySelectorAll(".zoom-menu-item")].map(b => b.textContent),
         overlap: left.some(a => right.some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)),
         inside: right.every(b => b.left >= box.left && b.right <= box.right + 0.5),
@@ -504,26 +507,21 @@ for (const renderer of ["svg", "canvas"]) {
       renderer,
     );
     const {layout, open, picked} = r;
+    const zoom = ["zoom-in", "zoom-out", "zoom-reset"];
     assert.ok(
-      layout.order.length < 7 && layout.order.at(-1) === "zoom-more",
-      `the menu button comes last (${layout.order})`,
+      layout.order.length < 4 && layout.order.at(-1) === "zoom-more",
+      `a zoom button folds, the menu button last (${layout.order})`,
     );
     assert.deepStrictEqual(
-      layout.order.slice(0, -1),
-      [
-        "zoom-in",
-        "zoom-out",
-        "zoom-reset",
-        "zoom-brush",
-        "select-box",
-        "select-lasso",
-      ].slice(0, layout.order.length - 1),
-      "the buttons keep their order",
+      [...layout.order.slice(0, -1), ...layout.zoomItems],
+      zoom,
+      "the zoom buttons keep their order, the rest in the Zoom section",
     );
+    assert.deepStrictEqual(layout.headings, ["Zoom", "Select"]);
     assert.strictEqual(
-      layout.order.length - 1 + layout.items.length,
-      6,
-      "the menu holds the rest",
+      layout.items.length,
+      layout.zoomItems.length + 3,
+      "then the three tools",
     );
     assert.strictEqual(
       layout.items.at(-1),
@@ -607,29 +605,25 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(r.outside, false, "a click outside closes it");
   });
 
-  it(`[${renderer}] a wide chart shows every button and no More Controls menu`, async () => {
+  it(`[${renderer}] a wide chart shows every zoom button, then More Controls holding just the tools`, async () => {
     const r = await page(
       `
       const chart = new d3plus.Plot().select("#viz").renderer(arg)
         .data(grid).groupBy("id").x("x").y("y").legend(false);
       await done(chart);
+      const menu = document.querySelector("#viz .d3plus-zoom-menu");
       return {
         order: [...document.querySelectorAll("#viz button.zoom-control")].map(b => b.classList[1]),
-        menu: Boolean(document.querySelector("#viz .d3plus-zoom-menu")),
+        headings: [...menu.querySelectorAll(".zoom-menu-heading")].map(h => h.textContent),
+        items: [...menu.querySelectorAll(".zoom-menu-item")].map(b => b.classList[1]),
       };
     `,
       renderer,
     );
     assert.deepStrictEqual(r, {
-      order: [
-        "zoom-in",
-        "zoom-out",
-        "zoom-reset",
-        "zoom-brush",
-        "select-box",
-        "select-lasso",
-      ],
-      menu: false,
+      order: ["zoom-in", "zoom-out", "zoom-reset", "zoom-more"],
+      headings: ["Select"],
+      items: ["zoom-brush", "select-box", "select-lasso"],
     });
   });
 

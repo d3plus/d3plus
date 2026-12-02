@@ -1,12 +1,14 @@
 /**
-    The "More Controls" menu of the zoom controls: on a chart too narrow
-    for all six buttons beside the top-left controls, the ones that don't fit
-    move into it (see `zoomControlsHtml`). A menu button, as the download
-    button's is: a click or Enter opens it, the arrow keys, Home, and End
-    move between its items, Escape closes it and returns focus to the
+    The "More Controls" menu at the right end of the zoom panel: it holds
+    the Brush Zoom, Box Select, and Lasso Select tools, a Plot's range
+    selector, and, on a chart too narrow for every zoom button beside the
+    top-left controls, the ones that don't fit (see `zoomControlsHtml`). A
+    menu button, as the download button's is: a click or Enter opens it, the
+    arrow keys, Home, and End move between its items (skipping the section
+    headings, which aren't items), Escape closes it and returns focus to the
     button, and a click outside or Tab away closes it. Picking an item runs
-    its button's action (the panel's own delegated handlers match the item
-    by the same class) and closes the menu.
+    its action (the panel's own delegated handlers match the item by its
+    class) and closes the menu.
 
     The menu's open state lives only in the DOM (its `display` and the
     button's `aria-expanded`), never in the generated html, so opening it
@@ -17,12 +19,8 @@
 */
 
 import type Viz from "../viz/Viz.js";
-import {
-  saveControlMenuItemStyleDefault,
-  saveControlMenuItemStyleHoverDefault,
-} from "../viz/vizDefaults.js";
-import {paintControlButton} from "./controlButtonStyle.js";
-import {ZOOM_MENU_ITEM_STYLE, paintZoomButton} from "./zoomControlsMarkup.js";
+import {paintZoomButton} from "./zoomControlsMarkup.js";
+import {paintZoomMenuItem} from "./zoomMenuStyle.js";
 
 /** Removes an open menu's outside-click listener, keyed by its root element. */
 const outsideListeners = new WeakMap<Element, () => void>();
@@ -143,16 +141,7 @@ function onRootFocusout(viz: Viz, e: Event): void {
 /** Paints an item, with the hover style while it has focus. */
 function paintItem(e: Event, focused: boolean): void {
   const item = (e.target as Element).closest<HTMLElement>(".zoom-menu-item");
-  if (item)
-    paintControlButton(
-      item,
-      {
-        base: {...saveControlMenuItemStyleDefault, ...ZOOM_MENU_ITEM_STYLE},
-        hover: saveControlMenuItemStyleHoverDefault,
-      },
-      focused,
-      false,
-    );
+  if (item) paintZoomMenuItem(item, focused);
 }
 
 /**

@@ -3,7 +3,8 @@ import assert from "~test/browser/assert.js";
 import {render} from "~test/browser/render.js";
 
 /**
-    `zoomFeature` returns its four zoom-control buttons as an `htmlOverlay`
+    `zoomFeature` returns its zoom panel (three zoom buttons and the "More
+    Controls" button) as an `htmlOverlay`
     panel from `layout()` (the FeatureModule contract: no direct
     `viz._featurePanels` mutation). `runVizPipeline` appends the returned
     panels to `viz._featurePanels`, which `Viz.toScene()` walks into the
@@ -34,8 +35,8 @@ it("Network zoom controls render via the returned feature panel", async function
 
   assert.strictEqual(
     out.controls,
-    6,
-    "six zoom-control buttons rendered (in/out/reset/brush/box/lasso)",
+    4,
+    "four zoom-control buttons rendered (in/out/reset/more)",
   );
   assert.strictEqual(out.zoomIn, 1, "zoom-in button present");
 });
@@ -120,7 +121,7 @@ it("any chart gets zoom controls, a wheel zoom anchored under the cursor, and co
 
   assert.strictEqual(
     out.controls,
-    6,
+    4,
     "zoom controls render on a non-Network/Geomap chart",
   );
   assert.ok(out.wheel && out.wheel.scale > 1, "wheel zooms in");
@@ -174,7 +175,7 @@ it("zoom is on by default, and zoom(false) removes the controls and zoom surface
     },
   );
 
-  assert.strictEqual(out.on, 6, "controls render by default");
+  assert.strictEqual(out.on, 4, "controls render by default");
   assert.strictEqual(out.onSurface, 1, "zoom surface mounted by default");
   assert.strictEqual(out.off, 0, "zoom(false) renders no controls");
   assert.strictEqual(out.offSurface, 0, "zoom(false) mounts no zoom surface");
@@ -359,7 +360,7 @@ it("brush mode ends once a brushed selection zooms, and the toggle reports it", 
         viz.render(() => {
           const btn = document.querySelector("#s .zoom-brush");
           btn.click();
-          const pressed = btn.getAttribute("aria-pressed");
+          const pressed = btn.getAttribute("aria-checked");
           const overlay = document.querySelector(
             "#s g.d3plus-zoom-brush .overlay",
           );
@@ -386,7 +387,7 @@ it("brush mode ends once a brushed selection zooms, and the toggle reports it", 
                 brushing: viz._brushing,
                 after: document
                   .querySelector("#s .zoom-brush")
-                  .getAttribute("aria-pressed"),
+                  .getAttribute("aria-checked"),
                 active: document
                   .querySelector("#s .zoom-brush")
                   .classList.contains("active"),

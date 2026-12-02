@@ -299,12 +299,14 @@ Shift + drag pans.
 
 ## Range selector
 
-`rangeSelector` adds buttons beside the chart's top-left controls that zoom
-to the last month, six months, year to date, and so on, ending at the data's
-last date. The button showing the current window reads as pressed, and the
-zoom runs along the time axis alone. A button whose window would take in all
-the data is hidden. Small multiples with independent scales show each
-panel's button window over its own data. Pick the buttons with short forms
+`rangeSelector` adds a **Range** section to the zoom controls' More Controls
+("⋯") menu, whose choices zoom to the last month, six months, year to date,
+and so on, ending at the data's last date. The choice showing the current
+window reads as checked, and the zoom runs along the time axis alone. A
+choice whose window would take in all the data is hidden. With
+`zoomControls: false`, the menu button stays to hold the range. Small
+multiples with independent scales show each panel's window over its own
+data. Pick the choices with short forms
 (`"3M"`, `"2W"`, `"5Y"`, `"YTD"`, `"All"`) or objects such as
 `{step: "week", count: 2, label: "2W"}`.
 
@@ -313,7 +315,7 @@ panel's button window over its own data. Pick the buttons with short forms
 ## Linked zoom
 
 Charts in the same `link` group share their zoom: zooming, panning, a range
-button, or a reset in one shows the same dates in the others (set
+choice, or a reset in one shows the same dates in the others (set
 `link: {group, zoom: false}` to keep a chart's zoom its own). A chart whose
 data the window only partly reaches shows that part, and one it doesn't
 reach keeps its view.

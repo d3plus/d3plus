@@ -122,6 +122,7 @@ export interface TranslationStrings {
   Seats: string;
   second: string;
   seconds: string;
+  Select: string;
   "Selection cleared": string;
   Share: string;
   "Share of Parent": string;
@@ -157,9 +158,9 @@ export interface TranslationStrings {
   "Year to date": string;
   years: string;
   YTD: string;
+  Zoom: string;
   "Zoom In": string;
   "Zoom Out": string;
-  "Zoom range": string;
   "Zoom window": string;
   "{0} to {1}": string;
   "{0}D": string;
@@ -352,6 +353,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Seats: "\u0627\u0644\u0645\u0642\u0627\u0639\u062f",
     second: "\u062b\u0627\u0646\u064a\u0629",
     seconds: "\u062b\u0648\u0627\u0646",
+    Select: "\u0627\u0644\u062a\u062d\u062f\u064a\u062f",
     "Selection cleared":
       "\u062a\u0645 \u0645\u0633\u062d \u0627\u0644\u062a\u062d\u062f\u064a\u062f",
     Share: "\u062d\u0635\u0629",
@@ -400,10 +402,9 @@ const translateLocale: Record<string, TranslationStrings> = {
       "\u0645\u0646\u0630 \u0628\u062f\u0627\u064a\u0629 \u0627\u0644\u0639\u0627\u0645 \u062d\u062a\u0649 \u0627\u0644\u0622\u0646",
     years: "\u0633\u0646\u0648\u0627\u062a",
     YTD: "\u0645\u0646\u0630 \u0628\u062f\u0627\u064a\u0629 \u0627\u0644\u0639\u0627\u0645",
+    Zoom: "\u0627\u0644\u062a\u0643\u0628\u064a\u0631",
     "Zoom In": "\u062a\u0643\u0628\u064a\u0631",
     "Zoom Out": "\u062a\u0635\u063a\u064a\u0631",
-    "Zoom range":
-      "\u0646\u0637\u0627\u0642 \u0627\u0644\u062a\u0643\u0628\u064a\u0631",
     "Zoom window":
       "\u0646\u0627\u0641\u0630\u0629 \u0627\u0644\u062a\u0643\u0628\u064a\u0631",
     "{0} to {1}": "{0} \u0625\u0644\u0649 {1}",
@@ -553,6 +554,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Seats: "Esca\u00f1os",
     second: "segundo",
     seconds: "segundos",
+    Select: "Selecci\u00f3n",
     "Selection cleared": "Selecci\u00f3n borrada",
     Share: "Porcentaje",
     "Share of Parent": "Porcentaje del Nivel Superior",
@@ -589,9 +591,9 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Year to date": "En lo que va del a\u00f1o",
     years: "a\u00f1os",
     YTD: "En el a\u00f1o",
+    Zoom: "Zoom",
     "Zoom In": "Acercar",
     "Zoom Out": "Alejar",
-    "Zoom range": "Rango de zoom",
     "Zoom window": "Ventana de zoom",
     "{0} to {1}": "{0} a {1}",
     "{0}D": "{0} d",
@@ -737,6 +739,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Seats: "Assentos",
     second: "segundo",
     seconds: "segundos",
+    Select: "Sele\u00e7\u00e3o",
     "Selection cleared": "Sele\u00e7\u00e3o limpa",
     Share: "Porcentagem",
     "Share of Parent": "Porcentagem do N\u00edvel Superior",
@@ -773,9 +776,9 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Year to date": "No acumulado do ano",
     years: "anos",
     YTD: "No ano",
+    Zoom: "Zoom",
     "Zoom In": "Aproximar",
     "Zoom Out": "Afastar",
-    "Zoom range": "Intervalo de zoom",
     "Zoom window": "Janela de zoom",
     "{0} to {1}": "{0} a {1}",
     "{0}D": "{0} d",
@@ -924,6 +927,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Seats: "\u5e2d\u4f4d",
     second: "\u79d2",
     seconds: "\u79d2",
+    Select: "\u9009\u62e9",
     "Selection cleared": "\u5df2\u6e05\u9664\u9009\u62e9",
     Share: "\u5360\u6bd4",
     "Share of Parent": "\u5360\u4e0a\u7ea7\u6bd4\u4f8b",
@@ -960,9 +964,9 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Year to date": "\u5e74\u521d\u81f3\u4eca",
     years: "\u5e74",
     YTD: "\u5e74\u521d\u81f3\u4eca",
+    Zoom: "\u7f29\u653e",
     "Zoom In": "\u653e\u5927",
     "Zoom Out": "\u7f29\u5c0f",
-    "Zoom range": "\u7f29\u653e\u8303\u56f4",
     "Zoom window": "\u7f29\u653e\u7a97\u53e3",
     "{0} to {1}": "{0}\u81f3{1}",
     "{0}D": "{0}\u5929",

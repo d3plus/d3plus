@@ -14,7 +14,6 @@ import {
   utcWeek,
   utcYear,
 } from "d3-time";
-import {fontFamily, fontFamilyStringify} from "@d3plus/text";
 
 /** The unit a range button steps back by, or `"ytd"`/`"all"`. */
 export type RangeStep = "day" | "week" | "month" | "year" | "ytd" | "all";
@@ -189,24 +188,3 @@ export function rangeAriaLabel(
   const [one, many] = LONG[button.step];
   return count === 1 ? translate(one) : translate(many, undefined, count);
 }
-
-/** The default style of each range button: structural only, like the zoom buttons'. */
-export const rangeSelectorStyleDefault = {
-  "align-items": "center",
-  "box-sizing": "border-box",
-  display: "inline-flex",
-  font: `600 11px/1 ${fontFamilyStringify(fontFamily)}`,
-  height: "20px",
-  "justify-content": "center",
-  margin: 0,
-  "min-width": "20px",
-  padding: "0 5px",
-};
-/** The default style of the range button showing the chart's current window. */
-export const rangeSelectorStyleActiveDefault = {
-  "background-color": "AccentColor",
-  "border-color": "AccentColor",
-  color: "AccentColorText",
-};
-/** The default hover style of a range button: none. */
-export const rangeSelectorStyleHoverDefault = false as const;

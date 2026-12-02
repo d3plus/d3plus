@@ -2743,11 +2743,11 @@ export {
 export {
   activeRangeButton,
   rangeExtent,
-  rangeSelectorContribution,
+  rangeMenuItems,
+  rangeSelectorMenu,
   rangeTransform,
   selectRange,
   shownRangeButtons,
-  syncRangeButtons,
 } from "./src/charts/drawSteps/rangeSelector.js";
 export {
   RANGE_SELECTOR_DEFAULT,
