@@ -11,6 +11,7 @@ import referenceLine from "~/examples/core/charts/pareto/reference-line.js?raw";
 import threshold from "~/examples/core/charts/pareto/threshold.js?raw";
 import stackedSeries from "~/examples/core/charts/pareto/stacked-series.js?raw";
 import smallMultiples from "~/examples/core/charts/pareto/small-multiples.js?raw";
+import draggableThreshold from "~/examples/core/charts/pareto/draggable-threshold.js?raw";
 
 Creates a Pareto chart: one bar per category (`x`, or `y` with
 `discrete("y")` for horizontal bars), sorted from the largest total to
@@ -41,6 +42,12 @@ The bars run from the most common cause to the least, and the line climbs throug
 `paretoThreshold` moves the reference line to another share (here 70%), and `paretoThresholdConfig` styles it like a `referenceLines` entry: its `label`, `stroke`, `strokeOpacity`, `strokeWidth`, and `dash`. `paretoThreshold(false)` hides it.
 
 <Playground chart="Pareto" code={referenceLine} controls={["paretoThreshold","paretoThresholdConfig"]} />
+
+## Dragging the reference line
+
+`paretoThresholdConfig: {draggable: true}` lets the reader drag the line (or move it with the arrow keys), setting `paretoThreshold`; `step` snaps the share. It fires `drag.referenceLine` and `end.referenceLine` with the share and `"paretoThreshold"` as the index.
+
+<Playground chart="Pareto" code={draggableThreshold} controls={["paretoThreshold","paretoThresholdConfig"]} />
 
 ## Other
 
