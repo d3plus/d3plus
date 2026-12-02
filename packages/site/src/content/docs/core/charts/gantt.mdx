@@ -12,6 +12,7 @@ import progress from "~/examples/core/charts/gantt/progress.js?raw";
 import phases from "~/examples/core/charts/gantt/phases.js?raw";
 import drillingIntoPhases from "~/examples/core/charts/gantt/drilling-into-phases.js?raw";
 import workingDays from "~/examples/core/charts/gantt/working-days.js?raw";
+import draggableToday from "~/examples/core/charts/gantt/draggable-today.js?raw";
 
 Creates a Gantt chart from an array of tasks: one labeled row per task,
 its bar running from `start` to `end` over a time axis. Tasks can be
@@ -45,6 +46,12 @@ Tied chains are all critical. A dependent that starts before its predecessor end
 A task's `progress` (a fraction such as `0.6`, or a percent string such as `"60%"`) fills that share of its bar in the task's color, and leaves the rest in a paler shade. A milestone not yet reached draws pale and outlined. `today` marks a date with a labeled line; `today: true` marks the current time.
 
 <Playground chart="Gantt" code={progress} controls={["progress","today","todayConfig"]} />
+
+## Dragging the "today" line
+
+`todayConfig: {draggable: true}` lets the reader drag the "today" line across the schedule (or move it with the arrow keys), setting `today`.
+
+<Playground chart="Gantt" code={draggableToday} controls={["today","todayConfig"]} />
 
 ## Phases
 

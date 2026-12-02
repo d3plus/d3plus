@@ -41,7 +41,8 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The 22.x leg runs with coverage and takes the longest (34–40 minutes).
+    timeout-minutes: 60
     env:
       FORCE_COLOR: "1"
 

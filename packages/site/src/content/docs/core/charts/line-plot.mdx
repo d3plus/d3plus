@@ -48,6 +48,8 @@ import rangeSelector from "~/examples/core/charts/line-plot/range-selector.js?ra
 import linkedZoomPrice from "~/examples/core/charts/line-plot/linked-zoom-price.js?raw";
 import linkedZoomVolume from "~/examples/core/charts/line-plot/linked-zoom-volume.js?raw";
 import linkedZoomOverview from "~/examples/core/charts/line-plot/linked-zoom-overview.js?raw";
+import draggableSeriesMeans from "~/examples/core/charts/line-plot/draggable-series-means.js?raw";
+import draggableDateLine from "~/examples/core/charts/line-plot/draggable-date-line.js?raw";
 
 Creates a line plot based on an array of data.
 
@@ -331,5 +333,17 @@ Home/End, and + / −. Double-click it to show everything.
 <Playground chart="BarChart" code={linkedZoomVolume} controls={[]} height={200} />
 
 <Playground chart="AreaPlot" code={linkedZoomOverview} controls={[]} height={140} />
+
+## Draggable means per series
+
+A `perSeries` reference line draws one line per series, and with `draggable` each moves on its own. Where each was dropped is kept in the entry's `seriesValues`, by series; a series it doesn't list keeps the statistic. The events add the series as a last argument.
+
+<Playground chart="LinePlot" code={draggableSeriesMeans} controls={["referenceLines"]} />
+
+## Draggable date line
+
+On a time axis a draggable line moves by dates, rounded to whole days (or hours, minutes, seconds as the axis zooms in), labeled with its date, and stores a Date. `min` and `max` take dates.
+
+<Playground chart="LinePlot" code={draggableDateLine} controls={["referenceLines"]} />
 
 <ApiReference name="LinePlot" pkg="core" />
