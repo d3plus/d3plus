@@ -43,6 +43,8 @@ import rangeBreaksMarkedRange from "~/examples/core/charts/line-plot/range-break
 import utcAxis from "~/examples/core/charts/line-plot/utc-axis.js?raw";
 import periodLabels from "~/examples/core/charts/line-plot/period-labels.js?raw";
 import outliers from "~/examples/core/charts/line-plot/outliers.js?raw";
+import draggableSeriesMeans from "~/examples/core/charts/line-plot/draggable-series-means.js?raw";
+import draggableDateLine from "~/examples/core/charts/line-plot/draggable-date-line.js?raw";
 
 Creates a line plot based on an array of data.
 
@@ -281,5 +283,17 @@ stretch that shows, bringing back its detail. A number sets how many points
 each series draws, and `false` draws them all.
 
 <Playground chart="LinePlot" code={downsampling} controls={["downsample"]} />
+
+## Draggable means per series
+
+A `perSeries` reference line draws one line per series, and with `draggable` each moves on its own. Where each was dropped is kept in the entry's `seriesValues`, by series; a series it doesn't list keeps the statistic. The events add the series as a last argument.
+
+<Playground chart="LinePlot" code={draggableSeriesMeans} controls={["referenceLines"]} />
+
+## Draggable date line
+
+On a time axis a draggable line moves by dates, rounded to whole days (or hours, minutes, seconds as the axis zooms in), labeled with its date, and stores a Date. `min` and `max` take dates.
+
+<Playground chart="LinePlot" code={draggableDateLine} controls={["referenceLines"]} />
 
 <ApiReference name="LinePlot" pkg="core" />
