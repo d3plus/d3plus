@@ -171,7 +171,7 @@ Parses numbers and strings into valid JavaScript Date objects, supporting years,
 
 > **elem**(`selector`: `string`, `p?`: `ElemParams`): `Selection`
 
-Defined in: [elem.ts:24](https://github.com/d3plus/d3plus/blob/main/packages/dom/src/elem.ts#L24)
+Defined in: [elem.ts:23](https://github.com/d3plus/d3plus/blob/main/packages/dom/src/elem.ts#L23)
 
 Manages the enter/update/exit pattern for a single DOM element, applying enter, update, and exit attributes with optional transitions.
 

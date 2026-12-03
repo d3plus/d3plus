@@ -292,7 +292,7 @@ Validates a chart color palette against the computable accessibility checks.
 
 > `const` **colorDefaults**: [`ColorDefaults`](#colordefaults)
 
-Defined in: [defaults.ts:47](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L47)
+Defined in: [defaults.ts:59](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L59)
 
 A set of default color values used when assigning colors based on data.
 
@@ -306,13 +306,21 @@ are a lighter second ring of the same hues, for high-cardinality fallback
 
 `sequential` is the default single-hue anchor for magnitude ramps (blue).
 
+`dark` and `light` are the two text colors `colorContrast` picks between;
+`neutral` is a light fill (it starts as the same gray as `light`).
+
+`off`, `caution`, and `on` are a traffic light: red for bad, amber for the
+step between, green for good (e.g. a Plot's `valueColors` bands).
+
 #### Default Value
 
 ```
 {
+  caution: "#f08c00",
   dark: "#495057",
   light: "#f8f9fa",
   missing: "#ced4da",
+  neutral: "#f8f9fa",
   off: "#c92a2a",
   on: "#2b8a3e",
   sequential: "#1c7ed6",
@@ -384,15 +392,17 @@ Defined in: [defaults.ts:4](https://github.com/d3plus/d3plus/blob/main/packages/
 
 #### Properties
 
-| Property                                      | Type                                 | Defined in                                                                                      |
-| --------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| <a id="property-dark"></a> `dark`             | `string`                             | [defaults.ts:5](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L5)   |
-| <a id="property-light"></a> `light`           | `string`                             | [defaults.ts:6](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L6)   |
-| <a id="property-missing"></a> `missing`       | `string`                             | [defaults.ts:7](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L7)   |
-| <a id="property-off"></a> `off`               | `string`                             | [defaults.ts:8](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L8)   |
-| <a id="property-on"></a> `on`                 | `string`                             | [defaults.ts:9](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L9)   |
-| <a id="property-scale"></a> `scale`           | `ScaleOrdinal`\<`string`, `string`\> | [defaults.ts:10](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L10) |
-| <a id="property-sequential"></a> `sequential` | `string`                             | [defaults.ts:11](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L11) |
+| Property                                      | Type                                 | Description                                                                                                          | Defined in                                                                                      |
+| --------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| <a id="property-caution"></a> `caution`       | `string`                             | The caution step between `off` and `on`: an amber (the middle band of a traffic light).                              | [defaults.ts:6](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L6)   |
+| <a id="property-dark"></a> `dark`             | `string`                             | -                                                                                                                    | [defaults.ts:7](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L7)   |
+| <a id="property-light"></a> `light`           | `string`                             | -                                                                                                                    | [defaults.ts:8](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L8)   |
+| <a id="property-missing"></a> `missing`       | `string`                             | -                                                                                                                    | [defaults.ts:9](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L9)   |
+| <a id="property-neutral"></a> `neutral`       | `string`                             | A light neutral fill (not text): a diverging color scale's midpoint, timeline handles, and the tooltip's background. | [defaults.ts:11](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L11) |
+| <a id="property-off"></a> `off`               | `string`                             | -                                                                                                                    | [defaults.ts:12](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L12) |
+| <a id="property-on"></a> `on`                 | `string`                             | -                                                                                                                    | [defaults.ts:13](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L13) |
+| <a id="property-scale"></a> `scale`           | `ScaleOrdinal`\<`string`, `string`\> | -                                                                                                                    | [defaults.ts:14](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L14) |
+| <a id="property-sequential"></a> `sequential` | `string`                             | -                                                                                                                    | [defaults.ts:15](https://github.com/d3plus/d3plus/blob/main/packages/color/src/defaults.ts#L15) |
 
 ---
 
