@@ -125,14 +125,15 @@ export default class Plot extends Viz {
           };
         }
 
-        // set axis title if not discrete
+        // set axis title if not discrete (inline y labels take none)
         if (
           str !== k &&
           this[`_${k}Title`] === this[`_${k}Config`].title &&
           vizDiscrete(this) !== k
         ) {
-          this[`_${k}Title`] = str;
-          this[`_${k}Config`].title = str;
+          const inline = this[`_${k}Config`].tickLabelPosition === "inside";
+          this[`_${k}Title`] = inline && k[0] === "y" ? undefined : str;
+          this[`_${k}Config`].title = this[`_${k}Title`];
         }
       }
     });

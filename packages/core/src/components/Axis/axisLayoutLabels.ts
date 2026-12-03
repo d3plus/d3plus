@@ -9,6 +9,7 @@ import {max} from "d3-array";
 import {fontFamily as d3plusFontFamily} from "@d3plus/text";
 
 import type Axis from "./Axis.js";
+import {insideLabels} from "./axisInside.js";
 import {labelLineHeight} from "./axisLabelLineHeight.js";
 import {axisLabelPosition} from "./axisPeriods.js";
 import {titleRoom} from "./axisTitle.js";
@@ -139,6 +140,8 @@ export function computeBuffers(
 
   if (axis.schema.shape === "Rect") hBuff /= 2;
   if (axis.schema.shape !== "Circle") wBuff /= 2;
+  // Inline labels sit inside the plot, with no ticks reaching out to them.
+  if (insideLabels(axis)) hBuff = 0;
 
   return {hBuff, wBuff};
 }
@@ -492,11 +495,14 @@ export function computeAxisBounds(
   const labeled = axis._limited
     ? textData.some((t: AxisTextDatum) => t.lines.length)
     : textData.length > 0;
+  // Inline labels take no room beside the axis.
+  const inside = insideLabels(axis);
   const bounds: Record<string, number> = (axis._outerBounds = {
-    [height]:
-      (max(textData, (t: AxisTextDatum) =>
-        Math.ceil(labelDepth(t, horizontal) + (t.offset ?? 0)),
-      ) || 0) + (labeled ? p : 0),
+    [height]: inside
+      ? 0
+      : (max(textData, (t: AxisTextDatum) =>
+          Math.ceil(labelDepth(t, horizontal) + (t.offset ?? 0)),
+        ) || 0) + (labeled ? p : 0),
     [width]: rangeOuter[rangeOuter.length - 1] - rangeOuter[0],
     [x]: rangeOuter[0],
   });

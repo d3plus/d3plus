@@ -13,6 +13,7 @@ import ordinalScale from "~/examples/core/components/axis/ordinal-scale.js?raw";
 import ticksAndFormat from "~/examples/core/components/axis/ticks-and-format.js?raw";
 import maxSize from "~/examples/core/components/axis/max-size.js?raw";
 import minorTicks from "~/examples/core/components/axis/minor-ticks.js?raw";
+import tickUnits from "~/examples/core/components/axis/tick-units.js?raw";
 import multiLevelCategories from "~/examples/core/components/axis/multi-level-categories.js?raw";
 
 Creates an SVG scale based on an array of data.
@@ -64,6 +65,12 @@ A linear `[0, 100]` domain is spread across the 600px width with auto-generated 
 `ticks` pins where the tick marks go and `labels` which of them get text (by default the axis thins labels to what fits, independently of `ticks`), `tickFormat` turns each value into its label, `tickSize` is the length of the tick marks, and `gridSize` extends grid lines from the ticks across the chart area.
 
 <Playground chart="Axis" code={ticksAndFormat} controls={["ticks","labels","tickFormat","tickSize","gridSize"]} height={160} />
+
+## Tick units
+
+`tickPrefix` writes text before each label and a text `tickSuffix` after it, such as a currency sign or a unit. With `tickUnit: "top"`, only the label at the axis's far end (the topmost on a vertical axis, the rightmost on a horizontal one) writes them, so the unit is read once. On a vertical axis, `tickLabelPosition: "inside"` draws the labels inside the chart, above their grid lines (see [inline y labels](/core/charts/line-plot/#inline-y-labels)).
+
+<Playground chart="Axis" code={tickUnits} controls={["tickPrefix","tickSuffix","tickUnit"]} height={120} />
 
 ## Label room
 

@@ -332,11 +332,44 @@ export interface AxisConfig {
       years, it is the year. A period the axis shows only part of centers
       in that part, and the last one, which starts where the axis ends,
       centers where its whole period would be, past the end. Other axes
-      draw their labels at their ticks.
+      draw their labels at their ticks. On a vertical axis, `"inside"`
+      draws each label inside the plot, just above its grid line and
+      aligned with the axis line, with a halo in the background color to
+      keep it legible over the marks; the axis then claims no room at the
+      chart's edge (a Plot also leaves off its automatic axis title, while
+      a `title` you set still draws), and a horizontal axis draws its
+      labels at their ticks.
       @example
       {xConfig: {tickLabelPosition: "period"}}
+      @example
+      {yConfig: {tickLabelPosition: "inside"}}
   */
-  tickLabelPosition?: "tick" | "period";
+  tickLabelPosition?: "tick" | "period" | "inside";
+  /**
+      Text written before each tick label, such as a currency sign (see
+      `tickUnit`). Defaults to `""`.
+      @example
+      {yConfig: {tickPrefix: "$"}}
+  */
+  tickPrefix?: string;
+  /**
+      Text written after each tick label, such as a unit (see `tickUnit`).
+      `"normal"` (the default) adds none, and `"smallest"` writes a linear
+      axis's labels of 1,000 or more in the unit of the smallest of them
+      ("1.5k", "20k", …).
+      @example
+      {yConfig: {tickSuffix: " °C"}}
+  */
+  tickSuffix?: string;
+  /**
+      Which tick labels write the axis's `tickPrefix` and text
+      `tickSuffix`: `"all"` (the default), or `"top"` for only the label at
+      the axis's far end (the topmost on a vertical axis, the rightmost on a
+      horizontal one), so the unit is read once.
+      @example
+      {yConfig: {tickSuffix: "%", tickUnit: "top"}}
+  */
+  tickUnit?: "all" | "top";
   /** Tick values of the axis. */
   ticks?: unknown[];
   /**

@@ -39,6 +39,7 @@ import {
   innerLevelOf,
 } from "./axisLevels.js";
 import {majorTicks, minorTickValues} from "./axisMinorTicks.js";
+import {withTickUnit} from "./axisInside.js";
 import {drawnAxisScale, isTimeScaleName} from "./axisScaleType.js";
 import type {D3Scale} from "../../utils/index.js";
 import {floorPow, isNegative, openEnd, roundedDomain} from "./axisRounding.js";
@@ -71,9 +72,13 @@ export function buildTickFormat(
   const format = baseTickFormat(axis, timeLocaleObj, getLabels);
   const rotated = axis.schema.rotatedTickFormat as
     ((d: unknown) => string) | undefined;
-  return rotated
-    ? (d: unknown) => (axis._labelRotation ? rotated : format)(d)
-    : format;
+  return withTickUnit(
+    axis,
+    rotated
+      ? (d: unknown) => (axis._labelRotation ? rotated : format)(d)
+      : format,
+    getLabels,
+  );
 }
 
 /** The tick label formatter for unrotated labels: `tickFormat`, else the scale's default. */

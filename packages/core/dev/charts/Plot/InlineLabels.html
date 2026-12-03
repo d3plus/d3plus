@@ -1,0 +1,169 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Inline Labels · Plot</title>
+    <meta
+      name="description"
+      content="Inline y labels (tickLabelPosition: inside) above their grid lines, and tick units (tickPrefix, tickSuffix, tickUnit: top), on y and y2."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 10px;
+      }
+      h3 {
+        font-size: 13px;
+        font-weight: normal;
+        margin: 12px 0 0;
+      }
+      .chart {
+        height: 280px;
+        width: 620px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h3>LinePlot, inline y labels with the unit on the top label</h3>
+    <div class="chart" id="line"></div>
+    <h3>Inline y labels alone (every label plain)</h3>
+    <div class="chart" id="inside"></div>
+    <h3>Unit on the top label alone (labels beside the axis)</h3>
+    <div class="chart" id="unit"></div>
+    <h3>Prefix on every label</h3>
+    <div class="chart" id="prefix"></div>
+    <h3>BarChart, inline y labels over the bars</h3>
+    <div class="chart" id="bars"></div>
+    <h3>Inline y and y2 labels</h3>
+    <div class="chart" id="y2"></div>
+
+    <script>
+      var monthly = [];
+      ["Lisbon", "Oslo"].forEach(function (city, c) {
+        for (var m = 0; m < 24; m++)
+          monthly.push({
+            city: city,
+            date: new Date(2023, m, 1),
+            temp:
+              Math.round(
+                (c ? 6 : 17) + (c ? 10 : 6) * -Math.cos((m / 12) * 2 * Math.PI),
+              ) +
+              ((m * 7) % 3) -
+              1,
+          });
+      });
+
+      var base = {
+        data: monthly,
+        duration: 0,
+        groupBy: "city",
+        x: "date",
+        y: "temp",
+      };
+
+      new d3plus.LinePlot()
+        .select("#line")
+        .config(base)
+        .config({
+          yConfig: {
+            tickLabelPosition: "inside",
+            tickSuffix: " °C",
+            tickUnit: "top",
+          },
+        })
+        .render();
+
+      new d3plus.LinePlot()
+        .select("#inside")
+        .config(base)
+        .config({yConfig: {tickLabelPosition: "inside"}})
+        .render();
+
+      new d3plus.LinePlot()
+        .select("#unit")
+        .config(base)
+        .config({yConfig: {tickSuffix: " °C", tickUnit: "top"}})
+        .render();
+
+      var sales = [];
+      ["Q1", "Q2", "Q3", "Q4"].forEach(function (q, i) {
+        ["Online", "Retail"].forEach(function (channel, k) {
+          sales.push({
+            quarter: q,
+            channel: channel,
+            sales: 120 + i * 40 + k * 90,
+          });
+        });
+      });
+
+      new d3plus.BarChart()
+        .select("#prefix")
+        .config({
+          data: sales,
+          duration: 0,
+          groupBy: "channel",
+          x: "quarter",
+          y: "sales",
+          yConfig: {tickPrefix: "$", tickSuffix: "k"},
+        })
+        .render();
+
+      new d3plus.BarChart()
+        .select("#bars")
+        .config({
+          data: sales,
+          duration: 0,
+          groupBy: "channel",
+          x: "quarter",
+          y: "sales",
+          yConfig: {
+            tickLabelPosition: "inside",
+            tickPrefix: "$",
+            tickSuffix: "k",
+            tickUnit: "top",
+          },
+        })
+        .render();
+
+      var dual = [];
+      monthly
+        .filter(function (d) {
+          return d.city === "Lisbon";
+        })
+        .forEach(function (d, i) {
+          dual.push({id: "Temperature", date: d.date, temp: d.temp});
+          dual.push({
+            id: "Rainfall",
+            date: d.date,
+            rain: Math.round(90 - d.temp * 3.5 + ((i * 11) % 9)),
+          });
+        });
+
+      new d3plus.LinePlot()
+        .select("#y2")
+        .config({
+          data: dual,
+          duration: 0,
+          groupBy: "id",
+          x: "date",
+          y: "temp",
+          y2: "rain",
+          yConfig: {
+            tickLabelPosition: "inside",
+            tickSuffix: " °C",
+            tickUnit: "top",
+          },
+          y2Config: {
+            tickLabelPosition: "inside",
+            tickSuffix: " mm",
+            tickUnit: "top",
+          },
+        })
+        .render();
+    </script>
+  </body>
+</html>

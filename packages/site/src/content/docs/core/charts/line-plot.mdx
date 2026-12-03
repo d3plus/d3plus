@@ -44,6 +44,7 @@ import rangeBreaksTradingHours from "~/examples/core/charts/line-plot/range-brea
 import rangeBreaksMarkedRange from "~/examples/core/charts/line-plot/range-breaks-marked-range.js?raw";
 import utcAxis from "~/examples/core/charts/line-plot/utc-axis.js?raw";
 import periodLabels from "~/examples/core/charts/line-plot/period-labels.js?raw";
+import inlineYLabels from "~/examples/core/charts/line-plot/inline-y-labels.js?raw";
 import outliers from "~/examples/core/charts/line-plot/outliers.js?raw";
 import zoomAlongX from "~/examples/core/charts/line-plot/zoom-along-x.js?raw";
 import linkedZoomPrice from "~/examples/core/charts/line-plot/linked-zoom-price.js?raw";
@@ -287,6 +288,12 @@ These daily values are stored at UTC midnight. A time axis reads dates in the vi
 Each monthly value is dated the first of its month, so by default a month's label sits on that day's tick. `xConfig: {tickLabelPosition: "period"}` centers each label in the month it names instead, between its tick and the next, while the ticks and grid lines stay on the month boundaries. The last month starts where the axis ends, so its label sits past the last tick, where December would be. A bar chart's bars already span their periods, so its labels stay beneath them.
 
 <Playground chart="LinePlot" code={periodLabels} controls={["xConfig"]} />
+
+## Inline y labels
+
+`yConfig: {tickLabelPosition: "inside"}` draws each y label inside the plot, just above its grid line and lined up with the axis, so the y axis takes no room at the chart's left edge and the lines run the full width. The labels draw over the lines, with a halo in the background color to keep them legible, and the axis takes no automatic title (a `title` you set still draws). `tickSuffix: " °C"` writes the unit after the labels, and `tickUnit: "top"` writes it on the top label only, so it is read once. Each works without the other, and on `y2Config` too.
+
+<Playground chart="LinePlot" code={inlineYLabels} controls={["yConfig"]} />
 
 ## Downsampling dense lines
 

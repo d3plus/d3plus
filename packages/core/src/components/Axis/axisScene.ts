@@ -6,6 +6,9 @@ import type {DataPoint} from "@d3plus/data";
 import type {GroupNode, Paint, SceneNode, Transform} from "@d3plus/render";
 
 import type Axis from "./Axis.js";
+import {insideLabels} from "./axisInside.js";
+import {textHalo} from "../../charts/features/textHalo.js";
+import {inkBackground} from "../../utils/themeInk.js";
 import {axisBarNodes} from "./axisBreak.js";
 import {configureLevelBox} from "./axisLevels.js";
 import TextBox from "../TextBox.js";
@@ -15,6 +18,9 @@ import {
   stampTitleTooltip,
   tickRank,
 } from "./axisTooltipTargets.js";
+
+/** The halo width of inline tick labels (see `tickLabelPosition: "inside"`), in pixels. */
+const INSIDE_LABEL_HALO = 3;
 
 /**
     Converts an attribute-style config (e.g. gridConfig, barConfig) into a Paint.
@@ -291,7 +297,14 @@ export function axisToScene(axis: Axis): GroupNode {
     ) {
       const lblScene = lbl.toScene();
       if (lblScene && Array.isArray(lblScene.children)) {
-        const labels = lblScene.children as SceneNode[];
+        // Inline labels sit over the marks, haloed in the background color.
+        const labels = insideLabels(axis)
+          ? textHalo(
+              lblScene.children as SceneNode[],
+              inkBackground(axis),
+              INSIDE_LABEL_HALO,
+            )
+          : (lblScene.children as SceneNode[]);
         stampTickTooltips(labels, axis.schema.tickTooltip, tickRank(axis));
         children.push(...labels);
       }

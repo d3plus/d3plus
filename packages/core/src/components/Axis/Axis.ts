@@ -79,9 +79,11 @@ const axisSchema: ConfigField[] = [
   {key: "shape", coerce: "identity", default: "Line"},
   {key: "tickFormat", coerce: "identity"},
   {key: "tickLabelPosition", coerce: "identity", default: "tick"},
+  {key: "tickPrefix", coerce: "identity", default: ""},
   {key: "ticks", coerce: "identity"},
   {key: "tickSize", coerce: "identity", default: 8},
   {key: "tickSuffix", coerce: "identity", default: "normal"},
+  {key: "tickUnit", coerce: "identity", default: "all"},
   {key: "tickTooltip", coerce: "identity"},
   {key: "timeLocale", coerce: "identity", default: undefined},
   {key: "title", coerce: "identity"},
@@ -131,6 +133,12 @@ export default class Axis extends BaseClass {
   _labelSpace?: number;
   /** The outer level rows the last layout pass laid out (see `levels`). */
   _levelLayout?: AxisLevelLayout;
+  /**
+      The label that writes the axis's unit under `tickUnit: "top"`: the
+      top of the labels drawn, once the paint pass knows them (see
+      `withTickUnit`).
+  */
+  _unitLabel?: unknown;
   /**
       How far slanted labels reach past the start and end of the range, set
       by the layout pass (see `labelRotation`). A Plot makes room for them
