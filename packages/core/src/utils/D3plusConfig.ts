@@ -1747,9 +1747,15 @@ export interface D3plusConfig {
   /**
       How a line crosses a missing value (a skipped step, or a `null`/`NaN`
       value): `true` (the default) or `"solid"` draws straight through,
-      `false` breaks the line, and `"dashed"` breaks it and bridges the gap
-      with a short dash. An object styles the bridge: `stroke`,
-      `strokeDasharray` (default `"2 4"`), `strokeWidth`, and `opacity`.
+      `false` breaks the line, `"dashed"` breaks it and bridges the gap
+      with a short dash, and `"zero"` draws each missing value at 0 (the
+      value axis reaching 0 to show it). An object styles the bridge:
+      `stroke`, `strokeDasharray` (default `"2 4"`), `strokeWidth`, and
+      `opacity`. Its `maxSpan` bridges only the gaps no wider than it,
+      measured between the points either side (milliseconds on a time axis,
+      the axis's units on a numeric one, steps on a category axis), and
+      leaves wider ones broken: given no style keys, narrow gaps draw
+      straight through.
   */
   connectGaps?: ConnectGaps;
   /**

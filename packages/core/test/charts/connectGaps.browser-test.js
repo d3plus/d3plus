@@ -74,6 +74,8 @@ const draw = ([renderer, config, data]) =>
           .map(n => ({key: n.key, clip: n.clip.d})),
         targets: targets.map(t => `${t.node.key}`),
         svgPointerEvents: svgGap ? svgGap.getAttribute("pointer-events") : null,
+        yDomain: viz._yAxis._d3Scale.domain(),
+        zeroY: viz._yAxis._getPosition(0),
       });
     });
   });
@@ -154,6 +156,57 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(r.bridges, 0, "no bridge");
     assert.strictEqual(drawn(r.line.dash).length, 2, "the line breaks");
     assert.strictEqual(r.hit.subpaths, 2, "one hit subpath per run");
+  });
+
+  it(`connectGaps ${renderer}: "zero" draws the missing value at zero`, async () => {
+    const r = await probe(renderer, {connectGaps: "zero"});
+    assert.strictEqual(r.bridges, 0, "no bridge");
+    assert.strictEqual(r.line.subpaths, 1, "one continuous path");
+    assert.deepStrictEqual(r.line.dash, [0], "drawn whole");
+    assert.strictEqual(r.hit.d, r.line.d, "the hit area follows it");
+    assert.ok(Math.min(...r.yDomain) <= 0, "the y axis reaches zero");
+    // The path runs through a fourth point between x = 2 and x = 4.
+    const coords = r.line.d
+      .slice(1)
+      .split("L")
+      .map(p => p.split(",").map(Number));
+    assert.strictEqual(coords.length, 6);
+    const [p2, p4] = [r.line.points[1], r.line.points[2]];
+    const dx = p2[0] - coords[1][0];
+    const dy = p2[1] - coords[1][1];
+    near(coords[2][0] + dx, (p2[0] + p4[0]) / 2, "x = 3 halfway along");
+    near(coords[2][1] + dy, r.zeroY, "at zero");
+    // Without a gap the axis keeps its own domain.
+    const none = await probe(renderer, {connectGaps: "zero"}, [
+      {id: "Beta", x: 1, y: 50},
+      {id: "Beta", x: 2, y: 52},
+    ]);
+    assert.ok(Math.min(...none.yDomain) > 0);
+  });
+
+  it(`connectGaps ${renderer}: maxSpan bridges narrow gaps and breaks wide ones`, async () => {
+    const narrow = await probe(renderer, {connectGaps: {maxSpan: 2}});
+    assert.strictEqual(narrow.bridges, 0);
+    assert.deepStrictEqual(narrow.line.dash, [0], "drawn through");
+    assert.strictEqual(narrow.line.subpaths, 1);
+    const wide = await probe(renderer, {connectGaps: {maxSpan: 1}});
+    assert.strictEqual(wide.bridges, 0);
+    assert.strictEqual(drawn(wide.line.dash).length, 2, "the line breaks");
+    assert.strictEqual(wide.hit.subpaths, 2);
+    const styled = await probe(renderer, {
+      connectGaps: {maxSpan: 2, strokeDasharray: "4 2"},
+    });
+    assert.strictEqual(styled.bridges, 1, "a styled bridge across it");
+    assert.strictEqual(drawn(styled.line.dash).length, 2);
+    const styledWide = await probe(renderer, {
+      connectGaps: {maxSpan: 1, strokeDasharray: "4 2"},
+    });
+    assert.strictEqual(styledWide.bridges, 1, "a bridge node is kept");
+    assert.deepStrictEqual(
+      drawn(styledWide.bridge.dash),
+      [],
+      "drawing nothing across the wide gap",
+    );
   });
 
   it(`connectGaps ${renderer}: bridges take no keyboard focus or pointer events`, async () => {

@@ -26,6 +26,8 @@ import {
   syncConfidenceAxes,
 } from "./confidenceAxes.js";
 import {applySwarmLanes, resolveSwarm} from "./swarm.js";
+import {seriesSkipStep} from "./connectGaps.js";
+import {discreteRank} from "./forecast.js";
 import {plotSwarm} from "./plotShapes.js";
 import {orderAxisLevels} from "./plotLevels.js";
 import {applyPaddedDomains} from "./facetScales.js";
@@ -99,6 +101,37 @@ function missingLineRows(
       !isBadAxisValue(d[discrete]) &&
       (!categories || categories.has(d[vizDiscrete(viz)])),
   );
+}
+
+/**
+    Whether a value axis takes in zero because `connectGaps: "zero"` draws
+    a line down to it across a missing step (see `seriesSkipStep`).
+    @param viz The chart.
+    @param rows The plotted rows.
+    @param missing The Line rows with no plottable value.
+*/
+function zeroFillAxes(
+  viz: PlotViz,
+  rows: Record<string, unknown>[],
+  missing: Record<string, unknown>[],
+): (axis: string) => boolean {
+  if (viz.schema.connectGaps !== "zero") return () => false;
+  const discrete = vizDiscrete(viz) === "y" ? "y" : "x";
+  const lines = rows.filter(d => d.shape === "Line");
+  const rank = discreteRank(
+    [...lines, ...missing].map(d => d[discrete] as unknown),
+  );
+  const point = (d: Record<string, unknown>) => ({
+    series: `${d.id}`,
+    at: rank(d[discrete]),
+  });
+  if (!seriesSkipStep(lines.map(point), missing.map(point))) return () => false;
+  const value = discrete === "x" ? "y" : "x";
+  // A row with a secondary value draws on that axis.
+  return axis =>
+    axis === value
+      ? lines.some(d => d[`${value}2`] === undefined)
+      : axis === `${value}2` && lines.some(d => d[axis] !== undefined);
 }
 
 /**
@@ -384,9 +417,11 @@ export const computePlotAxisValues: TransformStage = ({
   viz,
   plotFormattedData,
   plotAxisData,
+  plotMissingRows,
 }) => {
   const data = plotFormattedData || [];
   const axisData = plotAxisData || [];
+  const zeroFill = zeroFillAxes(viz, data, plotMissingRows ?? []);
 
   function getAxisValues(axis: string) {
     const timeData = viz[`_${axis}Time`];
@@ -467,6 +502,7 @@ export const computePlotAxisValues: TransformStage = ({
     }
     if (vizDiscrete(viz) !== axis.charAt(0))
       myData = myData.concat(crossAxisValues(viz, localData, axis));
+    if (zeroFill(axis)) myData = myData.concat([0]);
 
     return extra.length ? myData.concat(extra) : myData;
   }

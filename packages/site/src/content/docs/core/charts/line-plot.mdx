@@ -36,6 +36,8 @@ import seriesMeans from "~/examples/core/charts/line-plot/series-means.js?raw";
 import quarterlyData from "~/examples/core/charts/line-plot/quarterly-data.js?raw";
 import axisBreak from "~/examples/core/charts/line-plot/axis-break.js?raw";
 import connectGaps from "~/examples/core/charts/line-plot/connect-gaps.js?raw";
+import connectGapsZero from "~/examples/core/charts/line-plot/connect-gaps-zero.js?raw";
+import connectGapsMaxSpan from "~/examples/core/charts/line-plot/connect-gaps-max-span.js?raw";
 import downsampling from "~/examples/core/charts/line-plot/downsampling.js?raw";
 import rangeBreaks from "~/examples/core/charts/line-plot/range-breaks.js?raw";
 import rangeBreaksTradingHours from "~/examples/core/charts/line-plot/range-breaks-trading-hours.js?raw";
@@ -243,6 +245,18 @@ A single spike can squash the rest of a line. `yBreak` removes 70–900 from the
 A `null` value (or a step another line has and this one skips) is a gap. By default a line runs straight through it; `connectGaps(false)` leaves it empty, `"dashed"` bridges it with a short dash in the line's color, and an object (`{stroke, strokeDasharray, strokeWidth, opacity}`) styles the bridge. Bridges follow the line's curve and have no tooltip or keyboard focus; `lineMarkers` shows a lone point between two gaps.
 
 <Playground chart="LinePlot" code={connectGaps} controls={["connectGaps"]} />
+
+## Zero-filled gaps
+
+When a missing value means none at all, such as a month with no sales, `connectGaps: "zero"` draws the line down to 0 at each step it skips (or holds `null`) between its first and last points. The value axis reaches 0 to show it. The filled steps are drawing only: they have no point, tooltip, or keyboard stop of their own.
+
+<Playground chart="LinePlot" code={connectGapsZero} controls={["connectGaps"]} />
+
+## Bridging only short gaps
+
+`maxSpan` bridges a gap only when the points either side of it are no further apart than that: milliseconds on a time axis, the axis's units on a numeric one, and steps on a category axis (one missing value spans 2). Wider gaps stay broken, so a single missed reading joins up while an outage shows. Without style keys, short gaps draw straight through; with them, as here, they get that bridge.
+
+<Playground chart="LinePlot" code={connectGapsMaxSpan} controls={["connectGaps"]} />
 
 ## Range breaks
 

@@ -1,11 +1,14 @@
 /**
     The scene side of a Plot's `connectGaps`: each line's gaps, read from its
-    rows, and the edits that break the line there. A line keeps its one path
+    rows, and the edits that break the line there (or, with `"zero"`, run it
+    down to zero across them). A line keeps its one path
     through every point, so it follows its curve across a gap; its dash array
     leaves the gaps out, its hit area stops at them, and a bridge (the same
     path, drawn only across the gaps) is decoration that takes no pointer or
     keyboard focus. Confidence bands are clipped to the runs between gaps.
 */
+import {line as d3Line} from "d3-shape";
+
 import type {GroupNode, SceneNode} from "@d3plus/render";
 
 import {parseDash} from "../../shapes/Shape.js";
@@ -13,6 +16,8 @@ import type {PlotDatum} from "../features/plotPaint.js";
 import type {ShapeEmitContext} from "../features/shapeEmit.js";
 import {
   complementIntervals,
+  gapSpan,
+  gapSteps,
   gapsAfter,
   intersectIntervals,
   intervalsDash,
@@ -21,12 +26,13 @@ import {
   resolveConnectGaps,
   runIndices,
   runPath,
+  splitGaps,
   type GapBridge,
   type Interval,
 } from "./connectGaps.js";
 import {curvePolyline} from "./curveLength.js";
 import {discreteRank} from "./forecast.js";
-import {lineCurve} from "./lineCurve.js";
+import {curveFactory, lineCurve} from "./lineCurve.js";
 import {vizDiscrete} from "../viz/discrete.js";
 
 type Point = [number, number];
@@ -39,8 +45,12 @@ export interface SeriesGaps {
   gaps: number[];
   /** The stretches of the path that cross a gap. */
   gapIntervals: Interval[];
+  /** The stretches a bridge crosses: every gap's, or with `maxSpan` the narrow ones'. */
+  bridged: Interval[];
   /** The path's length. */
   total: number;
+  /** With `"zero"`: the line's points with each missing step at zero, in drawn order. */
+  filled?: Point[];
 }
 
 /** Every gapped line of a Line group, by series id, and how to draw the gaps. */
@@ -50,6 +60,41 @@ export interface LineGaps {
   curve: string;
   /** `0` when the discrete axis is x, `1` when it is y. */
   axis: 0 | 1;
+  /** Whether each line runs through zero at its missing steps (`"zero"`). */
+  zero?: boolean;
+}
+
+/**
+    A line's points with a point at zero for each missing step inside its
+    gaps, placed by the plot's own accessors from a copy of the row before
+    the gap.
+    @param list The line's rows, in drawn order.
+    @param steps The missing positions inside each gap (see `gapSteps`).
+    @param valueAt The discrete-axis value at each position.
+    @param place Places a row in plot space.
+*/
+function zeroFilled(
+  list: PlotDatum[],
+  steps: Map<number, number[]>,
+  valueAt: Map<number, unknown>,
+  place: (d: PlotDatum) => Point,
+  discrete: "x" | "y",
+): Point[] {
+  const value = discrete === "x" ? "y" : "x";
+  return list.flatMap((d, k) => {
+    const out = [place(d)];
+    (steps.get(k) ?? []).forEach(step => {
+      const zero: Record<string, unknown> = {
+        ...d,
+        [discrete]: valueAt.get(step),
+      };
+      if (d[`${discrete}2`] !== undefined)
+        zero[`${discrete}2`] = valueAt.get(step);
+      zero[d[`${value}2`] !== undefined ? `${value}2` : value] = 0;
+      out.push(place(zero as PlotDatum));
+    });
+    return out;
+  });
 }
 
 /** Far enough past the plot that a clip band reaches every edge. */
@@ -75,6 +120,15 @@ export function lineGaps(ctx: ShapeEmitContext): LineGaps | null {
     ...missing.map(d => d[discrete]),
   ]);
   const steps = rows.map(d => rank(d[discrete]));
+  const valueAt = new Map<number, unknown>();
+  [...rows, ...missing].forEach(d =>
+    valueAt.set(rank(d[discrete]), d[discrete]),
+  );
+  const first: unknown = rows[0][discrete];
+  const span = gapSpan(
+    [...valueAt.keys()],
+    !(first instanceof Date) && typeof first !== "number",
+  );
   const ownMissing = new Map<string, number[]>();
   missing.forEach(d => {
     const id = `${d.id}`;
@@ -92,23 +146,47 @@ export function lineGaps(ctx: ShapeEmitContext): LineGaps | null {
   const py = ctx.shapeConfig.y as (d: PlotDatum) => number;
   const curve = lineCurve(viz, rows[0]);
   const series = new Map<string, SeriesGaps>();
+  const place = (d: PlotDatum) => [px(d), py(d)] as Point;
   bySeries.forEach((list, id) => {
-    const gaps = gapsAfter(
-      list.map(d => rank(d[discrete])),
-      steps.concat(ownMissing.get(id) ?? []),
-    );
+    const ranks = list.map(d => rank(d[discrete]));
+    const absent = steps.concat(ownMissing.get(id) ?? []);
+    let gaps = gapsAfter(ranks, absent);
+    let bridgedGaps = gaps;
+    if (setting.maxSpan !== undefined) {
+      const {short, long} = splitGaps(gaps, ranks, span, setting.maxSpan);
+      // Without a bridge style, a narrow gap draws straight through.
+      if (!setting.bridge) gaps = long;
+      bridgedGaps = short;
+    }
     if (!gaps.length) return;
-    const points = list.map(d => [px(d), py(d)] as Point);
+    const points = list.map(place);
     const {at, total} = pointLengths(
       curvePolyline(points, curve),
       axis,
       points.map(p => p[axis]),
     );
-    const gapIntervals = gaps.map(k => [at[k], at[k + 1]] as Interval);
-    series.set(id, {points, gaps, gapIntervals, total});
+    const interval = (k: number) => [at[k], at[k + 1]] as Interval;
+    series.set(id, {
+      points,
+      gaps,
+      gapIntervals: gaps.map(interval),
+      bridged: bridgedGaps.map(interval),
+      total,
+      ...(setting.zero
+        ? {
+            filled: zeroFilled(
+              list,
+              gapSteps(ranks, gaps, absent),
+              valueAt,
+              place,
+              discrete,
+            ),
+          }
+        : {}),
+    });
   });
   if (!series.size) return null;
-  return {series, bridge: setting.bridge, curve, axis};
+  return {series, bridge: setting.bridge, curve, axis, zero: setting.zero};
 }
 
 /** The series id a Line or Area node draws, read from its first point's row. */
@@ -134,7 +212,7 @@ function bridgeNode(
 ): SceneNode {
   const paint = node.paint ?? {};
   const dash = intervalsDash(
-    line.gapIntervals.flatMap(([start, end]) =>
+    line.bridged.flatMap(([start, end]) =>
       patternIntervals(bridge.strokeDasharray, start, end),
     ),
     line.total,
@@ -170,6 +248,11 @@ export function breakLines(nodes: SceneNode[], gaps: LineGaps): SceneNode[] {
     if (!line) return [node];
     const tx = node.transform?.x ?? 0,
       ty = node.transform?.y ?? 0;
+    if (line.filled) {
+      const local = line.filled.map(([x, y]) => [x - tx, y - ty] as Point);
+      const d = d3Line().curve(curveFactory(gaps.curve))(local) || "";
+      return [{...node, d, series: undefined} as SceneNode];
+    }
     if (String(node.key).endsWith("::hit")) {
       const local = line.points.map(([x, y]) => [x - tx, y - ty] as Point);
       return [{...node, d: runPath(local, line.gaps, gaps.curve, gaps.axis)}];

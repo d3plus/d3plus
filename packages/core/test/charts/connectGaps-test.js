@@ -6,6 +6,8 @@ import {runStages} from "../../internal.ts";
 import {
   GAP_DASH,
   complementIntervals,
+  gapSpan,
+  gapSteps,
   gapsAfter,
   intersectIntervals,
   intervalsDash,
@@ -14,13 +16,18 @@ import {
   resolveConnectGaps,
   runIndices,
   runPath,
+  seriesSkipStep,
+  splitGaps,
 } from "../../src/charts/Plot/connectGaps.ts";
 import {
   breakLines,
   clipBands,
   lineGaps,
 } from "../../src/charts/Plot/connectGapsScene.ts";
-import {formatPlotData} from "../../src/charts/Plot/pipeline.ts";
+import {
+  computePlotAxisValues,
+  formatPlotData,
+} from "../../src/charts/Plot/pipeline.ts";
 
 useJsdom();
 
@@ -58,6 +65,86 @@ it("resolveConnectGaps: through, break, dashed, and styled bridges", () => {
   assert.deepStrictEqual(resolveConnectGaps({}), {
     bridge: {strokeDasharray: GAP_DASH, opacity: 1},
   });
+});
+
+it("resolveConnectGaps: zero, and a maxSpan solid or styled", () => {
+  assert.deepStrictEqual(resolveConnectGaps("zero"), {
+    bridge: null,
+    zero: true,
+  });
+  assert.deepStrictEqual(resolveConnectGaps({maxSpan: 3}), {
+    bridge: null,
+    maxSpan: 3,
+  });
+  assert.deepStrictEqual(resolveConnectGaps({maxSpan: 0}), {
+    bridge: null,
+    maxSpan: 0,
+  });
+  assert.deepStrictEqual(
+    resolveConnectGaps({maxSpan: 3, strokeDasharray: "2 2"}),
+    {bridge: {strokeDasharray: [2, 2], opacity: 1}, maxSpan: 3},
+  );
+  assert.deepStrictEqual(
+    resolveConnectGaps({maxSpan: -1}),
+    {bridge: {strokeDasharray: GAP_DASH, opacity: 1}},
+    "a negative span is ignored",
+  );
+});
+
+it("gapSpan: values apart on a continuous axis, steps on a category axis", () => {
+  assert.strictEqual(gapSpan([], false)(10, 4), 6);
+  const steps = gapSpan([0, 5, 2, 1, 2], true);
+  assert.strictEqual(steps(0, 5), 3);
+  assert.strictEqual(steps(2, 1), 1);
+  assert.ok(Number.isNaN(steps(0, 9)));
+});
+
+it("splitGaps: the gaps no wider than maxSpan, and the rest", () => {
+  const ranks = [1, 3, 4, 10];
+  const span = gapSpan([], false);
+  assert.deepStrictEqual(splitGaps([0, 2], ranks, span, 2), {
+    short: [0],
+    long: [2],
+  });
+  assert.deepStrictEqual(splitGaps([0, 2], ranks, span, 6), {
+    short: [0, 2],
+    long: [],
+  });
+});
+
+it("gapSteps: the missing positions inside each gap, in drawn order", () => {
+  const missing = [1, 2, 3, 4, 5, 6, 7];
+  assert.deepStrictEqual(
+    [...gapSteps([1, 4, 7], [0, 1], missing)],
+    [
+      [0, [2, 3]],
+      [1, [5, 6]],
+    ],
+  );
+  assert.deepStrictEqual(
+    [...gapSteps([7, 4], [0], missing)],
+    [[0, [6, 5]]],
+    "a line drawn backward meets its steps backward",
+  );
+});
+
+it("seriesSkipStep: whether a series misses a position between its points", () => {
+  const at = (series, ...xs) => xs.map(x => ({series, at: x}));
+  assert.strictEqual(seriesSkipStep([...at("a", 1, 2, 3)], []), false);
+  assert.strictEqual(
+    seriesSkipStep([...at("a", 1, 3), ...at("b", 1, 2, 3)], []),
+    true,
+  );
+  assert.strictEqual(
+    seriesSkipStep([...at("a", 1, 3)], [...at("a", 2)]),
+    true,
+    "its own null row",
+  );
+  assert.strictEqual(
+    seriesSkipStep([...at("a", 2, 3), ...at("b", 1, 2, 3)], []),
+    false,
+    "a missing first step is no gap",
+  );
 });
 
 it("gapsAfter: a missing step between two points is a gap", () => {
@@ -265,6 +352,107 @@ it("lineGaps: a step another line has, and the line's own null rows", () => {
   assert.deepStrictEqual(gaps.series.get("b").gaps, [0]);
   assert.deepStrictEqual(gaps.bridge, {strokeDasharray: GAP_DASH, opacity: 1});
   assert.strictEqual(gaps.axis, 0);
+});
+
+it("lineGaps: maxSpan draws narrow gaps through and breaks wide ones", () => {
+  const rows = [
+    row("a", 1, 0),
+    row("a", 3, 0),
+    row("a", 7, 0),
+    ...[1, 2, 3, 4, 5, 6, 7].map(x => row("b", x, 5)),
+  ];
+  const solid = lineGaps(emitCtx({maxSpan: 2}, rows));
+  assert.deepStrictEqual(solid.series.get("a").gaps, [1], "only 3 to 7");
+  assert.strictEqual(solid.bridge, null);
+  const styled = lineGaps(emitCtx({maxSpan: 2, strokeDasharray: "2 2"}, rows));
+  assert.deepStrictEqual(styled.series.get("a").gaps, [0, 1]);
+  assert.deepStrictEqual(
+    styled.series.get("a").bridged,
+    [[0, 20]],
+    "the bridge crosses the narrow gap only",
+  );
+  assert.strictEqual(lineGaps(emitCtx({maxSpan: 4}, rows)), null);
+  // On a category axis the span counts steps.
+  const cats = ["q1", "q2", "q3", "q4", "q5"];
+  const pos = new Map(cats.map((c, k) => [c, k + 1]));
+  const ctx = emitCtx({maxSpan: 2}, [
+    ...cats.map(c => row("b", c, 5)),
+    row("a", "q1", 0),
+    row("a", "q3", 0),
+    row("a", "q5", 0),
+  ]);
+  ctx.shapeConfig.x = d => pos.get(d.x) * 10;
+  assert.strictEqual(lineGaps(ctx), null, "each gap spans two steps");
+  ctx.viz.connectGaps({maxSpan: 1});
+  assert.deepStrictEqual(lineGaps(ctx).series.get("a").gaps, [0, 1]);
+});
+
+it("lineGaps: zero fills each missing step at zero", () => {
+  const rows = [
+    row("a", 1, 4),
+    row("a", 4, 6),
+    ...[1, 2, 3, 4].map(x => row("b", x, 9)),
+  ];
+  const gaps = lineGaps(emitCtx("zero", rows));
+  assert.strictEqual(gaps.zero, true);
+  assert.deepStrictEqual(gaps.series.get("a").filled, [
+    [10, 4],
+    [20, 0],
+    [30, 0],
+    [40, 6],
+  ]);
+  // A null row of its own drops to zero too.
+  const own = lineGaps(
+    emitCtx("zero", [row("a", 1, 4), row("a", 3, 6)], [row("a", 2, null)]),
+  );
+  assert.deepStrictEqual(own.series.get("a").filled, [
+    [10, 4],
+    [20, 0],
+    [30, 6],
+  ]);
+});
+
+it("breakLines: zero redraws the line and its hit area through the filled points", () => {
+  const rows = [row("a", 1, 4), row("a", 3, 6), row("b", 2, 9)];
+  const gaps = lineGaps(emitCtx("zero", rows));
+  const out = breakLines(
+    nodes(
+      rows.slice(0, 2).map(d => [d.x * 10, d.y]),
+      [0],
+    ).map(n => ({...n, series: {keys: [1, 3]}})),
+    gaps,
+  );
+  assert.deepStrictEqual(
+    out.map(n => [n.key, n.d, n.series]),
+    [
+      ["a::hit", "M5,4L15,0L25,6", undefined],
+      ["a", "M5,4L15,0L25,6", undefined],
+    ],
+    "no bridge, points local to the transform",
+  );
+});
+
+it("computePlotAxisValues: zero widens the value axis to 0 only when a line skips a step", () => {
+  const values = (data, connectGaps) => {
+    const viz = new LinePlot()
+      .data(data)
+      .groupBy("id")
+      .x("x")
+      .y("y")
+      .connectGaps(connectGaps);
+    viz._preDraw();
+    return runStages({viz}, [formatPlotData, computePlotAxisValues]).yData;
+  };
+  const gapped = [
+    {id: "a", x: 1, y: 5},
+    {id: "a", x: 3, y: 8},
+    {id: "b", x: 1, y: 6},
+    {id: "b", x: 2, y: 7},
+    {id: "b", x: 3, y: 9},
+  ];
+  assert.ok(values(gapped, "zero").includes(0));
+  assert.ok(!values(gapped, true).includes(0));
+  assert.ok(!values(gapped.slice(2), "zero").includes(0), "no gap");
 });
 
 it("lineGaps: a series with only missing values draws nothing and has no gaps", () => {

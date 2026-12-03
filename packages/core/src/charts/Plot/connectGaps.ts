@@ -14,16 +14,19 @@ type Point = [number, number];
 /** A stretch of a path, as `[start, end]` lengths along it. */
 export type Interval = [number, number];
 
-/** The style object `connectGaps` takes for a bridge. */
+/** The style object `connectGaps` takes for a bridge, and the widest gap it bridges. */
 export interface ConnectGapsConfig {
   stroke?: string;
   strokeDasharray?: string | number | number[] | false;
   strokeWidth?: number;
   opacity?: number;
+  /** The widest gap bridged, measured between the points either side of it: milliseconds on a time axis, the axis's units on a numeric one, and steps on a category axis (one missing value between two points spans 2). Wider gaps stay broken. */
+  maxSpan?: number;
 }
 
 /** Everything `connectGaps` takes. */
-export type ConnectGaps = boolean | "solid" | "dashed" | ConnectGapsConfig;
+export type ConnectGaps =
+  boolean | "solid" | "dashed" | "zero" | ConnectGapsConfig;
 
 /** How a bridge across a gap is drawn. Unset keys take the line's own style. */
 export interface GapBridge {
@@ -36,21 +39,44 @@ export interface GapBridge {
 /** The dash pattern `"dashed"` bridges a gap with: short and sparse, unlike a forecast's `"6 4"`. */
 export const GAP_DASH = [2, 4];
 
+/** How lines cross their gaps, as `resolveConnectGaps` reads a setting. */
+export interface GapSetting {
+  /** The style of the line drawn across a gap, or null for none. */
+  bridge: GapBridge | null;
+  /** The widest gap bridged (see `ConnectGapsConfig.maxSpan`); wider ones stay broken and empty. */
+  maxSpan?: number;
+  /** Draws the line down to zero at each missing step instead (`"zero"`). */
+  zero?: boolean;
+}
+
+/** The bridge style keys of a `connectGaps` object. */
+const BRIDGE_KEYS = ["stroke", "strokeDasharray", "strokeWidth", "opacity"];
+
 /**
     What a `connectGaps` setting asks for: null when lines run through their
     gaps as one continuous line (`true`, `"solid"`, unset), otherwise lines
     break at each gap and `bridge` is the style of the line drawn across it,
-    or null to leave the gap empty (`false`).
+    or null to leave the gap empty (`false`). `"zero"` draws each missing
+    step at zero. An object with a `maxSpan` bridges only the gaps that
+    narrow: solid when it sets no bridge style, else in that style.
     @param value The setting.
 */
-export function resolveConnectGaps(
-  value: unknown,
-): {bridge: GapBridge | null} | null {
+export function resolveConnectGaps(value: unknown): GapSetting | null {
   if (value === false) return {bridge: null};
+  if (value === "zero") return {bridge: null, zero: true};
   if (value === "dashed")
     return {bridge: {strokeDasharray: GAP_DASH, opacity: 1}};
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const config = value as ConnectGapsConfig;
+  const maxSpan =
+    typeof config.maxSpan === "number" && config.maxSpan >= 0
+      ? config.maxSpan
+      : undefined;
+  if (
+    maxSpan !== undefined &&
+    !BRIDGE_KEYS.some(k => config[k as keyof ConnectGapsConfig] !== undefined)
+  )
+    return {bridge: null, maxSpan};
   const dash =
     config.strokeDasharray === undefined
       ? GAP_DASH
@@ -72,7 +98,102 @@ export function resolveConnectGaps(
     bridge.stroke = config.stroke;
   if (typeof config.strokeWidth === "number")
     bridge.strokeWidth = config.strokeWidth;
-  return {bridge};
+  return maxSpan === undefined ? {bridge} : {bridge, maxSpan};
+}
+
+/**
+    Whether any series skips a step: some position missing from it lies
+    between two of its points (see `gapsAfter`), as `"zero"` then draws the
+    line down to zero there.
+    @param points Each point's series and position along the discrete axis.
+    @param missing Each row with no plottable value, likewise.
+*/
+export function seriesSkipStep(
+  points: {series: string; at: number}[],
+  missing: {series: string; at: number}[],
+): boolean {
+  const all = points.map(p => p.at);
+  const bySeries = new Map<string, {ranks: number[]; absent: number[]}>();
+  const entry = (id: string) => {
+    let e = bySeries.get(id);
+    if (!e) bySeries.set(id, (e = {ranks: [], absent: all}));
+    return e;
+  };
+  points.forEach(p => entry(p.series).ranks.push(p.at));
+  missing.forEach(m => {
+    const e = entry(m.series);
+    e.absent = e.absent.concat(m.at);
+  });
+  return [...bySeries.values()].some(
+    ({ranks, absent}) => gapsAfter(ranks, absent).length > 0,
+  );
+}
+
+/**
+    How far apart two discrete-axis positions are, for `maxSpan`: their
+    difference on a time or numeric axis (positions in milliseconds or
+    values), and the number of steps between them on a category axis.
+    @param steps Every position the axis has, for counting steps.
+    @param category Whether the axis is a category axis.
+*/
+export function gapSpan(
+  steps: number[],
+  category: boolean,
+): (a: number, b: number) => number {
+  if (!category) return (a, b) => Math.abs(b - a);
+  const order = new Map(
+    Array.from(new Set(steps.filter(Number.isFinite)))
+      .sort((a, b) => a - b)
+      .map((v, k) => [v, k]),
+  );
+  return (a, b) => Math.abs((order.get(b) ?? NaN) - (order.get(a) ?? NaN));
+}
+
+/**
+    The gaps no wider than `maxSpan` (see `gapSpan`), and the rest.
+    @param gaps The indices a gap follows (see `gapsAfter`).
+    @param ranks Each drawn point's position along the discrete axis.
+    @param span Measures the distance between two positions.
+    @param maxSpan The widest gap bridged.
+*/
+export function splitGaps(
+  gaps: number[],
+  ranks: number[],
+  span: (a: number, b: number) => number,
+  maxSpan: number,
+): {short: number[]; long: number[]} {
+  const short: number[] = [],
+    long: number[] = [];
+  gaps.forEach(k =>
+    (span(ranks[k], ranks[k + 1]) <= maxSpan ? short : long).push(k),
+  );
+  return {short, long};
+}
+
+/**
+    The missing positions inside each gap, in drawn order: those strictly
+    between the points either side of it, where `"zero"` draws the line at
+    zero.
+    @param ranks Each drawn point's position along the discrete axis.
+    @param gaps The indices a gap follows (see `gapsAfter`).
+    @param missing The positions with no value (see `gapsAfter`).
+*/
+export function gapSteps(
+  ranks: number[],
+  gaps: number[],
+  missing: number[],
+): Map<number, number[]> {
+  const steps = Array.from(new Set(missing.filter(Number.isFinite))).sort(
+    (a, b) => a - b,
+  );
+  const out = new Map<number, number[]>();
+  gaps.forEach(k => {
+    const a = ranks[k],
+      b = ranks[k + 1];
+    const inside = steps.filter(s => s > Math.min(a, b) && s < Math.max(a, b));
+    out.set(k, a <= b ? inside : inside.reverse());
+  });
+  return out;
 }
 
 /**
