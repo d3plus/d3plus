@@ -23,6 +23,14 @@ const config = {
     {
       shape: "Bracket",
       axis: "x",
+      from: "2021-07-01",
+      to: "2022-06-01",
+      label: "Fiscal 2022",
+      strokeDasharray: "4 2",
+    },
+    {
+      shape: "Bracket",
+      axis: "x",
       from: "2023-01-01",
       to: "2023-12-01",
       label: "Year three",
@@ -32,7 +40,7 @@ const config = {
       axis: "y",
       from: 60,
       to: 75,
-      side: "left",
+      side: "right",
       label: "Target",
       stroke: "#2a9d8f",
       fontColor: "#2a9d8f",

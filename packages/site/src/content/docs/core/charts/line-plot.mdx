@@ -230,13 +230,13 @@ On a time axis, `referenceLines` and `referenceBands` take dates (a Date, a year
 
 ## Callout priority
 
-A callout without `dx` or `dy` is placed for you, clear of the line and the other notes. When there is not room for every one, the ones with the lowest `priority` give way: callouts are placed highest priority first, and a callout with no room left is not drawn. Set it per callout or per row; on this narrow chart only some of the notes fit.
+A callout without `dx` or `dy` is placed for you, clear of the line and the other notes. Callouts are placed highest `priority` first (unset counts as `0`), set per callout or per row. When there is not room for every one, a callout that sets a `priority` and finds no clear spot is not drawn, while one that sets none is always drawn, at the clearest spot left. On this small chart a prioritized note gives way, and "Always shown", with no priority, is drawn.
 
 <Playground chart="LinePlot" code={calloutPriority} controls={["annotations"]} />
 
 ## Brackets
 
-A `"Bracket"` annotation marks a span of values along the plot's edge: `axis: "x"` runs along the top (`side: "bottom"` for the bottom), `axis: "y"` along the right side (`side: "left"` for the left), from `from` to `to`, with its label between it and the edge. A time axis takes dates (a Date, a year, or a date string), and on a bar chart's category axis a bracket spans its end categories' whole bars. An end beyond the plot is left open.
+A `"Bracket"` annotation marks a span of values, from `from` to `to`, outside the plot, its ends turned toward it and its label past it. An `axis: "x"` bracket sits below the x axis's labels (`side: "top"` puts it above the plot), and an `axis: "y"` one left of the y axis's labels (`side: "right"` puts it right of the plot); the plot shrinks to make room. Brackets on one side share a row unless their spans overlap, when they stack outward. A time axis takes dates (a Date, a year, or a date string), and on a bar chart's category axis a bracket spans its end categories' whole bars. An end beyond the plot, on a zoom, is left open. A screen reader reads each bracket as an image named by its label.
 
 <Playground chart="LinePlot" code={brackets} controls={["annotations"]} />
 

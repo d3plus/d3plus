@@ -107,13 +107,13 @@ The same notes as above, without hand-built shapes. `referenceLines` draws a lin
 
 ## Placed callouts
 
-A callout without `dx` or `dy` finds its own spot: its box goes where it covers the least of the chart, clear of the points and their labels, the lines, the other annotations, and the other callouts, above its anchor when there is room. A box that ends up far from its anchor gets a curved connector. Callouts keep their spots through redraws and zooms while those stay clear, and each small-multiples panel places its own. On a small chart, the ones with the lowest `priority` give way (see [Line Plot](/core/charts/line-plot/#callout-priority)). `"Bracket"` annotations mark spans along the plot's edge (see [Line Plot](/core/charts/line-plot/#brackets)).
+A callout without `dx` or `dy` finds its own spot: its box goes where it covers the least of the chart, clear of the points and their labels, the lines, the other annotations, and the other callouts, above its anchor when there is room. A box that ends up far from its anchor gets a curved connector; `connectorCurve: true` curves any callout's connector, those with a `dx`/`dy` too, and `false` keeps it straight. Callouts keep their spots through redraws and zooms while those stay clear, and each small-multiples panel places its own. On a small chart, the callouts that set a `priority` give way, lowest first (see [Line Plot](/core/charts/line-plot/#callout-priority)). `"Bracket"` annotations mark spans of an axis outside the plot (see [Line Plot](/core/charts/line-plot/#brackets)).
 
 <Playground chart="Plot" code={calloutPlacement} controls={["annotations"]} />
 
 ## Enclosures
 
-An `"Enclose"` annotation outlines the marks it names, by `ids` (the `groupBy` values) or by a `filter` on the data rows, `padding` pixels clear of each. `type` picks the outline: `"hull"` (the default) follows the marks, `"ellipse"` turns along their spread, and `"rect"` boxes them. Its `label` sits at the open spot inside it nearest the marks' middle (or just outside it when there is none). It draws behind the data, its label above, and follows a zoom.
+An `"Enclose"` annotation outlines the marks it names, by `ids` (the `groupBy` values) or by a `filter` on the data rows, `padding` pixels clear of each. `type` picks the outline: `"hull"` (the default) follows the marks, `"ellipse"` turns along their spread, and `"rect"` boxes them. Its `label` sits at the open spot inside it nearest the marks' middle (or just outside it when there is none). It draws behind the data, its label above, and follows a zoom. A screen reader reads it as an image named by its label.
 
 <Playground chart="Plot" code={enclose} controls={["annotations"]} />
 
