@@ -8,6 +8,7 @@ export interface TranslationStrings {
   "Bar Total": string;
   Betweenness: string;
   "Box Select": string;
+  Bracket: string;
   "Brush Zoom": string;
   Centered: string;
   Change: string;
@@ -41,6 +42,7 @@ export interface TranslationStrings {
   "Drag, or use the arrow keys, to move the window; + and \u2212 resize it": string;
   Duration: string;
   "Each dot": string;
+  Enclosure: string;
   End: string;
   "End of {0}": string;
   "Enter to Hide": string;
@@ -184,6 +186,7 @@ export interface TranslationStrings {
   "{0} points": string;
   "{0} selected": string;
   "{0} shown": string;
+  "{0}: {1}": string;
 }
 
 /**
@@ -205,6 +208,7 @@ const translateLocale: Record<string, TranslationStrings> = {
       "\u0645\u0631\u0643\u0632\u064a\u0629 \u0627\u0644\u0628\u064a\u0646\u064a\u0629",
     "Box Select":
       "\u062a\u062d\u062f\u064a\u062f \u0645\u0633\u062a\u0637\u064a\u0644",
+    Bracket: "\u0642\u0648\u0633",
     "Brush Zoom":
       "\u062a\u0643\u0628\u064a\u0631 \u0628\u0627\u0644\u062a\u062d\u062f\u064a\u062f",
     Centered: "\u0645\u0631\u0643\u0632\u064a",
@@ -252,6 +256,7 @@ const translateLocale: Record<string, TranslationStrings> = {
       "\u0627\u0633\u062d\u0628 \u0623\u0648 \u0627\u0633\u062a\u062e\u062f\u0645 \u0645\u0641\u0627\u062a\u064a\u062d \u0627\u0644\u0623\u0633\u0647\u0645 \u0644\u062a\u062d\u0631\u064a\u0643 \u0627\u0644\u0646\u0627\u0641\u0630\u0629\u061b \u0648+ \u0648\u2212 \u0644\u062a\u063a\u064a\u064a\u0631 \u062d\u062c\u0645\u0647\u0627",
     Duration: "\u0627\u0644\u0645\u062f\u0629",
     "Each dot": "\u0643\u0644 \u0646\u0642\u0637\u0629",
+    Enclosure: "\u0645\u0646\u0637\u0642\u0629 \u0645\u062d\u0627\u0637\u0629",
     End: "\u0627\u0644\u0646\u0647\u0627\u064a\u0629",
     "End of {0}": "\u0646\u0647\u0627\u064a\u0629 {0}",
     "Enter to Hide": "Enter \u0644\u0644\u0625\u062e\u0641\u0627\u0621",
@@ -440,6 +445,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} points": "{0} \u0646\u0642\u0627\u0637",
     "{0} selected": "\u062a\u0645 \u062a\u062d\u062f\u064a\u062f {0}",
     "{0} shown": "\u062a\u0645 \u0639\u0631\u0636 {0}",
+    "{0}: {1}": "{0}: {1}",
   },
   "es-ES": {
     "% of First Stage": "% de la Primera Etapa",
@@ -451,6 +457,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Bar Total": "Total de la Barra",
     Betweenness: "Intermediaci\u00f3n",
     "Box Select": "Selecci\u00f3n Rectangular",
+    Bracket: "Corchete",
     "Brush Zoom": "Zoom de Selecci\u00f3n",
     Centered: "Centrado",
     Change: "Variaci\u00f3n",
@@ -485,6 +492,7 @@ const translateLocale: Record<string, TranslationStrings> = {
       "Arrastra o usa las flechas para mover la ventana; + y \u2212 cambian su tama\u00f1o",
     Duration: "Duraci\u00f3n",
     "Each dot": "Cada punto",
+    Enclosure: "Contorno",
     End: "Fin",
     "End of {0}": "Fin de {0}",
     "Enter to Hide": "Enter para Ocultar",
@@ -632,6 +640,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} points": "{0} puntos",
     "{0} selected": "{0} seleccionados",
     "{0} shown": "{0} mostrado",
+    "{0}: {1}": "{0}: {1}",
   },
   "pt-BR": {
     "% of First Stage": "% da Primeira Etapa",
@@ -643,6 +652,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Bar Total": "Total da Barra",
     Betweenness: "Intermedia\u00e7\u00e3o",
     "Box Select": "Sele\u00e7\u00e3o Retangular",
+    Bracket: "Colchete",
     "Brush Zoom": "Zoom de Seleção",
     Centered: "Centralizado",
     Change: "Varia\u00e7\u00e3o",
@@ -677,6 +687,7 @@ const translateLocale: Record<string, TranslationStrings> = {
       "Arraste ou use as setas para mover a janela; + e \u2212 mudam o tamanho",
     Duration: "Dura\u00e7\u00e3o",
     "Each dot": "Cada ponto",
+    Enclosure: "Contorno",
     End: "Fim",
     "End of {0}": "Fim de {0}",
     "Enter to Hide": "Enter para Ocultar",
@@ -824,6 +835,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} points": "{0} pontos",
     "{0} selected": "{0} selecionados",
     "{0} shown": "{0} exibido",
+    "{0}: {1}": "{0}: {1}",
   },
   "zh-CN": {
     "% of First Stage":
@@ -837,6 +849,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Bar Total": "\u67f1\u603b\u8ba1",
     Betweenness: "\u4e2d\u4ecb\u4e2d\u5fc3\u6027",
     "Box Select": "\u6846\u9009",
+    Bracket: "\u62ec\u53f7",
     "Brush Zoom": "\u6846\u9009\u7f29\u653e",
     Centered: "\u5c45\u4e2d",
     Change: "\u6da8\u8dcc\u5e45",
@@ -872,6 +885,7 @@ const translateLocale: Record<string, TranslationStrings> = {
       "\u62d6\u52a8\u6216\u4f7f\u7528\u65b9\u5411\u952e\u79fb\u52a8\u7a97\u53e3\uff1b\u6309 + \u548c \u2212 \u8c03\u6574\u5927\u5c0f",
     Duration: "\u6301\u7eed\u65f6\u95f4",
     "Each dot": "\u6bcf\u70b9",
+    Enclosure: "\u5305\u56f4\u533a\u57df",
     End: "\u7ed3\u675f",
     "End of {0}": "{0}\u7ec8\u70b9",
     "Enter to Hide": "\u6309 Enter \u9690\u85cf",
@@ -1019,6 +1033,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} points": "{0} \u4e2a\u70b9",
     "{0} selected": "\u5df2\u9009\u62e9 {0} \u9879",
     "{0} shown": "\u5df2\u663e\u793a{0}",
+    "{0}: {1}": "{0}\uff1a{1}",
   },
 };
 
