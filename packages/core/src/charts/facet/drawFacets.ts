@@ -22,7 +22,6 @@ import {drawWithInset} from "../pipeline/insetPlacement.js";
 import {drawWithAlongLegend} from "../Plot/alongLegend.js";
 import {warnConfigOnce} from "../../utils/configWarnings.js";
 import {chartUtc} from "../Plot/plotRangeBreaks.js";
-import {backgroundInk} from "../viz/backgroundInk.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {
   FACET_ASPECT,
@@ -34,18 +33,12 @@ import {
 import type {
   FacetCell,
   FacetConfig,
-  FacetValue,
   FacetHooks,
   FacetPanelContext,
   FacetPanelState,
   ResolvedFacetConfig,
 } from "./facetConfig.js";
-import {
-  facetFilteredData,
-  facetGroups,
-  facetTimeFilter,
-  formatFacetValue,
-} from "./facetData.js";
+import {facetFilteredData, facetGroups, facetTimeFilter} from "./facetData.js";
 import type {FacetGroup} from "./facetData.js";
 import {facetGrid} from "./facetGrid.js";
 import {
@@ -68,6 +61,8 @@ import {
   labelOverhang,
   NO_SIDES,
   panelBase,
+  plotOffsets,
+  sidesApart,
 } from "./facetGutter.js";
 import type {FacetLabels, FacetSides} from "./facetGutter.js";
 import {clearPanelSlots} from "./facetPanel.js";
@@ -75,10 +70,14 @@ import {
   facetBodyNode,
   facetPanelNode,
   facetTitleNodes,
-  measureFacetTitles,
   prefixKeys,
 } from "./facetScene.js";
-import type {FacetTitle} from "./facetScene.js";
+import {
+  facetTitleBand,
+  facetTitleStyle,
+  facetTitleTexts,
+  panelTitle,
+} from "./facetTitles.js";
 import {chartWidth} from "../viz/letterbox.js";
 
 /** A facet group with its drawable rows. */
@@ -177,52 +176,15 @@ function drawPanel(
   };
 }
 
-/** The panel titles' style: `titleConfig`, defaulting its color to contrast with the chart's background. */
-export function facetTitleStyle(
-  viz: Pick<VizInstance, "schema" | "_select">,
-  config: ResolvedFacetConfig,
-): Record<string, unknown> {
-  if (config.titleConfig.fontColor !== undefined) return config.titleConfig;
-  return {...config.titleConfig, fontColor: backgroundInk(viz)};
-}
+/** The most times the grid's labels are measured while its panels' base area settles. */
+const LAYOUT_PASSES = 3;
 
-/**
-    Each panel's title text (empty when titles are off), with dates written
-    in UTC with `utc`.
-*/
-export function facetTitleTexts(
-  config: Pick<ResolvedFacetConfig, "title">,
-  panels: {value: FacetValue; data: DataPoint[]}[],
-  utc = false,
-): string[] {
-  const {title} = config;
-  const values = panels.map(p => p.value);
-  return panels.map(p =>
-    title === false
-      ? ""
-      : title
-        ? `${title(p.value, p.data)}`
-        : formatFacetValue(p.value, values, utc),
-  );
-}
+/** The most times a panel draws while the panels' plot areas line up. */
+const ALIGN_PASSES = 6;
 
-/** The height every panel reserves for its title: the tallest title at its cell's width. */
-export function facetTitleBand(
-  viz: Pick<VizInstance, "schema">,
-  texts: string[],
-  cells: FacetCell[],
-  style: Record<string, unknown>,
-): number {
-  const titles: FacetTitle[] = texts
-    .map((text, i) => ({
-      text,
-      x: 0,
-      y: 0,
-      width: cells[i] ? cells[i].width : 0,
-    }))
-    .filter(t => t.text && t.width > 0);
-  return measureFacetTitles(titles, style, viz.schema.locale);
-}
+/** Whether two areas are the same size, within half a pixel. */
+const sameSize = (a: FacetArea, b: FacetArea): boolean =>
+  Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5;
 
 /** The grid, and where each panel draws within it. */
 interface GridLayout {
@@ -280,49 +242,68 @@ function measureLabels(
   return expansions;
 }
 
+/** Where each panel draws: its cell, base area, chart area, and labeled axes. */
+interface PanelPlaces {
+  cells: FacetCell[];
+  bases: FacetArea[];
+  areas: FacetArea[];
+  labels: FacetLabels[];
+}
+
 /**
-    With one axis labeled on every panel and the other only on the grid's
-    edges, each panel's own labels can take a different amount of room (one
-    panel's category labels wrap or rotate where another's lie flat). Draws
-    a probe of every panel in its chart area (`areas`, with its `labels`),
-    and returns how far each area must grow (never positive) so that every
-    plot area comes out the same size and in the same place in its cell,
-    which the edge panels' axes then hold for all. Empty unless the axes
-    are split that way, or the chart asks for it (`FacetHooks.align`).
+    Draws every panel in its chart area and, when their plot areas come out
+    apart, lines them up: each panel whose plot sits less far in from its
+    base area than the furthest (see `alignInsets`) draws again in a chart
+    area shrunk by the difference, until every plot lines up or the panels
+    have drawn `ALIGN_PASSES` times. A panel's labels can take a different
+    amount of room than the probes measured (one panel's category labels
+    wrap or rotate where another's lie flat, or a narrower plot thins its
+    ticks so the last label no longer overhangs its end). Panels line up
+    whenever an axis labels only the grid's outer edges, or the chart asks
+    for it (`FacetHooks.align`); returns each panel's draw and the chart
+    area it drew in.
 */
-function panelAlignment(
+function drawAligned(
   viz: VizInstance,
   plan: FacetPlan,
-  cells: FacetCell[],
-  areas: FacetArea[],
-  labels: FacetLabels[],
-  layout: Pick<GridLayout, "outer" | "expansions">,
-): FacetSides[] {
+  places: PanelPlaces,
+  outer: FacetLabels,
+): {draws: PanelDraw[]; areas: FacetArea[]} {
+  const {cells, bases, labels} = places;
   const insets = plan.hooks.insets;
-  const {outer, expansions} = layout;
-  if (!insets || (outer.x === outer.y && !plan.hooks.align)) return [];
-  const drawn = plan.panels.map((panel, i) => {
-    if (!panel.data.length) return undefined;
-    drawPanel(viz, plan, panel.data, areas[i], {
-      cell: cells[i],
-      shared: plan.shared,
-      labels: labels[i],
-      scales: plan.scales,
+  const align = !!insets && (outer.x || outer.y || !!plan.hooks.align);
+  const areas = [...places.areas];
+  const draws: PanelDraw[] = [];
+  const offsets: (FacetSides | undefined)[] = [];
+  let pending = plan.panels.map(() => true);
+  for (let pass = 0; pass < ALIGN_PASSES; pass++) {
+    plan.panels.forEach((panel, i) => {
+      if (!pending[i]) return;
+      draws[i] = drawPanel(viz, plan, panel.data, areas[i], {
+        cell: cells[i],
+        key: `facet-${panel.key}`,
+        shared: plan.shared,
+        labels: labels[i],
+        scales: plan.scales,
+      });
+      // A panel that drew nothing has no plot to line up.
+      offsets[i] =
+        align && draws[i].scene.length
+          ? plotOffsets(areas[i], bases[i], insets!(viz))
+          : undefined;
     });
-    // How far the plot sits in from the panel's base area.
-    const grown = expansions[labelKey(labels[i])] ?? NO_SIDES;
-    const inset = insets(viz);
-    return {
-      top: inset.top - grown.top,
-      right: inset.right - grown.right,
-      bottom: inset.bottom - grown.bottom,
-      left: inset.left - grown.left,
-    };
-  });
-  const offsets = drawn.filter((d): d is FacetSides => !!d);
-  const aligned = alignInsets(offsets);
-  let k = 0;
-  return drawn.map(d => (d ? aligned[k++] : NO_SIDES));
+    if (!align || pass === ALIGN_PASSES - 1) break;
+    const drawn = offsets.filter((d): d is FacetSides => !!d);
+    const aligned = alignInsets(drawn);
+    let k = 0;
+    const shifts = offsets.map(d => (d ? aligned[k++] : NO_SIDES));
+    pending = shifts.map(s => sidesApart(s, NO_SIDES) >= 0.5);
+    if (!pending.some(Boolean)) break;
+    shifts.forEach((s, i) => {
+      if (pending[i]) areas[i] = expandArea(areas[i], s);
+    });
+  }
+  return {draws, areas};
 }
 
 /**
@@ -357,8 +338,8 @@ function layoutGrid(
     style,
   );
   opts.titleHeight = titleHeight;
-  const first = facetGrid(panels.length, area, opts)[0];
-  const probeArea = panelBase(first, titleHeight, NO_SIDES, 1);
+  let first = facetGrid(panels.length, area, opts)[0];
+  let probeArea = panelBase(first, titleHeight, NO_SIDES, 1);
   if (plan.shared && hooks.share) {
     // Scales are shared at the panels' size, which is what pixel-sized
     // domain padding (a bubble's radius) is measured in.
@@ -369,32 +350,31 @@ function layoutGrid(
     );
   }
   const outer = facetOuterAxes(viz, config, hooks, plan.shared);
-  const expansions =
-    outer.x || outer.y ? measureLabels(viz, plan, first, probeArea, outer) : {};
-  const gutter = labelGutter(expansions);
-  opts.gutter = gutter;
-  opts.columnPadding = config.padding + labelOverhang(expansions);
-  opts.titleHeight = titleHeight + gutter.top;
-  const cells = facetGrid(panels.length, area, opts);
-  const columns =
-    opts.grid?.columns ?? Math.max(1, ...cells.map(c => c.column + 1));
+  let expansions: Record<string, FacetSides> = {},
+    gutter = NO_SIDES,
+    cells: FacetCell[] = [],
+    columns = 1;
+  // The gutter shrinks every panel's base area, and a narrower plot can
+  // thin its axis's ticks so that labels overhang its ends differently, so
+  // the labels are measured again in the base area the gutter leaves until
+  // that area settles.
+  for (let pass = 0; pass < LAYOUT_PASSES; pass++) {
+    if (outer.x || outer.y)
+      expansions = measureLabels(viz, plan, first, probeArea, outer);
+    gutter = labelGutter(expansions);
+    opts.gutter = gutter;
+    opts.columnPadding = config.padding + labelOverhang(expansions);
+    opts.titleHeight = titleHeight + gutter.top;
+    cells = facetGrid(panels.length, area, opts);
+    columns =
+      opts.grid?.columns ?? Math.max(1, ...cells.map(c => c.column + 1));
+    if (!cells.length || !(outer.x || outer.y)) break;
+    const base = panelBase(cells[0], titleHeight, gutter, columns);
+    if (sameSize(base, probeArea)) break;
+    first = cells[0];
+    probeArea = base;
+  }
   return {cells, columns, titleHeight, outer, gutter, expansions};
-}
-
-/** Where a panel's title goes: above its cell, across its base area. */
-export function panelTitle(
-  text: string,
-  cell: FacetCell,
-  base: FacetArea,
-  tooltip?: string,
-): FacetTitle {
-  return {
-    text,
-    x: base.x,
-    y: cell.y,
-    width: base.width,
-    ...(tooltip ? {tooltip} : {}),
-  };
 }
 
 /** Draws every panel and composes them into the chart's scene; returns the per-panel state and every panel's data shapes. */
@@ -423,22 +403,21 @@ function drawPanels(
   const areas = cells.map((_cell, i) =>
     expandArea(bases[i], expansions[labelKey(labels[i])] ?? NO_SIDES),
   );
-  const aligned = panelAlignment(viz, plan, cells, areas, labels, layout);
+  const aligned = drawAligned(
+    viz,
+    plan,
+    {cells, bases, areas, labels},
+    layout.outer,
+  );
   let t = 0;
   const states: FacetPanelState[] = [];
   const scene: SceneNode[] = [];
   const zoomShapes: SceneNode[] = [];
   plan.panels.forEach((panel, i) => {
     const cell = cells[i];
-    const area = aligned[i] ? expandArea(areas[i], aligned[i]) : areas[i];
+    const area = aligned.areas[i];
     const key = `facet-${panel.key}`;
-    const drawn = drawPanel(viz, plan, panel.data, area, {
-      cell,
-      key,
-      shared: plan.shared,
-      labels: labels[i],
-      scales: plan.scales,
-    });
+    const drawn = aligned.draws[i];
     const title = texts[i] ? titles[t++] : undefined;
     const body = drawn.scene.length
       ? facetBodyNode(

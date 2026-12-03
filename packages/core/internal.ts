@@ -3418,7 +3418,9 @@ export {
   labelOverhang,
   NO_SIDES,
   panelBase,
+  plotOffsets,
   settleExpansion,
+  sidesApart,
 } from "./src/charts/facet/facetGutter.js";
 export {
   layoutDimensions,
@@ -3439,12 +3441,14 @@ export {
   drawChart,
   drawFacets,
   facetAreaMargin,
+  panelLabels,
+} from "./src/charts/facet/drawFacets.js";
+export {
   facetTitleBand,
   facetTitleStyle,
   facetTitleTexts,
-  panelLabels,
   panelTitle,
-} from "./src/charts/facet/drawFacets.js";
+} from "./src/charts/facet/facetTitles.js";
 export {
   listAxis,
   panelAxisConfig,
