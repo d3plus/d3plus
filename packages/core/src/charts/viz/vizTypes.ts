@@ -297,6 +297,8 @@ export interface VizInstance {
   _paintedScene?: Scene;
   /** Called each time the chart's pipeline has run and painted (a Dashboard listens on its charts). */
   _onDrawn?: () => void;
+  /** Whether a Dashboard draws this chart (it lines its charts up itself, so link-group alignment leaves it alone). */
+  _inDashboard?: boolean;
   /** Whether the chart saves from `toSVGString()` on either renderer (a Dashboard, whose charts draw outside its own surface). */
   _vectorSave?: boolean;
   _chartTransform?: Transform;

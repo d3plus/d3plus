@@ -46,14 +46,19 @@ export const ALIGN_TOLERANCE = 1;
 
 /**
     Whether a chart lines its plot up with its link group's: it zooms,
-    shares zoom with its group, isn't small multiples, and its link doesn't
-    set `align: false`.
+    shares zoom with its group, isn't small multiples or drawn by a
+    Dashboard (which lines up its own charts), and its link doesn't set
+    `align: false`.
     @param viz The chart.
 */
 export function alignsLink(viz: VizInstance): boolean {
   const link = resolveLink(viz);
   return Boolean(
-    link?.zoom && link.align && viz.schema.zoom && !viz.schema.facet,
+    link?.zoom &&
+    link.align &&
+    viz.schema.zoom &&
+    !viz.schema.facet &&
+    !viz._inDashboard,
   );
 }
 

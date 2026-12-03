@@ -220,6 +220,7 @@ function prepareChild(
     chart.select(child.node);
   if (chart.schema.detectVisible) chart.detectVisible(false);
   if (chart.schema.detectResize) chart.detectResize(false);
+  chart._inDashboard = true;
   chart._onDrawn = () => {
     child.drawn = true;
     recordReadings(child);
@@ -300,6 +301,7 @@ function queueSettle(dashboard: DashboardHost): void {
 /** Tears down `child`: its chart (if the dashboard made or owns it) and its element. */
 export function removeDashboardChart(child: DashboardChild): void {
   child.chart._onDrawn = undefined;
+  child.chart._inDashboard = undefined;
   child.chart.destroy();
   child.node?.remove();
   child.node = undefined;
