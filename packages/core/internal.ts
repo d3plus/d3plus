@@ -848,6 +848,10 @@ export {
   bracketLabel,
   bracketSide,
   bracketSizes,
+  LABEL_GAP,
+  LABEL_SPACING,
+  labelBand,
+  labelExtent,
   planBrackets,
 } from "./src/charts/features/bracketLayout.js";
 export type {
@@ -3487,15 +3491,20 @@ export {
   withFacetPanel,
 } from "./src/charts/facet/facetPanel.js";
 export {
+  addSides,
   alignInsets,
+  edgeGrowth,
+  edgeReserve,
   expandArea,
   LABEL_COMBOS,
   labelExpansions,
   labelGutter,
   labelKey,
   labelOverhang,
+  NO_EDGE,
   NO_SIDES,
   panelBase,
+  panelEdgeRoom,
   settleExpansion,
 } from "./src/charts/facet/facetGutter.js";
 export {
@@ -3512,17 +3521,23 @@ export type {FacetLayout, PlacedFacet} from "./src/charts/facet/facetLayout.js";
 export {FACET_LAYOUTS} from "./src/charts/facet/facetLayouts.js";
 export {tooltipHeading} from "./src/components/tooltipDom.js";
 export type {FacetLayoutCell} from "./src/charts/facet/facetLayouts.js";
-export type {FacetLabels, FacetSides} from "./src/charts/facet/facetGutter.js";
+export type {
+  EdgeRoom,
+  FacetLabels,
+  FacetSides,
+} from "./src/charts/facet/facetGutter.js";
 export {
   drawChart,
   drawFacets,
   facetAreaMargin,
+  panelLabels,
+} from "./src/charts/facet/drawFacets.js";
+export {
   facetTitleBand,
   facetTitleStyle,
   facetTitleTexts,
-  panelLabels,
   panelTitle,
-} from "./src/charts/facet/drawFacets.js";
+} from "./src/charts/facet/facetTitles.js";
 export {
   listAxis,
   panelAxisConfig,

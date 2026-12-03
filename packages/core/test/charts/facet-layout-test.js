@@ -159,6 +159,21 @@ it("layoutGridCells — panels in their cells, edges by their neighbors", () => 
     {x: 10 + 20 + cellW + 10, y: 20, width: cellW, height: cellH},
     "the base area drops the gutter",
   );
+  // A top gutter deepens the panels with none above them upward.
+  const tall = layoutGridCells(places, grid, area, {
+    padding: 10,
+    gutter: {left: 0, right: 0, bottom: 0, top: 16},
+  });
+  const tallH = (220 - 16 - 10) / 2;
+  assert.deepStrictEqual(
+    tall.map(c => [c.y, c.height]),
+    [
+      [20, tallH + 16],
+      [20 + 16 + tallH + 10 - 16, tallH + 16],
+      [20 + 16 + tallH + 10, tallH],
+      [20 + 16 + tallH + 10 - 16, tallH + 16],
+    ],
+  );
   assert.deepStrictEqual(
     layoutGridCells([], {rows: 0, columns: 0}, area, {padding: 0}),
     [],

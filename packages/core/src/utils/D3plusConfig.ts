@@ -214,7 +214,8 @@ export interface AxisConfig {
   levelFormat?: (value: unknown, level: number) => string;
   /**
       Room kept past the tick labels (and any `levels` rows), between them
-      and the title, in pixels. Defaults to `0`. A Plot sets it on its x and
+      and the title, in pixels; the title keeps the axis's tick gap clear of
+      it. Defaults to `0`. A Plot sets it on its x and
       y axes to make room for `"Bracket"` annotations.
   */
   outerSize?: number;

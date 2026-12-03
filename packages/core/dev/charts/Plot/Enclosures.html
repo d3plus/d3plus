@@ -5,7 +5,7 @@
     <title>Enclosures and Brackets · Plot</title>
     <meta
       name="description"
-      content="Enclose annotations (hull, ellipse, and rect, by ids or filter, labeled) around scatter points, line points, and bars, and Bracket annotations outside the plot on every side (stacked where they overlap) on linear, time, and category axes, with zoom, small multiples, and a dark theme."
+      content="Enclose annotations (hull, ellipse, and rect, by ids or filter, labeled) around scatter points, line points, and bars, and Bracket annotations outside the plot on every side (stacked where their spans overlap or labels would meet) on linear, time, and category axes, with zoom, small multiples on the grid's outer edges, and a dark theme."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -21,6 +21,9 @@
       }
       .viz {
         height: 360px;
+      }
+      .viz.tall {
+        height: 560px;
       }
       .wide {
         grid-column: 1 / span 2;
@@ -53,12 +56,22 @@
         <div class="viz" id="bars"></div>
       </div>
       <div>
-        <h3>Brackets on every side, stacked where they overlap, one cut off</h3>
+        <h3>
+          Brackets on every side, stacked where their spans overlap or their
+          labels would meet, one cut off
+        </h3>
         <div class="viz" id="brackets"></div>
       </div>
       <div class="wide">
-        <h3>Small multiples: each panel encloses its own points</h3>
-        <div class="viz" id="facets"></div>
+        <h3>
+          Small multiples: each panel encloses its own points; brackets on the
+          grid's outer edges
+        </h3>
+        <div class="viz tall" id="facets"></div>
+      </div>
+      <div class="wide">
+        <h3>Independent scales: every panel brackets its own axes</h3>
+        <div class="viz" id="independent"></div>
       </div>
       <div class="dark">
         <h3>Dark theme</h3>
@@ -213,6 +226,20 @@
             side: "top",
             label: "Top",
           },
+          {
+            shape: "Bracket",
+            axis: "x",
+            from: 70,
+            to: 78,
+            label: "A short span, a long label",
+          },
+          {
+            shape: "Bracket",
+            axis: "x",
+            from: 78,
+            to: 86,
+            label: "Its neighbor",
+          },
           {shape: "Bracket", axis: "y", from: 10, to: 35, label: "Left"},
           {
             shape: "Bracket",
@@ -232,10 +259,42 @@
         .data(clusters)
         .groupBy("id")
         .facet("group")
+        .facetConfig({columns: 2})
         .color("group")
         .legend(false)
         .annotations([
           {shape: "Enclose", filter: d => d.x > d.y, label: "x > y"},
+          {shape: "Bracket", axis: "x", from: 20, to: 50, label: "Below"},
+          {shape: "Bracket", axis: "y", from: 20, to: 40, label: "Band"},
+          {
+            shape: "Bracket",
+            axis: "x",
+            from: 60,
+            to: 90,
+            side: "top",
+            label: "Above",
+          },
+          {
+            shape: "Bracket",
+            axis: "y",
+            from: 60,
+            to: 80,
+            side: "right",
+            label: "Right",
+          },
+        ])
+        .render();
+
+      new d3plus.Plot()
+        .select("#independent")
+        .data(clusters)
+        .groupBy("id")
+        .facet("group")
+        .facetConfig({scales: "independent"})
+        .color("group")
+        .legend(false)
+        .annotations([
+          {shape: "Bracket", axis: "x", from: 20, to: 50, label: "Below"},
           {shape: "Bracket", axis: "y", from: 20, to: 40, label: "Band"},
         ])
         .render();

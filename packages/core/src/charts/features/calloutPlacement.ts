@@ -6,13 +6,14 @@
     other callouts), and cover little of the chart; among those, the data
     labels, marks, and lines it covers, its direction and distance, and the
     connectors it crosses weigh against it.
-    Callouts are placed by `priority`, highest first, then in order, each
-    joining the obstacles of the ones after it. When no spot is clear, a
-    callout that sets a `priority` is dropped, and one that does not takes
-    the spot that breaks the fewest hard rules (overlapping, covering an
-    anchor), then covers the least. A callout keeps the spot it held on the last draw while that
-    spot stays nearly as good as the best, so a redraw, a zoom, or a dragged
-    line does not shuffle the notes.
+    The callouts that set no `priority` are placed first, in order (they
+    are never dropped: with no spot clear, one takes the spot that breaks
+    the fewest hard rules, overlapping or covering an anchor, then covers
+    the least); then the rest, highest priority first, each dropped when no
+    spot is clear. Each joins the obstacles of the ones after it. A callout
+    keeps the spot it held on the last draw while that spot stays nearly as
+    good as the best, so a redraw, a zoom, or a dragged line does not
+    shuffle the notes.
 */
 import type {PlotRect} from "./annotationFrame.js";
 import {BoxGrid} from "./boxGrid.js";
@@ -81,9 +82,9 @@ export interface CalloutRequest {
   anchor: Point;
   size: {width: number; height: number};
   /**
-      Placed before the callouts of a lower priority (unset counts as `0`).
-      A callout that sets one is dropped when no spot is clear; one that
-      does not is always drawn.
+      Placed before the callouts of a lower priority, after those that set
+      none. A callout that sets one is dropped when no spot is clear; one
+      that does not is always drawn.
   */
   priority?: number;
   /** Whether the box stays inside the plot. Defaults to `true`. */
@@ -335,12 +336,11 @@ export function placeCallouts(
     ...obstacles,
     anchors: [...obstacles.anchors, ...requests.map(r => r.anchor)],
   });
+  // Unset first, then highest priority first; ties in order.
+  const rank = (i: number) => requests[i].priority ?? Infinity;
   const order = requests
     .map((_, i) => i)
-    .sort(
-      (a, b) =>
-        (requests[b].priority ?? 0) - (requests[a].priority ?? 0) || a - b,
-    );
+    .sort((a, b) => rank(b) - rank(a) || a - b);
   const out: (CalloutPlacement | null)[] = requests.map(() => null);
   for (const i of order) {
     const r = requests[i];

@@ -175,6 +175,21 @@ it("placeCallouts: the highest priority is placed first; with no room the lowest
   );
 });
 
+it("placeCallouts: one with no priority is placed first; a prioritized one gives way", () => {
+  const tiny = {x0: 0, y0: 0, x1: 90, y1: 70};
+  const requests = [
+    {anchor: [46, 36], size, priority: 9},
+    {anchor: [45, 35], size, priority: 0},
+    {anchor: [44, 34], size},
+  ];
+  const placed = placeCallouts(requests, none, tiny);
+  assert.ok(placed[2], "the unset one claims its spot first");
+  assert.ok(placed[0], "then the highest priority");
+  assert.strictEqual(placed[1], null, "the lowest gives way");
+  const alone = placeCallouts([requests[2]], none, tiny)[0];
+  assert.deepStrictEqual(placed[2].box, alone.box, "as if placed alone");
+});
+
 it("placeCallouts: a spot that covers too much of the chart drops a callout with a priority", () => {
   const blanket = [];
   for (let x = 0; x < 400; x += 20)

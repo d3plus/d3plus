@@ -73,10 +73,10 @@ export interface AnnotationTextStyle {
     marks and labels, the other annotations, and the other callouts (above
     the anchor when that is clear), its connector curving when the box ends
     up far from the anchor, and it keeps that spot through redraws and zooms
-    while it stays clear. Callouts are placed highest `priority` first; when
-    there is no clear spot left, one that sets a `priority` is not drawn, so
-    those give way on a small chart, and one that sets none takes the
-    clearest spot there is. A callout with a `dx` or `dy` sits that far
+    while it stays clear. Callouts that set no `priority` are placed first
+    and always drawn (at the clearest spot there is, when none is clear);
+    then those that set one, highest first, each not drawn when no clear
+    spot is left, so those give way on a small chart. A callout with a `dx` or `dy` sits that far
     from its anchor. Each style key takes a constant or a `(d, i)` accessor,
     and a row's own key of the same name wins over a constant. The box stays
     inside the plot area. Callouts draw in front of the data unless
@@ -108,10 +108,10 @@ export interface CalloutAnnotation extends AnnotationTextStyle {
   dy?: CalloutValue<number>;
   /**
       Which callouts placed for you keep their place when there is not room
-      for every one: those with a higher priority are placed first (unset
-      counts as `0`; ties go in order). A callout that sets a priority is
-      not drawn when no clear spot is left; one that sets none is always
-      drawn, at the clearest spot there is.
+      for every one. Callouts that set none are placed first and always
+      drawn, at the clearest spot there is; then those that set one, higher
+      priorities first (ties go in order), each not drawn when no clear spot
+      is left.
   */
   priority?: CalloutValue<number>;
   /** Text alignment in the box: `"start"`, `"middle"` (the default), or `"end"`. */
@@ -238,15 +238,18 @@ export interface EncloseAnnotation
 /**
     A bracket annotation (`{shape: "Bracket", axis: "x", from, to}` in
     `annotations`): a bracket outside the plot spanning the values `from` to
-    `to` on an axis, its ends turned toward the plot and its label past it.
-    An x bracket sits below the x axis's labels (above its title), a y
+    `to` on an axis: its label nearest the plot, then its line, its ends
+    pointing back toward the plot. An x bracket sits below the x axis's labels (above its title), a y
     bracket left of the y axis's labels; `side` moves it above or right of
     the plot, past any x2/y2 axis. The plot shrinks to make room. Brackets
     on the same side share a row, and stack outward in rows when their spans
-    overlap. On a time axis the values are dates (a Date, a year, or a date
+    overlap or their labels would meet. On a time axis the values are dates (a Date, a year, or a date
     string); on a category axis they are categories, and on a bar chart's
     the bracket spans their whole bars. An end beyond the plot (on a zoom)
-    is cut off and left open. Each small-multiples panel draws its own.
+    is cut off and left open. Small multiples draw brackets only on the
+    grid's outer edges where their axis is labeled only there (below the
+    bottom row, left of the left column, above the top row, right of the
+    last column), and on every panel where each panel labels its own axis.
     Brackets never respond to the pointer or keyboard; a screen reader
     reads each as an image named by its label.
 */
@@ -269,9 +272,9 @@ export interface BracketAnnotation
   side?: "top" | "bottom" | "left" | "right";
   /** The text drawn beside the bracket. */
   label?: string;
-  /** Space between the bracket's ends and what lies inside it (the axis labels, or the row of brackets before it), in pixels. Defaults to `4`. */
+  /** Space between the bracket's label (or its ends, unlabeled) and what lies inside it (the axis labels, or the row of brackets before it), in pixels. Defaults to `4`. */
   offset?: number;
-  /** The length of the bracket's turned-in ends, in pixels. Defaults to `6`. */
+  /** The length of the bracket's ends, which point back toward the plot, in pixels. Defaults to `6`. */
   tickSize?: number;
   /** Line opacity. Defaults to `1`. */
   strokeOpacity?: number;

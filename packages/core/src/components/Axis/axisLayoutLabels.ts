@@ -13,7 +13,7 @@ import {labelLineHeight} from "./axisLabelLineHeight.js";
 import {axisLabelPosition} from "./axisPeriods.js";
 import {titleRoom} from "./axisTitle.js";
 import {fitLabelRoom} from "./axisLabelRoom.js";
-import {outerSize} from "./axisLevels.js";
+import {outerRoom} from "./axisLevels.js";
 import {slantedDepth, slantedWrapSize} from "./axisLabelAngle.js";
 import {
   isDiscreteScale,
@@ -512,7 +512,7 @@ export function computeAxisBounds(
   axis._labelSpace = bounds[height];
   if (levels) levels.start = hBuff + bounds[height] - levels.room;
   axis._outerStart = hBuff + bounds[height];
-  bounds[height] += outerSize(axis);
+  bounds[height] += outerRoom(axis, hBuff);
 
   margin[axis.schema.orient] += hBuff;
   margin[opposite] =

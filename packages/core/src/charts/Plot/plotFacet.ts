@@ -176,7 +176,7 @@ function resetAxis(axis: VizInstance["_xAxis"], config: AxisConfig): void {
     >[0]);
 }
 
-/** Applies a panel's shared scales and axis-label visibility; returns the undo. */
+/** Applies a panel's shared scales, axis-label visibility, and bracket sides; returns the undo. */
 export function plotFacetPanel(
   viz: VizInstance,
   ctx: FacetPanelContext,
@@ -195,8 +195,17 @@ export function plotFacetPanel(
   viz._facetShared = ctx.shared;
   viz._xConfig = panelAxisConfig(saved.x, ctx.labels.x);
   viz._yConfig = panelAxisConfig(saved.y, ctx.labels.y);
+  // Brackets beside a labeled axis, and above or right of the plot where
+  // the panel draws that edge's room.
+  viz._facetBrackets = {
+    bottom: ctx.labels.x,
+    left: ctx.labels.y,
+    top: ctx.edgeRoom?.top ?? true,
+    right: ctx.edgeRoom?.right ?? true,
+  };
   return () => {
     viz._facetPanelKey = undefined;
+    viz._facetBrackets = undefined;
     viz._plotFacetScales = saved.scales;
     viz._xConfig = saved.x;
     viz._yConfig = saved.y;
@@ -227,6 +236,10 @@ export const plotFacetHooks: FacetHooks = {
   share: sharePlotScales,
   panel: plotFacetPanel,
   insets: plotFacetInsets,
+  edgeRoom: viz => ({
+    top: viz._plotBrackets?.held.top ?? 0,
+    right: viz._plotBrackets?.held.right ?? 0,
+  }),
   capture: viz => ({
     _plotArea: viz._plotArea,
     _plotAxisDomains: viz._plotAxisDomains,

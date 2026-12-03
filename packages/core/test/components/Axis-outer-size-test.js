@@ -8,7 +8,7 @@ useJsdom();
 
 /**
     `outerSize` keeps room past an axis's tick labels, between them and its
-    title: the axis grows by it, the title moves out by it, and
+    title: the axis grows by it and a gap, the title moves out past both, and
     `_outerStart` says where the room starts, past the axis line.
 */
 
@@ -42,10 +42,13 @@ it("an axis keeps outerSize past its labels, before its title", () => {
     const plain = axis(Type);
     const roomy = axis(Type, {outerSize: 24});
     const name = plain.schema.orient;
+    // The tick buffer: the gap the axis keeps before its title.
+    const gap = roomy._outerStart - roomy._labelSpace;
+    assert.ok(gap > 0, `${name}: a gap before the title`);
     assert.strictEqual(
       roomy.outerBounds()[side],
-      plain.outerBounds()[side] + 24,
-      `${name}: grows by it`,
+      plain.outerBounds()[side] + 24 + gap,
+      `${name}: grows by it, and a gap before its title`,
     );
     assert.strictEqual(
       roomy._outerStart,
@@ -55,8 +58,11 @@ it("an axis keeps outerSize past its labels, before its title", () => {
     assert.ok(plain._outerStart > 0, `${name}: past the ticks and labels`);
   }
   const [plainTitle] = axis(AxisBottom)._titleClass._textData();
-  const [movedTitle] = axis(AxisBottom, {
-    outerSize: 24,
-  })._titleClass._textData();
-  assert.strictEqual(movedTitle.y, plainTitle.y + 24, "the title moves out");
+  const moved = axis(AxisBottom, {outerSize: 24});
+  const [movedTitle] = moved._titleClass._textData();
+  assert.strictEqual(
+    movedTitle.y,
+    plainTitle.y + 24 + moved._outerStart - moved._labelSpace,
+    "the title moves out past the room",
+  );
 });

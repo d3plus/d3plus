@@ -396,7 +396,7 @@ export function drawPlot(viz: VizInstance, callback?: () => void) {
   });
 
   // The brackets claim their rows outside the plot before the axes measure.
-  viz._plotBrackets = planBrackets(viz, scales);
+  viz._plotBrackets = planBrackets(viz, scales, {width, height});
 
   const prep = runPlotAxisPrep(
     viz,

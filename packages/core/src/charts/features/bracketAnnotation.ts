@@ -2,8 +2,8 @@
     `"Bracket"` annotations: a bracket outside the plot spanning `from`–`to`
     on an axis (a time axis takes dates; a category axis of bars spans the
     whole slots of its end categories), in the room the chart keeps for it
-    (see `bracketLayout.ts`), with its ends turned in toward the plot and
-    its label past it. An end cut off by the plot's edge is left open.
+    (see `bracketLayout.ts`): its label nearest the plot, its line past the
+    label, and its ends pointing back toward the plot. An end cut off by the plot's edge is left open.
 */
 import type {LineNode, Paint, SceneNode} from "@d3plus/render";
 
@@ -45,14 +45,14 @@ export interface BracketGeometry {
 }
 
 /**
-    A bracket's geometry: the span `[lo, hi]` beside the plot's `side`,
-    `distance` pixels out from it, then `offset` more to its ticks' tips,
-    its `tick`-pixel ends turned toward the plot (at each end the span
-    keeps; `open` ends have none), and its label of `labelSize` (none when
-    null) past the line.
+    A bracket's geometry beside the plot's `side`, `distance` pixels out
+    from it: `offset` more out, its label of `labelSize` (none when null) in
+    a band `band` pixels deep (its own depth, by default), then its line
+    spanning `[lo, hi]`, its `tick`-pixel ends pointing back toward the plot
+    (at each end the span keeps; `open` ends have none).
     @param plot The plot area.
     @param span The span, in pixels along the bracket's axis.
-    @param opts The side, the distance out, the offset, the tick length, the label size, and which ends are open.
+    @param opts The side, the distance out, the offset, the tick length, the label size, the label band's depth, and which ends are open.
 */
 export function bracketGeometry(
   plot: PlotRect,
@@ -63,11 +63,16 @@ export function bracketGeometry(
     offset: number;
     tick: number;
     labelSize: {width: number; height: number} | null;
+    band?: number;
     open?: [boolean, boolean];
   },
 ): BracketGeometry {
   const {side, distance, offset, tick, labelSize} = opts;
   const open = opts.open ?? [false, false];
+  const vertical = side === "left" || side === "right";
+  const w = labelSize?.width ?? 0,
+    h = labelSize?.height ?? 0;
+  const band = opts.band ?? (labelSize ? Math.ceil(vertical ? w : h) : 0);
   // Out from the plot: up and left are negative.
   const outward = side === "top" || side === "left" ? -1 : 1;
   const edge =
@@ -78,9 +83,9 @@ export function bracketGeometry(
         : side === "left"
           ? plot.x0
           : plot.x1;
-  const tips = edge + outward * (distance + offset);
+  const tips =
+    edge + outward * (distance + offset + (band ? band + LABEL_GAP : 0));
   const at = tips + outward * tick;
-  const vertical = side === "left" || side === "right";
   const pt = (along: number, across: number): Point =>
     vertical ? [across, along] : [along, across];
   const points: Point[] = [];
@@ -88,20 +93,19 @@ export function bracketGeometry(
   points.push(pt(lo, at), pt(hi, at));
   if (!open[1]) points.push(pt(hi, tips));
   const mid = (lo + hi) / 2;
-  const outer = at + outward * LABEL_GAP;
-  const w = labelSize?.width ?? 0,
-    h = labelSize?.height ?? 0;
+  // The label's side nearest the line, a gap in from the ticks' tips.
+  const inner = tips - outward * LABEL_GAP;
   if (vertical) {
     const y = Math.max(plot.y0, Math.min(mid - h / 2, plot.y1 - h));
     return {
       points,
-      label: {x: outer, y, align: side === "left" ? "end" : "start"},
+      label: {x: inner, y, align: side === "left" ? "start" : "end"},
     };
   }
   const x = Math.max(plot.x0 + w / 2, Math.min(mid, plot.x1 - w / 2));
   return {
     points,
-    label: {x, y: side === "top" ? outer - h : outer, align: "middle"},
+    label: {x, y: side === "top" ? inner : inner - h, align: "middle"},
   };
 }
 
@@ -132,16 +136,19 @@ export function bracketNodes(
   const vertical = isVertical(axis);
   const [min, max] = vertical ? [plot.y0, plot.y1] : [plot.x0, plot.x1];
   const clipped = span && clipSpan(span, min, max);
-  if (!span || !clipped) return [];
+  const plan = viz._plotBrackets;
+  // Planned without a row: its side is left to a small-multiples grid's edge.
+  if (!span || !clipped || (plan && !plan.slots.has(annotation))) return [];
   const style = annotationTextStyle(viz, k => annotation[k]);
   const labeled = bracketLabel(viz, annotation);
-  const slot = viz._plotBrackets?.slots.get(annotation);
+  const slot = plan?.slots.get(annotation);
   const side = slot?.side ?? bracketSide(axis, annotation.side);
   const geometry = bracketGeometry(plot, clipped, {
     side,
     distance: (frame.edges?.[side] ?? 0) + (slot?.start ?? 0),
     ...bracketSizes(annotation),
     labelSize: labeled,
+    band: slot?.band,
     open: [clipped[0] > span[0] + 0.5, clipped[1] < span[1] - 0.5],
   });
   const paint: Paint = {

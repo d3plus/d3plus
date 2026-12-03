@@ -15,6 +15,9 @@ import {
   bracketSide,
   bracketSizes,
   LABEL_GAP,
+  LABEL_SPACING,
+  labelBand,
+  labelExtent,
   planBrackets,
 } from "../../src/charts/features/bracketLayout.ts";
 import {annotationAriaLabel} from "../../src/charts/features/annotationText.ts";
@@ -59,23 +62,31 @@ it("bracketSizes: its gap and tick length, never negative", () => {
   });
 });
 
-it("bracketLabel and bracketDepth: the wrapped label, and the row it needs", () => {
+it("bracketLabel, labelBand and bracketDepth: the wrapped label, and the row it needs", () => {
   const viz = chart([]);
   assert.strictEqual(bracketLabel(viz, {}), null);
   assert.strictEqual(bracketLabel(viz, {label: ""}), null);
   const label = bracketLabel(viz, {label: "First half"});
   assert.deepStrictEqual(label.lines, ["First half"]);
-  assert.strictEqual(bracketDepth({}, "bottom", null), 10);
+  assert.strictEqual(labelBand("bottom", null), 0);
+  assert.strictEqual(labelBand("top", label), Math.ceil(label.height));
   assert.strictEqual(
-    bracketDepth({}, "top", label),
-    10 + LABEL_GAP + Math.ceil(label.height),
-  );
-  assert.strictEqual(
-    bracketDepth({}, "left", label),
-    10 + LABEL_GAP + Math.ceil(label.width),
+    labelBand("left", label),
+    Math.ceil(label.width),
     "as wide as its label beside the plot",
   );
+  assert.strictEqual(bracketDepth({}, 0), 10, "its gap and ticks");
+  assert.strictEqual(bracketDepth({}, 14), 10 + 14 + LABEL_GAP);
+  assert.strictEqual(bracketDepth({offset: 0, tickSize: 2}, 0), 2);
 });
+
+it("labelExtent: centered on the span, kept within the plot's ends", () => {
+  assert.deepStrictEqual(labelExtent([100, 200], 40, 400), [130, 170]);
+  assert.deepStrictEqual(labelExtent([0, 10], 40, 400), [0, 40]);
+  assert.deepStrictEqual(labelExtent([390, 400], 40, 400), [360, 400]);
+});
+
+const size = {width: 400, height: 300};
 
 it("planBrackets: a row per side, shared unless spans overlap", () => {
   const a = {shape: "Bracket", from: 0, to: 30, label: "A"};
@@ -89,30 +100,88 @@ it("planBrackets: a row per side, shared unless spans overlap", () => {
     x: scaleLinear().domain([0, 100]),
     y: scaleLinear().domain([0, 100]),
   };
-  const plan = planBrackets(viz, scales);
-  const depth = ann => bracketDepth(ann, "bottom", bracketLabel(viz, ann));
-  assert.deepStrictEqual(plan.slots.get(a), {side: "bottom", start: 0});
-  assert.deepStrictEqual(plan.slots.get(b), {side: "bottom", start: 0});
+  const plan = planBrackets(viz, scales, size);
+  const band = ann => labelBand("bottom", bracketLabel(viz, ann));
+  const first = bracketDepth(a, band(a));
+  assert.deepStrictEqual(plan.slots.get(a), {
+    side: "bottom",
+    start: 0,
+    band: band(a),
+  });
+  assert.deepStrictEqual(
+    plan.slots.get(b),
+    {side: "bottom", start: 0, band: band(a)},
+    "its row's label band, so the row's lines line up",
+  );
   assert.deepStrictEqual(plan.slots.get(c), {
     side: "bottom",
-    start: depth(a),
+    start: first,
+    band: band(c),
   });
-  assert.strictEqual(plan.room.bottom, depth(a) + depth(c));
+  assert.strictEqual(plan.room.bottom, first + bracketDepth(c, band(c)));
   assert.strictEqual(plan.slots.get(d).side, "left");
   assert.strictEqual(plan.slots.get(e).side, "top");
   assert.strictEqual(plan.room.top, 10);
   assert.strictEqual(plan.room.right, 0);
+  assert.deepStrictEqual(plan.held, {top: 0, bottom: 0, left: 0, right: 0});
   assert.strictEqual(plan.slots.has(lost), false, "no place, no row");
-  assert.strictEqual(planBrackets(chart([]), scales), null);
+  assert.strictEqual(planBrackets(chart([]), scales, size), null);
+});
+
+it("planBrackets: stacks brackets whose labels would meet", () => {
+  const scales = {x: scaleLinear().domain([0, 100])};
+  const long = "A label far wider than its span";
+  const f = {shape: "Bracket", from: 0, to: 10, label: long};
+  const g = {shape: "Bracket", from: 10, to: 20, label: long};
+  const crowded = planBrackets(chart([f, g]), scales, size);
+  assert.strictEqual(crowded.slots.get(f).start, 0);
+  assert.ok(crowded.slots.get(g).start > 0, "its label would meet f's");
+  const bare = planBrackets(
+    chart([
+      {...f, label: undefined},
+      {...g, label: undefined},
+    ]),
+    scales,
+    size,
+  );
+  assert.strictEqual(bare.room.bottom, 10, "unlabeled, they share a row");
+  // Two labels LABEL_SPACING apart share a row; any closer, they stack.
+  const width = bracketLabel(chart([]), {label: "B"}).width;
+  const pixels = {x: scaleLinear().domain([0, 400])};
+  const near = apart => {
+    const p = {shape: "Bracket", from: 100, to: 110, label: "B"};
+    const center = 105 + width + apart;
+    const q = {shape: "Bracket", from: center - 5, to: center + 5, label: "B"};
+    return planBrackets(chart([p, q]), pixels, size).slots.get(q).start;
+  };
+  assert.strictEqual(near(LABEL_SPACING), 0);
+  assert.ok(near(LABEL_SPACING - 1) > 0);
+});
+
+it("planBrackets: the sides a small-multiples panel leaves to the grid's edge", () => {
+  const a = {shape: "Bracket", from: 0, to: 30};
+  const t = {shape: "Bracket", from: 0, to: 30, side: "top"};
+  const viz = chart([a, t]);
+  viz._facetBrackets = {bottom: false, left: true, top: true, right: true};
+  const plan = planBrackets(viz, {x: scaleLinear().domain([0, 100])}, size);
+  viz._plotBrackets = plan;
+  assert.strictEqual(plan.slots.has(a), false, "left to the bottom row");
+  assert.strictEqual(plan.room.bottom, 0);
+  assert.strictEqual(plan.held.bottom, 10, "the room it would take");
+  assert.strictEqual(plan.slots.get(t).side, "top");
+  assert.strictEqual(plan.room.top, 10);
+  assert.deepStrictEqual(bracketNodes(viz, a, frame(), "k"), []);
 });
 
 it("planBrackets: whole bands on a category axis, dates on a time axis", () => {
   const ab = {shape: "Bracket", from: "A", to: "B"};
   const cd = {shape: "Bracket", from: "C", to: "D"};
   const bc = {shape: "Bracket", from: "B", to: "C"};
-  const banded = planBrackets(chart([ab, cd, bc]), {
-    x: scaleBand().domain(["A", "B", "C", "D"]),
-  });
+  const banded = planBrackets(
+    chart([ab, cd, bc]),
+    {x: scaleBand().domain(["A", "B", "C", "D"])},
+    size,
+  );
   assert.strictEqual(banded.slots.get(ab).start, 0);
   assert.strictEqual(banded.slots.get(cd).start, 0, "neighbors share a row");
   assert.strictEqual(banded.slots.get(bc).start, 10);
@@ -120,50 +189,66 @@ it("planBrackets: whole bands on a category axis, dates on a time axis", () => {
   const second = {shape: "Bracket", from: "2021-07-01", to: "2021-12-01"};
   const viz = chart([first, second]);
   viz._xTime = true;
-  const dated = planBrackets(viz, {
-    x: scaleTime().domain([new Date(2020, 0, 1), new Date(2023, 0, 1)]),
-  });
+  const dated = planBrackets(
+    viz,
+    {x: scaleTime().domain([new Date(2020, 0, 1), new Date(2023, 0, 1)])},
+    size,
+  );
   assert.strictEqual(dated.slots.get(second).start, 0);
   assert.strictEqual(dated.room.bottom, 10);
 });
 
 it("bracketAxisConfig: the room below the x axis's labels and left of the y axis's", () => {
   const viz = chart([]);
-  assert.deepStrictEqual(bracketAxisConfig(viz, "x"), {});
+  assert.deepStrictEqual(
+    bracketAxisConfig(viz, "x"),
+    {outerSize: 0},
+    "none, undoing an earlier draw's",
+  );
   viz._plotBrackets = {
     slots: new Map(),
     room: {top: 5, bottom: 30, left: 0, right: 7},
   };
   assert.deepStrictEqual(bracketAxisConfig(viz, "x"), {outerSize: 30});
-  assert.deepStrictEqual(bracketAxisConfig(viz, "y"), {});
+  assert.deepStrictEqual(bracketAxisConfig(viz, "y"), {outerSize: 0});
 });
 
-it("bracketGeometry: ends turned toward the plot, its label past the line", () => {
+it("bracketGeometry: its label nearest the plot, then its line, ends pointing back", () => {
   const label = {width: 40, height: 14};
   const opts = {distance: 20, offset: 4, tick: 6, labelSize: label};
   const bottom = bracketGeometry(plot, [100, 200], {...opts, side: "bottom"});
-  // Out 20, a 4px gap to the ends' tips at 324, the line at 330.
+  // Out 20, a 4px gap, the 14px label, a 3px gap to the ends' tips at 341,
+  // the line at 347.
   assert.deepStrictEqual(bottom.points, [
-    [100, 324],
-    [100, 330],
-    [200, 330],
-    [200, 324],
+    [100, 341],
+    [100, 347],
+    [200, 347],
+    [200, 341],
   ]);
-  assert.deepStrictEqual(bottom.label, {x: 150, y: 333, align: "middle"});
+  assert.deepStrictEqual(bottom.label, {x: 150, y: 324, align: "middle"});
   const top = bracketGeometry(plot, [100, 200], {...opts, side: "top"});
-  assert.deepStrictEqual(top.points[1], [100, -30]);
-  assert.deepStrictEqual(top.label, {x: 150, y: -47, align: "middle"});
+  assert.deepStrictEqual(top.points[0], [100, -41]);
+  assert.deepStrictEqual(top.points[1], [100, -47]);
+  assert.deepStrictEqual(top.label, {x: 150, y: -38, align: "middle"});
   const left = bracketGeometry(plot, [50, 150], {...opts, side: "left"});
+  // As wide as its label: out 24, the 40px label, a 3px gap.
   assert.deepStrictEqual(left.points, [
-    [-24, 50],
-    [-30, 50],
-    [-30, 150],
-    [-24, 150],
+    [-67, 50],
+    [-73, 50],
+    [-73, 150],
+    [-67, 150],
   ]);
-  assert.deepStrictEqual(left.label, {x: -33, y: 93, align: "end"});
+  assert.deepStrictEqual(left.label, {x: -64, y: 93, align: "start"});
   const right = bracketGeometry(plot, [50, 150], {...opts, side: "right"});
-  assert.deepStrictEqual(right.points[1], [430, 50]);
-  assert.deepStrictEqual(right.label, {x: 433, y: 93, align: "start"});
+  assert.deepStrictEqual(right.points[1], [473, 50]);
+  assert.deepStrictEqual(right.label, {x: 464, y: 93, align: "end"});
+  const banded = bracketGeometry(plot, [100, 200], {
+    ...opts,
+    side: "bottom",
+    band: 30,
+  });
+  assert.deepStrictEqual(banded.points[0], [100, 357], "past its row's band");
+  assert.strictEqual(banded.label.y, 340, "its label beside its line");
   const open = bracketGeometry(plot, [0, 100], {
     side: "top",
     distance: 0,
@@ -192,23 +277,26 @@ it("bracketNodes: in its row past the axis labels, cut off at the plot's edge, r
   const q = {shape: "Bracket", from: 25, to: 50, label: "Q"};
   const viz = chart([q]);
   viz._plotBrackets = {
-    slots: new Map([[q, {side: "bottom", start: 12}]]),
+    slots: new Map([[q, {side: "bottom", start: 12, band: 14}]]),
     room: {top: 0, bottom: 40, left: 0, right: 0},
+    held: {top: 0, bottom: 0, left: 0, right: 0},
   };
   const nodes = bracketNodes(viz, q, frame(), "k");
   assert.deepStrictEqual(
     nodes.map(n => n.key),
     ["k-bracket", "k-label"],
   );
-  // The plot's bottom, 20 to the room, 12 to its row, 4 to its ends' tips.
+  // The plot's bottom, 20 to the room, 12 to its row, 4 to its label, its
+  // row's 14px band and a 3px gap to its ends' tips.
   assert.deepStrictEqual(nodes[0].points, [
-    [100, 336],
-    [100, 342],
-    [200, 342],
-    [200, 336],
+    [100, 353],
+    [100, 359],
+    [200, 359],
+    [200, 353],
   ]);
   assert.deepStrictEqual(nodes[0].aria, {role: "img", label: "Bracket: Q"});
   assert.strictEqual(nodes[1].aria.hidden, true, "read by the line");
+  viz._plotBrackets = null;
   const cut = bracketNodes(
     viz,
     {shape: "Bracket", from: -50, to: 50},
