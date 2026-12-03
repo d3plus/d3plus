@@ -247,9 +247,11 @@ for (const renderer of ["svg", "canvas"]) {
       1,
     );
     assert.strictEqual(r.scale, "time");
+    // Quarters beside a column naming their year (see `timeLevels`); the
+    // tooltip writes the quarter in full.
     assert.ok(
-      r.ticks.includes("Q3 2026"),
-      `the axis labels Q3 2026 (got ${r.ticks})`,
+      r.ticks.includes("Q3") && r.ticks.includes("2026"),
+      `the axis labels Q3 in 2026 (got ${r.ticks})`,
     );
     assert.deepStrictEqual(r.tbody[1], ["date", "Q3 2026"]);
   });

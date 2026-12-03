@@ -1,13 +1,14 @@
 /**
-    Two-tier time axes (`timeLevels`): a horizontal time axis labels its
-    ticks with the unit they step by alone ("Jan", "Feb", … or "1", "8",
-    …) and names the period around them once, in a row of its own past the
-    tick labels, centered across the part of each period the axis shows,
-    with a divider at each period's start: months over years, days over
-    months, hours and minutes over days. Which tiers draw follows the ticks
-    the axis labels, so they change as a zoom changes the domain. An axis
-    whose period labels don't fit (a narrow chart, or ticks too fine for
-    their periods) draws one tier, its labels written in full.
+    Two-tier time axes (`timeLevels`): a time axis labels its ticks with
+    the unit they step by alone ("Jan", "Feb", … or "1", "8", …) and names
+    the period around them once, in a row of its own past the tick labels
+    (a column beside them on a vertical axis), centered across the part of
+    each period the axis shows, with a divider at each period's start:
+    months over years, days over months, hours and minutes over days.
+    Which tiers draw follows the ticks the axis labels, so they change as a
+    zoom changes the domain. An axis whose period labels don't fit (a
+    narrow or short chart, or ticks too fine for their periods) draws one
+    tier, its labels written in full.
 */
 import {
   timeDay,
@@ -30,6 +31,7 @@ import {extent} from "d3-array";
 import {
   groupSpan,
   layoutAxisLevels,
+  levelColumnFits,
   levelTextWidths,
   measureLevelRow,
 } from "./axisLevels.js";
@@ -173,17 +175,16 @@ export function timeTierFormat(
 }
 
 /**
-    Whether an axis may draw two tiers: a horizontal axis of time, or of
-    Date categories, with `timeLevels` on and no `tickFormat` or `levels`.
+    Whether an axis may draw two tiers: an axis of time, or of Date
+    categories, with `timeLevels` on and no `tickFormat` or `levels`.
 */
 export function timeLevelsAllowed(axis: Axis): boolean {
-  const {orient, scale, timeLevels, tickFormat, levels} = axis.schema;
+  const {scale, timeLevels, tickFormat, levels} = axis.schema;
   return (
     timeLevels !== false &&
     (scale === "time" || isDiscreteScale(scale)) &&
     typeof tickFormat !== "function" &&
-    typeof levels !== "function" &&
-    (orient === "bottom" || orient === "top")
+    typeof levels !== "function"
   );
 }
 
@@ -296,13 +297,12 @@ function plan(
   if (!spans) return undefined;
   const format = timeTierFormat(axis, tier.outer, "outer");
   const texts = spans.periods.map(p => format(p.start));
-  const widths = levelTextWidths(axis, texts);
-  const p = axis.schema.padding as number;
+  const fit = periodFits(axis, texts, spans.periods);
   let shown = 0;
   const boxes: AxisLevelBox[] = [];
   for (let i = 0; i < spans.periods.length; i++) {
     const {start, lo, hi, whole} = spans.periods[i];
-    const fits = widths[i] + p <= hi - lo;
+    const fits = fit[i];
     // A period the axis shows whole must label it.
     if (!fits && whole) return undefined;
     if (fits) shown++;
@@ -316,6 +316,43 @@ function plan(
     });
   }
   return shown ? {tier, boxes, dividers: spans.dividers} : undefined;
+}
+
+/** How many times its own height a vertical axis's period label needs along the axis. */
+const COLUMN_ROOM = 2;
+
+/**
+    Whether each period's label fits its span: along a horizontal axis, its
+    width on one line; in a vertical axis's column, its lines, wrapped no
+    wider than the column may grow, within half the span's height, so a
+    short axis's cramped periods fall back to one tier. A label too wide
+    for the column at any height (a narrow chart) fits nowhere.
+    @param axis The axis.
+    @param texts Each period's label.
+    @param periods Each period's span along the axis.
+*/
+function periodFits(
+  axis: Axis,
+  texts: string[],
+  periods: PeriodSpan[],
+): boolean[] {
+  if (!axis._position.horizontal) {
+    const narrow = levelColumnFits(
+      axis,
+      texts,
+      texts.map(() => 1e4),
+    ).includes(false);
+    return narrow
+      ? texts.map(() => false)
+      : levelColumnFits(
+          axis,
+          texts,
+          periods.map(({lo, hi}) => (hi - lo) / COLUMN_ROOM),
+        );
+  }
+  const widths = levelTextWidths(axis, texts);
+  const p = axis.schema.padding as number;
+  return periods.map(({lo, hi}, i) => widths[i] + p <= hi - lo);
 }
 
 /** The periods a time scale's domain shows, and the dividers at their starts. */
@@ -407,7 +444,7 @@ export function layoutTimeLevels(
 ): AxisLevelLayout | undefined {
   const planned = planTimeLevels(axis, labels);
   if (!planned) return undefined;
-  const row = measureLevelRow(axis, planned.boxes, true);
+  const row = measureLevelRow(axis, planned.boxes, axis._position.horizontal);
   return {
     rows: [row],
     dividers: planned.dividers.map(at => ({at, row: 0, clear: true})),

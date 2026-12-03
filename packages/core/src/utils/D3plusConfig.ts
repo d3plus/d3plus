@@ -390,13 +390,15 @@ export interface AxisConfig {
   domainTicks?: boolean;
   tickSize?: number;
   /**
-      Whether a horizontal time axis labels its ticks in two tiers: each
-      tick with its unit alone (`5`, `Feb`, `Q2`, `3 PM`) and, in a row
-      beneath, the period holding them, named once ("February 2024",
-      "2024", "Mar 4, 2024") between short dividers. Defaults to `true`;
-      the axis falls back to one tier of full dates when the periods'
-      names don't fit, when its ticks are years, and when `tickFormat` or
-      `levels` is set. `false` always draws one tier.
+      Whether a time axis labels its ticks in two tiers: each tick with
+      its unit alone (`5`, `Feb`, `Q2`, `3 PM`) and, in a row beneath (a
+      column beside them on a vertical axis), the period holding them,
+      named once ("February 2024", "2024", "Mar 4, 2024") between short
+      dividers. Defaults to `true`; the axis falls back to one tier of
+      full dates when the periods' names don't fit (a narrow chart, or a
+      vertical axis too short to give each name twice its height), when
+      its ticks are years, and when `tickFormat` or `levels` is set.
+      `false` always draws one tier.
       @example
       {xConfig: {timeLevels: false}}
   */

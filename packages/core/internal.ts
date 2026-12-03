@@ -2656,6 +2656,7 @@ export type {
   TimeTierUnit,
 } from "./src/components/Axis/axisTimeLevels.js";
 export {
+  levelColumnFits,
   levelTextWidths,
   measureLevelRow,
 } from "./src/components/Axis/axisLevels.js";

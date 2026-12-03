@@ -220,11 +220,13 @@ for (const renderer of ["svg", "canvas"]) {
       1,
       3,
     );
+    // Months beside a column naming their year (see `timeLevels`).
     assert.deepStrictEqual(
       r.labels,
-      ["Jun", "May", "Apr", "Mar", "Feb", "Jan 2025"],
+      ["Jun", "May", "Apr", "Mar", "Feb", "Jan"],
       "top to bottom",
     );
+    assert.ok(r.ticks.includes("2025"), `the year is painted (got ${r.ticks})`);
     assert.ok(
       r.ticks.every(t => !rawDate.test(t)),
       `painted labels read as dates (got ${r.ticks})`,

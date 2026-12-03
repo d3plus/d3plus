@@ -5,7 +5,7 @@
     <title>Time Levels · Axis</title>
     <meta
       name="description"
-      content="Two-tier time axes (timeLevels): days over months, months over years, hours over days, with UTC, period labels, minor ticks, range breaks, small multiples, a narrow fallback, and the opt-out."
+      content="Two-tier time axes (timeLevels): days over months, months over years, hours over days, with UTC, period labels, minor ticks, range breaks, small multiples, a narrow fallback, the opt-out, and vertical time axes with their own fallbacks."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -29,6 +29,17 @@
       }
       .tall {
         height: 360px;
+      }
+      .vertical {
+        height: 520px;
+        width: 520px;
+      }
+      .short {
+        height: 160px;
+        width: 520px;
+      }
+      .vertical.thin {
+        width: 220px;
       }
     </style>
   </head>
@@ -54,6 +65,14 @@
     <div class="chart" id="off"></div>
     <h3>Small multiples, zoomable</h3>
     <div class="chart tall" id="facets"></div>
+    <h3>Vertical: months over years, in a column beside the months</h3>
+    <div class="chart vertical" id="vertical-months"></div>
+    <h3>Vertical: days over months, Date categories (BarChart)</h3>
+    <div class="chart vertical" id="vertical-bars"></div>
+    <h3>Vertical, short: falls back to one tier</h3>
+    <div class="chart short" id="vertical-short"></div>
+    <h3>Vertical, narrow: falls back to one tier</h3>
+    <div class="chart vertical thin" id="vertical-narrow"></div>
 
     <script>
       function series(count, step, start, utc) {
@@ -143,6 +162,23 @@
           });
         });
       });
+      var vertical = {discrete: "y", x: "value", y: "date"};
+      draw("vertical-months", monthly, vertical);
+      draw("vertical-short", monthly, vertical);
+      draw("vertical-narrow", series(40, day, new Date(2024, 0, 20)), vertical);
+      new d3plus.BarChart()
+        .select("#vertical-bars")
+        .config({
+          data: series(24, day, new Date(2024, 0, 20)),
+          discrete: "y",
+          duration: 0,
+          groupBy: "id",
+          legend: false,
+          x: "value",
+          y: "date",
+        })
+        .render();
+
       new d3plus.LinePlot()
         .select("#facets")
         .config({

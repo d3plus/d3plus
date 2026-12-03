@@ -15,15 +15,17 @@ import {
   timeTierUnit,
 } from "../../src/components/Axis/axisTimeLevels.ts";
 import {
+  levelColumnFits,
   levelTextWidths,
   measureLevelRow,
 } from "../../src/components/Axis/axisLevels.ts";
 
 /**
-    Two-tier time axes (`timeLevels`, on by default): a horizontal time axis
-    labels its ticks with their unit alone and names the periods around
-    them in a row past the labels, falling back to one tier when the
-    periods' names don't fit. The file runs in Los Angeles time.
+    Two-tier time axes (`timeLevels`, on by default): a time axis labels
+    its ticks with their unit alone and names the periods around them in a
+    row past the labels (a column beside them on a vertical axis), falling
+    back to one tier when the periods' names don't fit. The file runs in
+    Los Angeles time.
 */
 
 useJsdom();
@@ -143,13 +145,13 @@ it("timePeriods lists the periods a domain shows, cut to it", () => {
   assert.deepStrictEqual(timePeriods([new Date(), new Date()], "quarter"), []);
 });
 
-it("timeLevelsAllowed: horizontal time or Date-category axes, on by default", () => {
+it("timeLevelsAllowed: time or Date-category axes, on by default", () => {
   const allowed = (config, Axis = AxisBottom) =>
     timeLevelsAllowed(new Axis().scale("time").config(config));
   assert.strictEqual(allowed({}), true);
   assert.strictEqual(allowed({timeLevels: false}), false);
   assert.strictEqual(allowed({tickFormat: d => `${d}`}), false);
-  assert.strictEqual(allowed({}, AxisLeft), false);
+  assert.strictEqual(allowed({}, AxisLeft), true);
   assert.strictEqual(allowed({scale: "linear"}), false);
   assert.strictEqual(allowed({scale: "point"}), true);
   // A timeline and a color scale label one tier.
@@ -306,4 +308,77 @@ it("layoutTimeLevels, outerLevels, timeTierFormat and the level measures", () =>
   assert.ok(short > 0 && long > short, `${short} ${long}`);
   const row = measureLevelRow(axis, layout.rows[0].boxes, true);
   assert.ok(row.text > 0 && row.depth > row.text);
+});
+
+/** Renders a standalone vertical time axis over `domain`. */
+function verticalAxis(domain, width = 500, height = 600) {
+  const axis = new AxisLeft()
+    .scale("time")
+    .domain(domain)
+    .width(width)
+    .height(height)
+    .duration(0);
+  axis.render();
+  const labels = axis._tickShape._data.filter(d => d.text).map(d => d.text);
+  return {axis, labels: [...new Set(labels)]};
+}
+
+it("a vertical axis names its periods in a column beside its ticks", () => {
+  const {axis, labels} = verticalAxis([
+    new Date(2022, 6, 1),
+    new Date(2024, 11, 1),
+  ]);
+  assert.ok(
+    labels.every(t => /^[A-Z][a-z]{2}$/.test(t)),
+    labels.join(", "),
+  );
+  const layout = axis._levelLayout;
+  assert.deepStrictEqual(
+    layout.rows[0].boxes.map(b => b.text),
+    ["2022", "2023", "2024"],
+  );
+  // The column is as wide as its widest name, and each box spans its year.
+  const [width] = levelTextWidths(axis, ["2024"]);
+  assert.ok(Math.abs(layout.rows[0].text - width) <= 1);
+  assert.strictEqual(layout.room, layout.rows[0].depth);
+  // A divider at the start of each year, across the column.
+  const starts = [2023, 2024].map(y => axis._getPosition(new Date(y, 0, 1)));
+  assert.deepStrictEqual(
+    layout.dividers.map(d => Math.round(d.at)).sort((a, b) => a - b),
+    starts.map(Math.round).sort((a, b) => a - b),
+  );
+  assert.ok(layout.dividers.every(d => d.clear));
+});
+
+it("a short or narrow vertical axis falls back to one tier", () => {
+  const domain = [new Date(2024, 0, 10), new Date(2024, 2, 20)];
+  assert.ok(verticalAxis(domain).axis._levelLayout, "two tiers at full size");
+  // Too short: the months' names need twice their height.
+  const short = verticalAxis(domain, 500, 70);
+  assert.strictEqual(short.axis._levelLayout, undefined);
+  // Too narrow: "February 2024" doesn't fit a column a fifth of 150px wide.
+  const narrow = verticalAxis(domain, 150);
+  assert.strictEqual(narrow.axis._levelLayout, undefined);
+  assert.ok(
+    narrow.labels.some(t => /[A-Z][a-z]{2} \d+/.test(t)),
+    narrow.labels.join(", "),
+  );
+});
+
+it("levelColumnFits: wrapped within the column, within the span", () => {
+  const {axis} = verticalAxis([new Date(2024, 0, 10), new Date(2024, 2, 20)]);
+  assert.deepStrictEqual(
+    levelColumnFits(axis, ["2024", "January 2024"], [100, 100]),
+    [true, true],
+  );
+  assert.deepStrictEqual(levelColumnFits(axis, ["2024"], [4]), [false]);
+  const thin = verticalAxis(
+    [new Date(2024, 0, 10), new Date(2024, 2, 20)],
+    150,
+  ).axis;
+  // A long word wider than the column can't wrap to fit.
+  assert.deepStrictEqual(
+    levelColumnFits(thin, ["2024", "September 2024"], [200, 200]),
+    [true, false],
+  );
 });
