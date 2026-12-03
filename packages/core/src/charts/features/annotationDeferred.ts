@@ -17,6 +17,7 @@ import {
   calloutRowLayout,
   calloutRowNodes,
   calloutRowScene,
+  connectorCurves,
   droplineNodes,
   type CalloutRowLayout,
 } from "./calloutScene.js";
@@ -126,11 +127,11 @@ function layoutCallouts(
   const panel = viz._facetPanelKey ?? "";
   const heldKey = (r: CalloutRow) => `${panel}|${r.layout.row.key}`;
   const requests: CalloutRequest[] = auto.map(r => {
-    const priority = Number(r.layout.pick("priority"));
+    const priority = Number(r.layout.pick("priority") ?? NaN);
     return {
       anchor: r.layout.anchor,
       size: r.layout.size,
-      priority: Number.isFinite(priority) ? priority : 0,
+      priority: Number.isFinite(priority) ? priority : undefined,
       clamp: r.layout.pick("clamp") !== false,
       previous: held.get(heldKey(r)),
     };
@@ -162,7 +163,13 @@ function layoutCallouts(
     }
     held.set(heldKey(r), spot.index);
     r.job.body.children.push(
-      ...calloutRowScene(viz, r.layout, frame.plot, spot.box, spot.curve),
+      ...calloutRowScene(
+        viz,
+        r.layout,
+        frame.plot,
+        spot.box,
+        connectorCurves(r.layout.pick, spot.curve),
+      ),
     );
   });
 }

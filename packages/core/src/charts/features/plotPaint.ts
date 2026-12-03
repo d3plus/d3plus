@@ -560,6 +560,7 @@ export function plotEmit(
     xRange,
     yRange,
     x2Height: pCtx.x2Height,
+    y2Width: pCtx.y2Width,
     x2Exists: pCtx.x2Exists,
     y2Exists: pCtx.y2Exists,
     slots: forecast.slots,
@@ -656,11 +657,12 @@ export function plotEmit(
   // Ticks, tick labels, domain bar, title, and end labels render on top of the shapes.
   return [
     ...content,
-    // The marginal strips sit outside the plot area, clear of its clips.
+    // The marginal strips and brackets sit outside the plot area, clear of its clips.
     ...emitMarginals(viz, pCtx.data as PlotDatum[], {
       ...mCtx,
       x2Height: pCtx.x2Height,
     }),
+    ...annotations.outside,
     ...shapeAxes,
     ...axisScenes.rest,
     ...(endLabels ? [endLabels] : []),

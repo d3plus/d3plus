@@ -744,6 +744,7 @@ export type {
   PlotRect,
 } from "./src/charts/features/annotationFrame.js";
 export {
+  annotationAriaLabel,
   annotationTextNode,
   annotationTextStyle,
   wrapAnnotationText,
@@ -772,6 +773,7 @@ export {
   calloutRowLayout,
   calloutRowNodes,
   calloutRowScene,
+  connectorCurves,
 } from "./src/charts/features/calloutScene.js";
 export type {CalloutRowLayout} from "./src/charts/features/calloutScene.js";
 export {
@@ -834,15 +836,25 @@ export {
   encloseNodes,
 } from "./src/charts/features/encloseAnnotation.js";
 export {
-  BRACKET,
   bracketGeometry,
   bracketNodes,
+} from "./src/charts/features/bracketAnnotation.js";
+export type {BracketGeometry} from "./src/charts/features/bracketAnnotation.js";
+export {
+  BRACKET,
+  bracketAxis,
+  bracketAxisConfig,
+  bracketDepth,
+  bracketLabel,
   bracketSide,
-} from "./src/charts/features/bracketAnnotation.js";
+  bracketSizes,
+  planBrackets,
+} from "./src/charts/features/bracketLayout.js";
 export type {
-  BracketGeometry,
+  BracketPlan,
   BracketSide,
-} from "./src/charts/features/bracketAnnotation.js";
+  BracketSlot,
+} from "./src/charts/features/bracketLayout.js";
 export {
   dashOf,
   expandReferenceBands,

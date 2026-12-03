@@ -65,6 +65,13 @@ export function xRightInset(
   return max([0, beside, width - xEnd, width - x2End] as number[])!;
 }
 
+/** The room right of the plot past any y2 axis: the marginal strip's, then the brackets'. */
+export function insetRight(viz: Viz): number {
+  return (
+    (viz._plotMarginals?.right ?? 0) + (viz._plotBrackets?.room.right ?? 0)
+  );
+}
+
 /**
     Re-measure the y/y2 axes against `yRange` and resolve the final left/right
     offsets they claim.
@@ -128,7 +135,7 @@ function solveFinalYAxes(
     ? y2Bounds.width + y2Test.padding()
     : undefined;
   xOffsetRight = xRightInset(
-    {...pCtx, insetRight: viz._plotMarginals?.right},
+    {...pCtx, insetRight: insetRight(viz)},
     xOffsetLeft,
     y2Width,
   );

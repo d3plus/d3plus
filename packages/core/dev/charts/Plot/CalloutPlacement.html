@@ -5,7 +5,7 @@
     <title>Callout Placement · Plot</title>
     <meta
       name="description"
-      content="Callouts without dx/dy placed clear of the marks, labels, reference lines, and each other: on a crowded scatter, a line plot, a bar chart, a narrow chart that drops low-priority notes, select/perSeries callouts, small multiples, zoom, a draggable reference line, and fixed dx/dy callouts beside placed ones."
+      content="Callouts without dx/dy placed clear of the marks, labels, reference lines, and each other: on a crowded scatter, a line plot, a bar chart, a narrow chart that drops low-priority notes but always draws one with none, connectorCurve true and false, select/perSeries callouts, small multiples, zoom, a draggable reference line, and fixed dx/dy callouts beside placed ones."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -52,11 +52,15 @@
         <div class="viz" id="bars"></div>
       </div>
       <div>
-        <h3>Narrow: lower-priority notes give way</h3>
+        <h3>
+          Narrow: notes with a low priority give way; one without is drawn
+        </h3>
         <div class="viz narrow" id="narrow"></div>
       </div>
       <div>
-        <h3>select: "last" per series, and a fixed dx/dy note</h3>
+        <h3>
+          select: "last" per series, a straight note, and a fixed curved one
+        </h3>
         <div class="viz" id="select"></div>
       </div>
       <div>
@@ -189,10 +193,11 @@
               at(2012, "Peak", 3),
               at(2005, "Low point", 2),
               at(2018, "Dip", 1),
-              at(2010, "Climbing fast"),
-              at(2014, "Turning down"),
-              at(2007, "Bottoming out"),
-              at(2016, "Second slide"),
+              at(2001, "No priority"),
+              at(2010, "Climbing fast", 0),
+              at(2014, "Turning down", 0),
+              at(2007, "Bottoming out", 0),
+              at(2016, "Second slide", 0),
             ],
           },
         ])
@@ -206,13 +211,20 @@
         .y("value")
         .annotations([
           {shape: "Callout", select: "last", perSeries: true},
-          {shape: "Callout", select: "max", label: "Highest", dropline: true},
           {
             shape: "Callout",
-            data: [{x: 2001, y: 75, label: "Fixed at dx/dy"}],
-            dx: 40,
+            select: "max",
+            label: "Highest (straight)",
+            dropline: true,
+            connectorCurve: false,
+          },
+          {
+            shape: "Callout",
+            data: [{x: 2001, y: 75, label: "Fixed, curved"}],
+            dx: 70,
             dy: 30,
             marker: "dot",
+            connectorCurve: true,
           },
         ])
         .render();

@@ -213,6 +213,12 @@ export interface AxisConfig {
   */
   levelFormat?: (value: unknown, level: number) => string;
   /**
+      Room kept past the tick labels (and any `levels` rows), between them
+      and the title, in pixels. Defaults to `0`. A Plot sets it on its x and
+      y axes to make room for `"Bracket"` annotations.
+  */
+  outerSize?: number;
+  /**
       Whether to rotate the axis labels: `true` rotates them -90 degrees,
       `false` keeps them flat, and a number rotates them that many degrees
       clockwise (`-45` rises to the right). Unset (the default), a horizontal

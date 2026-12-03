@@ -43,6 +43,12 @@ export interface AxisFrame {
 export interface AnnotationFrame {
   plot: PlotRect;
   axes: Partial<Record<AnnotationAxis, AxisFrame>>;
+  /**
+      How far out from each side of the plot the room its brackets take
+      starts: past the x axis's labels below, the y axis's on the left, and
+      any x2/y2 axis and marginal strip above and on the right.
+  */
+  edges?: Record<"top" | "bottom" | "left" | "right", number>;
 }
 
 /** Whether an axis runs vertically. */
@@ -273,6 +279,7 @@ export function plotAnnotationFrame(
     xRange: number[];
     yRange: number[];
     x2Height: number;
+    y2Width?: number;
     x2Exists?: boolean;
     y2Exists?: boolean;
     slots?: boolean;
@@ -307,5 +314,12 @@ export function plotAnnotationFrame(
       !!viz._y2Time,
       slots("y2"),
     );
-  return {plot, axes};
+  const marginals = viz._plotMarginals;
+  const edges = {
+    top: x2Height + (marginals?.top ?? 0),
+    bottom: viz._xAxis?._outerStart ?? 0,
+    left: viz._yAxis?._outerStart ?? 0,
+    right: (measured.y2Width ?? 0) + (marginals?.right ?? 0),
+  };
+  return {plot, axes, edges};
 }

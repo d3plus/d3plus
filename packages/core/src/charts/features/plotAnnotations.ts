@@ -25,7 +25,8 @@ import {collectReferenceHighlight} from "./referenceHighlight.js";
 import {referenceDragState} from "./referenceDrag.js";
 import {GRIP_KEY} from "./referenceDragGrip.js";
 import {plotAnnotationList} from "./plotAnnotationList.js";
-import {BRACKET, bracketNodes} from "./bracketAnnotation.js";
+import {bracketNodes} from "./bracketAnnotation.js";
+import {BRACKET} from "./bracketLayout.js";
 import {
   isDeferred,
   placeholderGroup,
@@ -184,6 +185,8 @@ export interface EmittedAnnotations {
   deferred: DeferredAnnotation[];
   /** The deferred annotations' front-layer groups, to place above `front`. */
   deferredFront: SceneNode[];
+  /** The brackets, drawn outside the plot, clear of its clips. */
+  outside: SceneNode[];
 }
 
 /**
@@ -210,6 +213,7 @@ export function emitAnnotations(
   const front: SceneNode[] = [];
   const deferred: DeferredAnnotation[] = [];
   const deferredFront: SceneNode[] = [];
+  const outside: SceneNode[] = [];
   const all = plotAnnotationList(viz);
   collectReferenceHighlight(viz, all);
   // The draggable lines register again as they paint.
@@ -243,6 +247,11 @@ export function emitAnnotations(
         return;
       }
       const nodes = sceneKind(viz, annotation, frame, key);
+      if (annotation.shape === BRACKET) {
+        const group = annotationSceneGroup(nodes, key);
+        if (group) outside.push(group);
+        return;
+      }
       // A reference line, band, or quadrant behind the data keeps its label above it.
       const lift = layer === "back" && annotation.shape !== "Callout";
       const group = annotationSceneGroup(
@@ -269,7 +278,7 @@ export function emitAnnotations(
     viz._previousAnnotations![layer] = annotationShapes;
   });
 
-  return {front, deferred, deferredFront};
+  return {front, deferred, deferredFront, outside};
 }
 
 /** Whether a lifted annotation node draws above the data: a label, or a drag grip. */

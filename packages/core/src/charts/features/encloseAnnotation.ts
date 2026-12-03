@@ -24,6 +24,7 @@ import type {VizInstance} from "../viz/vizTypes.js";
 import type {PlotRect} from "./annotationFrame.js";
 import type {SceneObstacles} from "./annotationObstacles.js";
 import {
+  annotationAriaLabel,
   annotationTextNode,
   annotationTextStyle,
   wrapAnnotationText,
@@ -297,7 +298,15 @@ export function encloseNodes(
     const dash = parseDash(annotation.strokeDasharray);
     if (dash) paint.strokeDasharray = dash;
   }
-  const body = [outlineNode(annotation, shape, key, paint)];
+  const body: SceneNode[] = [
+    {
+      ...outlineNode(annotation, shape, key, paint),
+      aria: {
+        role: "img",
+        label: annotationAriaLabel(viz, "Enclosure", annotation.label),
+      },
+    },
+  ];
   const text = annotation.label;
   if (text === undefined || text === null || text === false || text === "")
     return {body, labels: []};
@@ -309,12 +318,15 @@ export function encloseNodes(
     marksMiddle(marks),
     ctx,
   );
-  const label = annotationTextNode(block, style, {
-    key: `${key}-label`,
-    x: box.x + box.width / 2,
-    y: box.y,
-    align: "middle",
-  });
+  const label: SceneNode = {
+    ...annotationTextNode(block, style, {
+      key: `${key}-label`,
+      x: box.x + box.width / 2,
+      y: box.y,
+      align: "middle",
+    }),
+    aria: {hidden: true},
+  };
   return {
     body,
     labels: textHalo([label], chartBackground(viz), 3),

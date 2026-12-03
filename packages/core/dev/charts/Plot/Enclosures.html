@@ -5,7 +5,7 @@
     <title>Enclosures and Brackets · Plot</title>
     <meta
       name="description"
-      content="Enclose annotations (hull, ellipse, and rect, by ids or filter, labeled) around scatter points, line points, and bars, and Bracket annotations along the plot's edges on linear, time, and category axes, with zoom, small multiples, and a dark theme."
+      content="Enclose annotations (hull, ellipse, and rect, by ids or filter, labeled) around scatter points, line points, and bars, and Bracket annotations outside the plot on every side (stacked where they overlap) on linear, time, and category axes, with zoom, small multiples, and a dark theme."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -53,7 +53,7 @@
         <div class="viz" id="bars"></div>
       </div>
       <div>
-        <h3>Brackets on each side, dashed, one cut off by the domain</h3>
+        <h3>Brackets on every side, stacked where they overlap, one cut off</h3>
         <div class="viz" id="brackets"></div>
       </div>
       <div class="wide">
@@ -187,6 +187,8 @@
         .color("group")
         .legend(false)
         .xDomain([10, 100])
+        .xConfig({title: "Horizontal"})
+        .yConfig({title: "Vertical"})
         .annotations([
           {
             shape: "Bracket",
@@ -198,20 +200,27 @@
           {
             shape: "Bracket",
             axis: "x",
-            from: 50,
-            to: 90,
-            side: "bottom",
-            label: "Bottom",
+            from: 20,
+            to: 60,
+            label: "Overlaps, so it stacks",
             strokeDasharray: "4 2",
           },
-          {shape: "Bracket", axis: "y", from: 10, to: 35, label: "Right"},
+          {
+            shape: "Bracket",
+            axis: "x",
+            from: 50,
+            to: 90,
+            side: "top",
+            label: "Top",
+          },
+          {shape: "Bracket", axis: "y", from: 10, to: 35, label: "Left"},
           {
             shape: "Bracket",
             axis: "y",
             from: 55,
             to: 85,
-            side: "left",
-            label: "Left",
+            side: "right",
+            label: "Right",
             stroke: "#e76f51",
             fontColor: "#e76f51",
           },

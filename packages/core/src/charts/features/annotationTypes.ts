@@ -73,9 +73,10 @@ export interface AnnotationTextStyle {
     marks and labels, the other annotations, and the other callouts (above
     the anchor when that is clear), its connector curving when the box ends
     up far from the anchor, and it keeps that spot through redraws and zooms
-    while it stays clear. When there is no room left for one, it is not
-    drawn: callouts are placed highest `priority` first, so the lower ones
-    give way on a small chart. A callout with a `dx` or `dy` sits that far
+    while it stays clear. Callouts are placed highest `priority` first; when
+    there is no clear spot left, one that sets a `priority` is not drawn, so
+    those give way on a small chart, and one that sets none takes the
+    clearest spot there is. A callout with a `dx` or `dy` sits that far
     from its anchor. Each style key takes a constant or a `(d, i)` accessor,
     and a row's own key of the same name wins over a constant. The box stays
     inside the plot area. Callouts draw in front of the data unless
@@ -107,9 +108,10 @@ export interface CalloutAnnotation extends AnnotationTextStyle {
   dy?: CalloutValue<number>;
   /**
       Which callouts placed for you keep their place when there is not room
-      for every one: those with a higher priority are placed first, and a
-      callout with no room left is not drawn. Ties go in order. Defaults to
-      `0`.
+      for every one: those with a higher priority are placed first (unset
+      counts as `0`; ties go in order). A callout that sets a priority is
+      not drawn when no clear spot is left; one that sets none is always
+      drawn, at the clearest spot there is.
   */
   priority?: CalloutValue<number>;
   /** Text alignment in the box: `"start"`, `"middle"` (the default), or `"end"`. */
@@ -130,6 +132,12 @@ export interface CalloutAnnotation extends AnnotationTextStyle {
   rx?: CalloutValue<number>;
   /** Whether a line joins the box to its anchor. Defaults to `true`. */
   connector?: CalloutValue<boolean>;
+  /**
+      Whether the connector curves: `true` always, `false` never, or
+      `"auto"` (the default) when the callout was placed for you far from
+      its anchor.
+  */
+  connectorCurve?: CalloutValue<boolean | "auto">;
   /** Connector color. Defaults to the text color. */
   connectorStroke?: CalloutValue<string>;
   /** Connector width. Defaults to `1`. */
@@ -195,7 +203,8 @@ export interface AnnotationStrokeStyle {
     there is none). It names its marks by `ids` (the chart's `groupBy`
     values), by `filter`, or by both. It follows the marks through redraws
     and zooms, outlines the marks of each small-multiples panel separately,
-    and never responds to the pointer or keyboard.
+    and never responds to the pointer or keyboard; a screen reader reads
+    each as an image named by its label.
 */
 export interface EncloseAnnotation
   extends AnnotationTextStyle, AnnotationStrokeStyle {
@@ -228,13 +237,18 @@ export interface EncloseAnnotation
 
 /**
     A bracket annotation (`{shape: "Bracket", axis: "x", from, to}` in
-    `annotations`): a bracket drawn along an edge of the plot spanning the
-    values `from` to `to` on an axis, its ends turned toward the data and
-    its label between it and the plot's edge. On a time axis the values are
-    dates (a Date, a year, or a date string); on a category axis they are
-    categories, and on a bar chart's the bracket spans their whole bars. An
-    end beyond the plot (on a zoom) is cut off and left open. Brackets never
-    respond to the pointer or keyboard.
+    `annotations`): a bracket outside the plot spanning the values `from` to
+    `to` on an axis, its ends turned toward the plot and its label past it.
+    An x bracket sits below the x axis's labels (above its title), a y
+    bracket left of the y axis's labels; `side` moves it above or right of
+    the plot, past any x2/y2 axis. The plot shrinks to make room. Brackets
+    on the same side share a row, and stack outward in rows when their spans
+    overlap. On a time axis the values are dates (a Date, a year, or a date
+    string); on a category axis they are categories, and on a bar chart's
+    the bracket spans their whole bars. An end beyond the plot (on a zoom)
+    is cut off and left open. Each small-multiples panel draws its own.
+    Brackets never respond to the pointer or keyboard; a screen reader
+    reads each as an image named by its label.
 */
 export interface BracketAnnotation
   extends AnnotationTextStyle, AnnotationStrokeStyle {
@@ -248,16 +262,14 @@ export interface BracketAnnotation
   /** How `from` and `to` are read. Defaults to `"data"`. */
   ref?: AnnotationRef;
   /**
-      The plot edge the bracket runs along: `"top"` (the default) or
-      `"bottom"` for an x bracket, `"right"` (the default) or `"left"` for a
-      y bracket.
+      The side of the plot the bracket runs along: `"bottom"` (the default)
+      or `"top"` for an x bracket, `"left"` (the default) or `"right"` for a
+      y bracket. An x2 bracket defaults to `"top"`, a y2 one to `"right"`.
   */
   side?: "top" | "bottom" | "left" | "right";
   /** The text drawn beside the bracket. */
   label?: string;
-  /** `"front"` (the default) or `"back"` of the data shapes. The label draws above the data either way. */
-  layer?: "back" | "front";
-  /** Space between the plot's edge and the bracket's label (or the bracket, unlabeled), in pixels. Defaults to `4`. */
+  /** Space between the bracket's ends and what lies inside it (the axis labels, or the row of brackets before it), in pixels. Defaults to `4`. */
   offset?: number;
   /** The length of the bracket's turned-in ends, in pixels. Defaults to `6`. */
   tickSize?: number;

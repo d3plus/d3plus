@@ -1,6 +1,6 @@
 import {it} from "vitest";
 import assert from "assert";
-import {scaleBand, scaleLinear, scalePoint, scaleTime} from "d3-scale";
+import {scaleLinear, scalePoint} from "d3-scale";
 import {polygonContains} from "d3-polygon";
 import {useJsdom} from "~test/jsdom.js";
 import {LinePlot} from "../../index.ts";
@@ -18,18 +18,12 @@ import {
   encloseMatcher,
   encloseNodes,
 } from "../../src/charts/features/encloseAnnotation.ts";
-import {
-  bracketGeometry,
-  bracketNodes,
-  bracketSide,
-} from "../../src/charts/features/bracketAnnotation.ts";
 import {annotationLayer} from "../../src/charts/features/plotAnnotations.ts";
 import {plotAnnotationFrame} from "../../src/charts/features/annotationFrame.ts";
 
 useJsdom();
 
-// Enclosures (the outline around named marks, and its label) and brackets
-// (a span along the plot's edge).
+// Enclosures: the outline around named marks, and its label.
 
 const plot = {x0: 0, y0: 0, x1: 400, y1: 300};
 const none = {hard: [], labels: [], soft: [], segments: []};
@@ -284,8 +278,13 @@ it("encloseNodes: the outline, its styles, and a haloed label", () => {
   assert.strictEqual(outline.paint.stroke, "red");
   assert.deepStrictEqual(outline.paint.strokeDasharray, [4, 2]);
   assert.strictEqual(outline.paint.fillOpacity, 0.08);
+  assert.deepStrictEqual(outline.aria, {
+    role: "img",
+    label: "Enclosure: Pair",
+  });
   assert.strictEqual(drawn.labels[0].key, "annotation-back-0-label");
   assert.strictEqual(drawn.labels[0].halo, true);
+  assert.strictEqual(drawn.labels[0].aria.hidden, true, "read by the outline");
   assert.ok(drawn.labelBox.x < 300, "the label sits by the pair");
   const rect = encloseNodes(
     viz,
@@ -294,6 +293,7 @@ it("encloseNodes: the outline, its styles, and a haloed label", () => {
     {marks, obstacles: none, plot},
   );
   assert.strictEqual(rect.body[0].type, "rect");
+  assert.strictEqual(rect.body[0].aria.label, "Enclosure", "unlabeled");
   assert.strictEqual(rect.body[0].paint.fill, "none");
   assert.deepStrictEqual(rect.labels, []);
   assert.deepStrictEqual(
@@ -306,167 +306,30 @@ it("encloseNodes: the outline, its styles, and a haloed label", () => {
   );
 });
 
-it("bracketSide: top or bottom for x, right or left for y", () => {
-  assert.strictEqual(bracketSide("x"), "top");
-  assert.strictEqual(bracketSide("x", "bottom"), "bottom");
-  assert.strictEqual(bracketSide("x", "left"), "top", "not a side of x");
-  assert.strictEqual(bracketSide("y"), "right");
-  assert.strictEqual(bracketSide("y2", "left"), "left");
-});
-
-it("bracketGeometry: its line, turned-in ends, and label between it and the edge", () => {
-  const label = {width: 40, height: 14};
-  const top = bracketGeometry(plot, [100, 200], {
-    side: "top",
-    offset: 4,
-    tick: 6,
-    labelSize: label,
-  });
-  // Label 4..18, a 3px gap, the line at 21, ends down to 27.
-  assert.deepStrictEqual(top.points, [
-    [100, 27],
-    [100, 21],
-    [200, 21],
-    [200, 27],
-  ]);
-  assert.deepStrictEqual(top.label, {x: 150, y: 4, align: "middle"});
-  const bottom = bracketGeometry(plot, [100, 200], {
-    side: "bottom",
-    offset: 4,
-    tick: 6,
-    labelSize: null,
-  });
-  assert.deepStrictEqual(bottom.points, [
-    [100, 290],
-    [100, 296],
-    [200, 296],
-    [200, 290],
-  ]);
-  const right = bracketGeometry(plot, [50, 150], {
-    side: "right",
-    offset: 4,
-    tick: 6,
-    labelSize: label,
-  });
-  assert.deepStrictEqual(
-    right.points[1],
-    [353, 50],
-    "inside the label's width",
-  );
-  assert.deepStrictEqual(right.label, {x: 396, y: 93, align: "end"});
-  const left = bracketGeometry(plot, [50, 150], {
-    side: "left",
-    offset: 4,
-    tick: 6,
-    labelSize: label,
-  });
-  assert.deepStrictEqual(left.points[0], [53, 50]);
-  assert.strictEqual(left.label.align, "start");
-  const open = bracketGeometry(plot, [0, 100], {
-    side: "top",
-    offset: 0,
-    tick: 6,
-    labelSize: null,
-    open: [true, false],
-  });
-  assert.deepStrictEqual(open.points, [
-    [0, 0],
-    [100, 0],
-    [100, 6],
-  ]);
-});
-
-const frame = () => ({
-  plot,
-  axes: {
-    x: {scale: scaleLinear().domain([0, 100]).range([0, 400])},
-    y: {scale: scaleLinear().domain([0, 100]).range([300, 0])},
-  },
-});
-
-it("bracketNodes: spans its values, cut off at the plot's edge, labeled", () => {
-  const viz = chart();
-  const nodes = bracketNodes(
-    viz,
-    {shape: "Bracket", from: 25, to: 50, label: "Q"},
-    frame(),
-    "k",
-  );
-  assert.deepStrictEqual(
-    nodes.map(n => n.key),
-    ["k-bracket", "k-label"],
-  );
-  assert.deepStrictEqual(
-    [nodes[0].points[1][0], nodes[0].points[2][0]],
-    [100, 200],
-  );
-  const cut = bracketNodes(
-    viz,
-    {shape: "Bracket", from: -50, to: 50},
-    frame(),
-    "k",
-  );
-  assert.strictEqual(cut[0].points.length, 3, "the cut-off end is open");
-  assert.deepStrictEqual(
-    bracketNodes(viz, {shape: "Bracket", from: 200, to: 300}, frame(), "k"),
-    [],
-  );
-  const y = bracketNodes(
-    viz,
-    {shape: "Bracket", axis: "y", from: 0, to: 50, stroke: "red"},
-    frame(),
-    "k",
-  );
-  assert.deepStrictEqual([y[0].points[1][1], y[0].points[2][1]], [150, 300]);
-  assert.strictEqual(y[0].paint.stroke, "red");
-});
-
-it("bracketNodes: whole bars on a band axis, dates on a time axis", () => {
-  const viz = chart();
-  const bars = scaleBand().domain(["A", "B", "C", "D"]).range([0, 400]);
-  const center = v => bars(v) + bars.bandwidth() / 2;
-  const banded = {
-    plot,
-    axes: {x: {scale: center, categories: ["A", "B", "C", "D"], slots: true}},
-  };
-  const [band] = bracketNodes(
-    viz,
-    {shape: "Bracket", from: "B", to: "C"},
-    banded,
-    "k",
-  );
-  assert.deepStrictEqual([band.points[1][0], band.points[2][0]], [100, 300]);
-  const time = scaleTime()
-    .domain([new Date(2020, 0, 1), new Date(2022, 0, 1)])
-    .range([0, 400]);
-  const dated = {plot, axes: {x: {scale: time, time: true}}};
-  const [span] = bracketNodes(
-    viz,
-    {shape: "Bracket", from: 2021, to: "2021-12-31"},
-    dated,
-    "k",
-  );
-  near(span.points[1][0], time(new Date(2021, 0, 1)), "from a year", 1);
-  near(span.points[2][0], time(new Date(2021, 11, 31)), "to a date string", 1);
-});
-
-it("plotAnnotationFrame: dates drawn as categories read as dates", () => {
+it("plotAnnotationFrame: dates drawn as categories read as dates; where the room past each side starts", () => {
   const dates = [new Date(2020, 0, 1), new Date(2021, 0, 1)];
   const point = scalePoint().domain(dates).range([0, 400]);
   const viz = {
     schema: {},
-    _xAxis: {_d3Scale: point, schema: {scale: "point"}},
-    _yAxis: {_d3Scale: scaleLinear(), schema: {scale: "linear"}},
+    _xAxis: {_d3Scale: point, schema: {scale: "point"}, _outerStart: 30},
+    _yAxis: {
+      _d3Scale: scaleLinear(),
+      schema: {scale: "linear"},
+      _outerStart: 40,
+    },
+    _plotMarginals: {top: 20, right: 25},
   };
   const out = plotAnnotationFrame(viz, {
     x: v => point(v),
     y: v => v,
     xRange: [0, 400],
     yRange: [0, 300],
-    x2Height: 0,
+    x2Height: 10,
+    y2Width: 15,
   });
   assert.strictEqual(out.axes.x.time, true);
   assert.strictEqual(out.axes.y.time, false);
+  assert.deepStrictEqual(out.edges, {top: 30, bottom: 30, left: 40, right: 40});
 });
 
 it("annotationLayer: callouts and brackets in front, the rest behind", () => {

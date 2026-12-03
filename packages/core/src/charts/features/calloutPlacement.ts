@@ -7,8 +7,10 @@
     labels, marks, and lines it covers, its direction and distance, and the
     connectors it crosses weigh against it.
     Callouts are placed by `priority`, highest first, then in order, each
-    joining the obstacles of the ones after it; one with no spot left is
-    dropped. A callout keeps the spot it held on the last draw while that
+    joining the obstacles of the ones after it. When no spot is clear, a
+    callout that sets a `priority` is dropped, and one that does not takes
+    the spot that breaks the fewest hard rules (overlapping, covering an
+    anchor), then covers the least. A callout keeps the spot it held on the last draw while that
     spot stays nearly as good as the best, so a redraw, a zoom, or a dragged
     line does not shuffle the notes.
 */
@@ -43,9 +45,13 @@ const GAP = 4;
 /**
     The most a spot may cover of the chart (its data labels, marks, lines,
     and other connectors, weighed as in `spotCost`): about one data label
-    and a line. A callout with no spot under it is dropped.
+    and a line. A callout that can be dropped takes no spot over it; one
+    that can't weighs the clutter like any other spot's.
 */
 const CLUTTER_LIMIT = 5;
+
+/** What each hard rule broken adds to the cost of a spot taken when none is clear. */
+const BROKEN_COST = 1000;
 
 /** How much nearly as good the spot held last draw must be to be kept. */
 const STICKY = 1;
@@ -74,7 +80,11 @@ export type TracedSegment = LabelSegment & {line?: number};
 export interface CalloutRequest {
   anchor: Point;
   size: {width: number; height: number};
-  /** Placed before the callouts of a lower priority. Defaults to `0`. */
+  /**
+      Placed before the callouts of a lower priority (unset counts as `0`).
+      A callout that sets one is dropped when no spot is clear; one that
+      does not is always drawn.
+  */
   priority?: number;
   /** Whether the box stays inside the plot. Defaults to `true`. */
   clamp?: boolean;
@@ -256,14 +266,18 @@ function segmentsCross(a: LabelSegment, b: LabelSegment): boolean {
 }
 
 /**
-    What a spot costs, or Infinity when it can't be taken: it overlaps a
-    hard obstacle, covers an anchor, its connector runs through a hard
-    obstacle, or it covers more of the chart than `CLUTTER_LIMIT` allows.
-    Covering data labels and marks, crossing lines and other connectors, a
+    What a spot costs, how many hard rules it breaks (overlapping a hard
+    obstacle, covering an anchor, a connector through a hard obstacle, each
+    one), and whether it covers more of the chart than `CLUTTER_LIMIT`
+    allows. Covering data labels and marks, crossing lines and other connectors, a
     connector through data labels, a direction other than straight up,
-    distance, and being moved into the plot all add to it.
+    distance, and being moved into the plot all add to the cost.
 */
-function spotCost(spot: CalloutSpot, anchor: Point, g: ObstacleGrids): number {
+function spotCost(
+  spot: CalloutSpot,
+  anchor: Point,
+  g: ObstacleGrids,
+): {cost: number; broken: number; cluttered: boolean} {
   const {box} = spot;
   const grown = {
     x: box.x - GAP,
@@ -271,15 +285,13 @@ function spotCost(spot: CalloutSpot, anchor: Point, g: ObstacleGrids): number {
     width: box.width + GAP * 2,
     height: box.height + GAP * 2,
   };
-  for (const b of g.hard.near(grown)) if (overlap(box, b, GAP)) return Infinity;
-  for (const p of g.anchors.near(grown))
-    if (covers(box, p, GAP)) return Infinity;
+  let broken = 0;
+  for (const b of g.hard.near(grown)) if (overlap(box, b, GAP)) broken++;
+  for (const p of g.anchors.near(grown)) if (covers(box, p, GAP)) broken++;
   const link = connectorSegment(box, anchor);
-  if (link) {
-    const reach = segmentBox(link);
-    for (const b of g.hard.near(reach))
-      if (segmentHitsBox(link, b) && !covers(b, anchor, 1)) return Infinity;
-  }
+  if (link)
+    for (const b of g.hard.near(segmentBox(link)))
+      if (segmentHitsBox(link, b) && !covers(b, anchor, 1)) broken++;
   const area = box.width * box.height || 1;
   let cost = 0;
   for (const b of g.labels.near(grown)) if (overlap(box, b, GAP)) cost += 3;
@@ -293,19 +305,23 @@ function spotCost(spot: CalloutSpot, anchor: Point, g: ObstacleGrids): number {
   cost += crossed.size * 1.5;
   if (link) for (const c of g.connectors) if (segmentsCross(link, c)) cost += 2;
   for (const c of g.connectors) if (segmentHitsBox(c, box)) cost += 3;
-  if (cost > CLUTTER_LIMIT) return Infinity;
+  const cluttered = cost > CLUTTER_LIMIT;
   const turn = spot.direction / CALLOUT_DIRECTIONS.length;
-  return (
-    cost +
-    turn * 0.8 +
-    DISTANCE_COST[CALLOUT_DISTANCES.indexOf(spot.distance)] +
-    (spot.clamped ? 0.6 : 0)
-  );
+  return {
+    cost:
+      cost +
+      turn * 0.8 +
+      DISTANCE_COST[CALLOUT_DISTANCES.indexOf(spot.distance)] +
+      (spot.clamped ? 0.6 : 0),
+    broken,
+    cluttered,
+  };
 }
 
 /**
     Places callouts (see the module notes): each request's box and spot, in
-    request order, or null for a callout dropped for want of room.
+    request order, or null for a callout with a `priority` dropped for want
+    of room.
     @param requests The callouts.
     @param obstacles What they keep clear of; the requests' anchors join `anchors`.
     @param plot The plot area.
@@ -333,8 +349,11 @@ export function placeCallouts(
       bestCost = Infinity,
       held: CalloutSpot | null = null,
       heldCost = Infinity;
+    const strict = r.priority !== undefined;
     for (const spot of spots) {
-      const cost = spotCost(spot, r.anchor, g);
+      const {cost: own, broken, cluttered} = spotCost(spot, r.anchor, g);
+      const cost =
+        strict && (broken || cluttered) ? Infinity : own + broken * BROKEN_COST;
       if (cost < bestCost) [best, bestCost] = [spot, cost];
       if (spot.index === r.previous) [held, heldCost] = [spot, cost];
     }

@@ -186,7 +186,8 @@ function connectorNodes(
 
 /**
     A curved connector (see `connectorCurve`) from the box's edge to the
-    anchor and its marker, or nothing when it is off or too short.
+    anchor and its marker, or a straight one when the two are too close to
+    bow, or nothing when it is off.
 */
 function curvedConnectorNodes(
   pick: (key: string) => unknown,
@@ -198,7 +199,7 @@ function curvedConnectorNodes(
   if (pick("connector") === false) return [];
   const ends = connectorEndpoints(box, anchor);
   const curve = ends && connectorCurve(ends.from, ends.to);
-  if (!curve) return [];
+  if (!curve) return connectorNodes(pick, box, anchor, key, ink);
   const style = connectorStyle(pick, ink);
   const {marker, size} = style;
   const stroke = curvedConnector(
@@ -325,6 +326,21 @@ export function calloutRowLayout(
 }
 
 /**
+    Whether a callout row's connector curves, per its `connectorCurve`:
+    `true` always, `false` never, and `"auto"` (the default) when it was
+    placed for you far from its anchor.
+    @param pick The row's style picker.
+    @param far Whether it was placed for you far from its anchor.
+*/
+export function connectorCurves(
+  pick: (key: string) => unknown,
+  far: boolean,
+): boolean {
+  const setting = pick("connectorCurve");
+  return setting === true || (setting !== false && far);
+}
+
+/**
     Whether a callout row is placed for you: neither the annotation nor the
     row sets `dx` or `dy`.
     @param annotation The callout annotation.
@@ -409,7 +425,13 @@ export function calloutRowNodes(
     frame.plot,
     pick("clamp") !== false,
   );
-  return calloutRowScene(viz, layout, frame.plot, box);
+  return calloutRowScene(
+    viz,
+    layout,
+    frame.plot,
+    box,
+    connectorCurves(pick, false),
+  );
 }
 
 /**

@@ -7,8 +7,10 @@ import {render} from "~test/browser/render.js";
     both renderers: placed callouts keep inside the plot, off each other and
     every anchor, give way by priority on a small chart, and keep their
     spots through a redraw and a zoom; an enclosure outlines its marks
-    behind the data, follows a zoom, and is drawn per panel; a bracket spans
-    whole bars and dates.
+    behind the data, follows a zoom, and is drawn per panel; brackets sit
+    past the axis labels, stack where they overlap, span whole bars, stay
+    outside the plot through a zoom, and are drawn per panel; enclosures and
+    brackets read as images.
 */
 
 const box = "<div id='viz' style='width:640px;height:400px'></div>";
@@ -18,13 +20,13 @@ const PRELUDE = `
   const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const nodes = chart => {
     const out = [];
-    const walk = (list, ox, oy) => list.forEach(n => {
+    const walk = (list, ox, oy, path) => list.forEach(n => {
       const t = n.transform || {};
       const x = ox + (t.x || 0), y = oy + (t.y || 0);
-      out.push({n, x, y, px: ox, py: oy});
-      if (n.children) walk(n.children, x, y);
+      out.push({n, x, y, px: ox, py: oy, path});
+      if (n.children) walk(n.children, x, y, [...path, String(n.key)]);
     });
-    walk(chart._sceneRenderer._scene.root.children, 0, 0);
+    walk(chart._sceneRenderer._scene.root.children, 0, 0, []);
     return out;
   };
   const rect = e => e && {x: e.x + e.n.x, y: e.y + e.n.y, width: e.n.width, height: e.n.height};
@@ -53,6 +55,8 @@ function page(body, arg) {
   );
 }
 
+const near = (a, b, msg, tol = 1) =>
+  assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b}`);
 const overlap = (a, b) =>
   a.x < b.x + b.width - 0.5 &&
   b.x < a.x + a.width - 0.5 &&
@@ -94,7 +98,7 @@ for (const renderer of ["svg", "canvas"]) {
     });
   });
 
-  it(`[${renderer}] a small chart drops the lowest-priority callouts first`, async () => {
+  it(`[${renderer}] a small chart drops the lowest-priority callouts first, never one without a priority`, async () => {
     const r = await page(
       `const rows = [];
       for (let x = 0; x <= 20; x++) rows.push({id: "s", x, y: 50 + Math.sin(x / 2) * 30});
@@ -104,7 +108,8 @@ for (const renderer of ["svg", "canvas"]) {
         .width(220).height(180)
         .annotations([{shape: "Callout", maxWidth: 70, data: [
           at(3, "Top", 3), at(10, "Second", 2), at(16, "Third", 1),
-          at(5, "Low one"), at(7, "Low two"), at(12, "Low three"), at(14, "Low four"),
+          at(5, "Low one", 0), at(7, "Low two", 0), at(12, "Low three", 0),
+          at(14, "Low four", 0), at(18, "Unranked"), at(1, "Unranked too"),
         ]}]);
       await done(chart);
       return boxes(chart).map(b => b.key);
@@ -112,9 +117,9 @@ for (const renderer of ["svg", "canvas"]) {
       renderer,
     );
     const shown = r.map(k => Number(k.split("-")[3]));
-    assert.ok(shown.length < 7, `some give way (${shown})`);
-    for (const k of [0, 1, 2])
-      assert.ok(shown.includes(k), `priority note ${k} stays`);
+    assert.ok(shown.length < 9, `some give way (${shown})`);
+    for (const k of [0, 1, 2, 7, 8])
+      assert.ok(shown.includes(k), `note ${k} stays`);
   });
 
   it(`[${renderer}] placed callouts keep their spots through a redraw and a zoom`, async () => {
@@ -222,46 +227,138 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(r.callouts, 2, "a callout in each panel");
   });
 
-  it(`[${renderer}] brackets span whole bars and dates along the plot's edge`, async () => {
+  it(`[${renderer}] brackets sit past the axis labels, stack where they overlap, and read as images`, async () => {
     const r = await page(
-      `const bars = new d3plus.BarChart()
-        .data(["A", "B", "C", "D"].map((x, i) => ({id: x, x, y: 10 + i})))
-        .groupBy("id").x("x").y("y").legend(false).renderer(arg)
-        .annotations([{shape: "Bracket", from: "B", to: "C", label: "Middle"}]);
+      `const rows = ["A", "B", "C", "D"].map((x, i) => ({id: x, x, y: 10 + i}));
+      const bars = new d3plus.BarChart()
+        .data(rows).groupBy("id").x("x").y("y").legend(false).renderer(arg)
+        .xConfig({title: "Letters"});
+      await done(bars);
+      const plain = {...bars._plotArea};
+      bars.annotations([
+        {shape: "Bracket", from: "B", to: "C", label: "Middle"},
+        {shape: "Bracket", from: "C", to: "D", label: "Overlap"},
+        {shape: "Bracket", from: "A", to: "A"},
+        {shape: "Bracket", axis: "y", from: 10, to: 12, label: "Low"},
+      ]);
       await done(bars);
       const [ox, oy] = origin(bars);
-      const bracket = nodes(bars).find(e => e.n.key === "annotation-front-0-bracket");
+      const line = k => {
+        const e = nodes(bars).find(e => e.n.key === "annotation-front-" + k + "-bracket");
+        return {points: e.n.points.map(([x, y]) => [x + e.x, y + e.y]), aria: e.n.aria};
+      };
       const barRects = nodes(bars).filter(e => e.n.type === "rect" && e.n.datum && ["B", "C"].includes(e.n.datum.data && e.n.datum.data.id) && !String(e.n.key).endsWith("::hit"));
       const edges = barRects.map(e => [e.x + e.n.x, e.x + e.n.x + e.n.width]).flat();
-      const bandStep = bars._xAxis._d3Scale.step ? bars._xAxis._d3Scale.step() : 0;
-      const plot = plotRect(bars);
-      const label = nodes(bars).find(e => e.n.key === "annotation-front-0-label");
+      const tickLabels = nodes(bars).filter(e => e.n.type === "text" && /^[ABCD]$/.test(e.n.lines?.[0]?.text ?? ""));
+      const labelBottom = Math.max(...tickLabels.map(e => e.y + (e.n.y ?? 0) + (e.n.height ?? 0)));
+      const title = nodes(bars).find(e => e.n.type === "text" && (e.n.lines || []).some(l => l.text === "Letters"));
+      const dom = document.querySelector("#viz [aria-label='Bracket: Middle']");
       return {
-        points: bracket.n.points.map(([x, y]) => [x + bracket.x, y + bracket.y]),
-        centers: ["B", "C"].map(c => ox + bars._xFunc(c)),
-        bandStep,
+        plain,
+        area: {...bars._plotArea},
+        plot: plotRect(bars),
+        middle: line(0),
+        overlap: line(1),
+        single: line(2),
+        low: line(3),
         edges: [Math.min(...edges), Math.max(...edges)],
-        plot,
-        label: label && label.n.lines.map(l => l.text).join(" "),
+        labelBottom,
+        titleY: title ? title.y + (title.n.y ?? 0) : null,
+        role: dom ? dom.getAttribute("role") : null,
       };
       `,
       renderer,
     );
-    const xs = r.points.map(p => p[0]);
-    const [lo, hi] = [Math.min(...xs), Math.max(...xs)];
+    const ys = l => l.points.map(p => p[1]);
+    const xs = l => l.points.map(p => p[0]);
+    const bottom = r.plot.y + r.plot.height;
+    assert.ok(r.area.height < r.plain.height, "the plot shrinks for them");
+    assert.ok(r.area.width < r.plain.width, "and for the y bracket");
     assert.ok(
-      lo <= r.edges[0] + 0.5,
-      `starts at B's slot (${lo} vs ${r.edges[0]})`,
+      Math.min(...ys(r.middle)) > Math.max(bottom, r.labelBottom - 1),
+      `below the x labels (${Math.min(...ys(r.middle))} vs ${r.labelBottom})`,
     );
     assert.ok(
-      hi >= r.edges[1] - 0.5,
-      `ends at C's slot (${hi} vs ${r.edges[1]})`,
+      Math.min(...xs(r.middle)) <= r.edges[0] + 0.5 &&
+        Math.max(...xs(r.middle)) >= r.edges[1] - 0.5,
+      "spans B's and C's whole bars",
     );
-    assert.ok(lo < r.centers[0] && hi > r.centers[1]);
     assert.ok(
-      r.points.every(p => p[1] >= r.plot.y - 0.5 && p[1] < r.plot.y + 40),
-      "along the top of the plot",
+      Math.min(...ys(r.overlap)) > Math.max(...ys(r.middle)),
+      "an overlapping bracket stacks outward",
     );
-    assert.strictEqual(r.label, "Middle");
+    assert.strictEqual(
+      Math.max(...ys(r.single)),
+      Math.max(...ys(r.middle)),
+      "one that overlaps none shares the first row",
+    );
+    assert.ok(Number.isFinite(r.labelBottom), "the x labels are found");
+    assert.ok(r.titleY !== null, "the x title is found");
+    assert.ok(
+      r.titleY > Math.max(...ys(r.overlap)),
+      "the title sits past them",
+    );
+    assert.ok(
+      Math.max(...xs(r.low)) < r.plot.x,
+      "a y bracket sits left of the plot",
+    );
+    assert.deepStrictEqual(r.middle.aria, {
+      role: "img",
+      label: "Bracket: Middle",
+    });
+    if (renderer === "svg") assert.strictEqual(r.role, "img");
+  });
+
+  it(`[${renderer}] brackets stay outside the plot through a zoom, and each panel draws its own`, async () => {
+    const r = await page(
+      `${points}
+      const chart = new d3plus.Plot()
+        .data(points).groupBy("id").legend(false).renderer(arg).zoom(true)
+        .annotations([
+          {shape: "Bracket", from: 20, to: 60, label: "Span"},
+          {shape: "Bracket", from: 10, to: 30, side: "top"},
+          {shape: "Enclose", ids: ["P0", "P1", "P2"], label: "Group"},
+        ]);
+      await done(chart);
+      const find = () => nodes(chart).find(e => e.n.key === "annotation-front-0-bracket");
+      const before = find();
+      const beforeY = before.n.points[1][1] + before.y;
+      document.querySelector("#viz .zoom-in").click();
+      await frames();
+      await new Promise(r => setTimeout(r, 50));
+      document.querySelector("#viz .zoom-in").click();
+      await frames();
+      await new Promise(r => setTimeout(r, 50));
+      const after = find();
+      const outline = nodes(chart).find(e => e.n.key === "annotation-back-0-enclosure");
+      const dom = document.querySelector("#viz [aria-label='Enclosure: Group']");
+      const facets = new d3plus.Plot()
+        .data(points.map((d, i) => ({...d, panel: i % 2 ? "odd" : "even"})))
+        .groupBy("id").facet("panel").legend(false).renderer(arg)
+        .annotations([{shape: "Bracket", axis: "y", from: 10, to: 40, label: "Band"}]);
+      await done(facets);
+      return {
+        beforeY,
+        after: after && {
+          y: after.n.points[1][1] + after.y,
+          count: after.n.points.length,
+          clipped: after.path.includes("plot-zoom-content"),
+        },
+        bottom: plotRect(chart).y + plotRect(chart).height,
+        outline: outline && outline.n.aria,
+        role: dom ? dom.getAttribute("role") : null,
+        panels: nodes(facets).filter(e => /annotation-front-0-bracket$/.test(e.n.key)).length,
+      };
+      `,
+      renderer,
+    );
+    assert.ok(r.after, "drawn after the zoom");
+    assert.strictEqual(r.after.clipped, false, "outside the zoom's clip");
+    near(r.after.y, r.beforeY, "in the same row");
+    assert.ok(r.after.y > r.bottom, "below the plot");
+    assert.ok(r.after.count < 4, "an end cut off by the zoom is left open");
+    assert.deepStrictEqual(r.outline, {role: "img", label: "Enclosure: Group"});
+    if (renderer === "svg") assert.strictEqual(r.role, "img");
+    assert.strictEqual(r.panels, 2, "one per panel");
   });
 }

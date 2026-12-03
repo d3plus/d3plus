@@ -225,6 +225,12 @@ export function groupSpan(
   ];
 }
 
+/** The room an axis keeps past its labels and level rows (`outerSize`), in pixels. */
+export function outerSize(axis: Axis): number {
+  const size = axis.schema.outerSize;
+  return typeof size === "number" && size > 0 ? size : 0;
+}
+
 /** Whether an axis labels outer levels: a category axis given `levels`. */
 export function hasLevels(axis: Axis): boolean {
   return (

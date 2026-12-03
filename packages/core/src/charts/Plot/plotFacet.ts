@@ -230,6 +230,7 @@ export const plotFacetHooks: FacetHooks = {
   capture: viz => ({
     _plotArea: viz._plotArea,
     _plotAxisDomains: viz._plotAxisDomains,
+    _plotBrackets: viz._plotBrackets,
     _xFunc: viz._xFunc,
     _yFunc: viz._yFunc,
     _trendFits: viz._trendFits,

@@ -23,6 +23,7 @@ import {
   calloutRowLayout,
   calloutRowNodes,
   calloutRowScene,
+  connectorCurves,
 } from "../../src/charts/features/calloutScene.ts";
 import {
   dropEmptyGroups,
@@ -174,17 +175,47 @@ it("placeCallouts: the highest priority is placed first; with no room the lowest
   );
 });
 
-it("placeCallouts: a spot that covers too much of the chart drops the callout", () => {
+it("placeCallouts: a spot that covers too much of the chart drops a callout with a priority", () => {
   const blanket = [];
   for (let x = 0; x < 400; x += 20)
     for (let y = 0; y < 300; y += 12)
       blanket.push({x, y, width: 16, height: 8});
   const [spot] = placeCallouts(
-    [{anchor: [200, 150], size}],
+    [{anchor: [200, 150], size, priority: 0}],
     {...none, labels: blanket},
     plot,
   );
   assert.strictEqual(spot, null);
+  const [drawn] = placeCallouts(
+    [{anchor: [200, 150], size}],
+    {...none, labels: blanket},
+    plot,
+  );
+  assert.ok(drawn, "one with no priority is drawn anyway");
+  assert.ok(inside(drawn.box));
+});
+
+it("placeCallouts: a callout with no priority is always drawn, breaking the fewest rules", () => {
+  const tiny = {x0: 0, y0: 0, x1: 90, y1: 70};
+  const requests = [
+    {anchor: [45, 35], size},
+    {anchor: [46, 36], size},
+    {anchor: [44, 34], size},
+  ];
+  const placed = placeCallouts(requests, none, tiny);
+  assert.ok(placed.every(Boolean), "none is dropped");
+  // A hard box over every spot but one: the callout takes that one.
+  const walls = [
+    {x: 0, y: 0, width: 400, height: 120},
+    {x: 0, y: 180, width: 400, height: 120},
+    {x: 0, y: 120, width: 150, height: 60},
+  ];
+  const [spot] = placeCallouts(
+    [{anchor: [200, 150], size}],
+    {...none, hard: walls},
+    plot,
+  );
+  assert.ok(spot.box.x >= 150 + 4, `clear of the walls (${spot.box.x})`);
 });
 
 it("placeCallouts: keeps the spot it held while it stays nearly as good", () => {
@@ -386,6 +417,33 @@ it("calloutRowScene: a straight connector, or a curved one, from the box to the 
   const fixed = calloutRowNodes(viz, {shape: "Callout", dy: -40}, frame(), row);
   const rect = fixed.find(n => n.key === "k-box");
   assert.strictEqual(rect.y + rect.height / 2, 110);
+});
+
+it("connectorCurves: true always, false never, auto when placed far away", () => {
+  const pick = value => key => (key === "connectorCurve" ? value : undefined);
+  assert.strictEqual(connectorCurves(pick(undefined), true), true);
+  assert.strictEqual(connectorCurves(pick("auto"), false), false);
+  assert.strictEqual(connectorCurves(pick(true), false), true);
+  assert.strictEqual(connectorCurves(pick(false), true), false);
+});
+
+it("calloutRowNodes: a fixed callout curves its connector with connectorCurve: true", () => {
+  const viz = new LinePlot();
+  const row = {d: {x: 50, y: 50, label: "Hi"}, i: 0, key: "k"};
+  const keys = annotation =>
+    calloutRowNodes(viz, annotation, frame(), row).map(n => n.key);
+  assert.ok(keys({shape: "Callout", dx: 60, dy: -60}).includes("k-connector"));
+  assert.ok(
+    keys({shape: "Callout", dx: 60, dy: -60, connectorCurve: true}).includes(
+      "k-connector-curve",
+    ),
+  );
+  // Too close to bow: straight.
+  assert.ok(
+    keys({shape: "Callout", dx: 0, dy: 0, connectorCurve: true}).every(
+      k => k !== "k-connector-curve",
+    ),
+  );
 });
 
 it("isDeferred: enclosures, and callouts with a row placed for you", () => {
