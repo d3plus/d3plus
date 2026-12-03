@@ -138,6 +138,44 @@ it("setControlValue — announces each change and puts the earlier value on the 
   );
 });
 
+it("setControlValue — changes in a row to one control are one Back step; another control, or a legend step, starts a new one", () => {
+  const viz = chart([measure, year, regions]);
+  syncControls(viz);
+  setControlValue(viz, 1, 2002);
+  setControlValue(viz, 1, 2005);
+  setControlValue(viz, 1, 2007);
+  assert.deepStrictEqual(viz._history, [
+    {kind: "controls", index: 1, value: 2000},
+  ]);
+  setControlValue(viz, 0, "slow");
+  setControlValue(viz, 1, 2009);
+  assert.strictEqual(viz._history.length, 3, "a different control in between");
+  viz._history.push({kind: "legend", hidden: [], solo: []});
+  setControlValue(viz, 1, 2010);
+  assert.strictEqual(viz._history.length, 5, "a legend step in between");
+  viz._history.length = 3;
+  goBack(viz);
+  assert.strictEqual(viz._controls.values[1], 2007, "Back to before the run");
+  goBack(viz);
+  goBack(viz);
+  assert.strictEqual(viz._controls.values[1], 2000);
+  assert.strictEqual(viz._controls.values[0], "Fast");
+});
+
+it("setControlValue — a control with history: false stays off the Back history, still announced", () => {
+  const quiet = {...measure, history: false};
+  const viz = chart([quiet, regions]);
+  syncControls(viz);
+  setControlValue(viz, 0, "slow");
+  assert.strictEqual(viz._keyboardNav.live.textContent, "Measure: Slow");
+  assert.strictEqual(viz._history?.length ?? 0, 0);
+  toggleControlOption(viz, 1, "am", true);
+  setControlValue(viz, 0, "Fast");
+  assert.deepStrictEqual(viz._history, [
+    {kind: "controls", index: 1, value: []},
+  ]);
+});
+
 it("goBack — puts the control's earlier value back, announced, and redraws", () => {
   const viz = chart([measure, regions]);
   syncControls(viz);

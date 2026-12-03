@@ -24,6 +24,8 @@ interface ControlBase {
   label: string;
   /** Where it shows, in place of `controlsConfig.position`. */
   position?: ControlPosition;
+  /** Whether its changes go on the Back history (true by default); they are announced either way. */
+  history?: boolean;
 }
 
 /** A row of buttons, or a dropdown: one option is chosen at a time. */

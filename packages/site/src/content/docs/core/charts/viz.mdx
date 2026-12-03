@@ -136,7 +136,11 @@ dragged, and a text input on Enter or once left.
 
 Every change goes on the chart's Back history, so the Back button puts the
 control's earlier value back, and the chart's keyboard navigation announces
-it to screen readers ("Measure: GDP", "Americas checked").
+it to screen readers ("Measure: GDP", "Americas checked"). Changes in a row to
+the same control are one Back step, back to its value before them; a change to
+another control, a legend click, or a drill-down starts a new step. Give a
+control `history: false` to keep its changes off the Back history (they are
+still announced).
 
 A control's `filter` never replaces the chart's own `filter`: it applies on
 top of it, and of every other control's. A checkbox merges the configs of its
@@ -272,7 +276,8 @@ it to screen readers. `keyboardNavConfig` styles the ring (`stroke`,
 ## Back history
 
 The Back button undoes a chart's steps in the order they happened: each
-drill-down, and each legend click or shift+click that hid or solo'd something.
+drill-down, each legend click or shift+click that hid or solo'd something, and
+each run of changes to one of its `controls`.
 Here, hide a region from the legend, click a tile to drill into a region, then
 click Back to step out of the region and again to bring the hidden region back.
 A drill-down to a deeper level starts with every group shown, and Back puts the

@@ -334,12 +334,26 @@ export function currentControlValue(
     : initialControlValue(control);
 }
 
+/** Puts a control's earlier value on the Back history, unless the latest step is already that control's. */
+function recordControl(
+  viz: ControlsHost,
+  index: number,
+  value: ControlValue,
+): void {
+  const history = (viz._history ??= []);
+  const last = history[history.length - 1];
+  if (last && isControlsEntry(last) && last.index === index) return;
+  history.push({kind: "controls", index, value});
+}
+
 /**
     Gives control `index` a new value (made valid, see `controlValue`),
     merges its config into the chart, announces it, and redraws the chart.
     The value it replaces goes on the Back history, unless `record` is
-    false (Back itself putting a value back). A value that changes nothing
-    does nothing.
+    false (Back itself putting a value back) or the control sets
+    `history: false`. Changes in a row to the same control are one Back
+    step, back to the value before the first of them. A value that changes
+    nothing does nothing.
     @param viz The chart.
     @param index The control's index in `controls`.
     @param value Its new value.
@@ -361,8 +375,7 @@ export function setControlValue(
   state.values[index] = next;
   applyControl(viz, state, index, control);
   settle(viz, state);
-  if (record)
-    (viz._history ??= []).push({kind: "controls", index, value: prev});
+  if (record && control.history !== false) recordControl(viz, index, prev);
   announceControl(viz, control, prev, next);
   viz.render?.();
 }
