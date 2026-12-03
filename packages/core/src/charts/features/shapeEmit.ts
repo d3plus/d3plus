@@ -31,7 +31,13 @@ import {emitPointConfidence} from "../Plot/pointConfidence.js";
 import {plotCircleLabels} from "../Plot/circleLabels.js";
 import {emitLineBands} from "../Plot/lineBands.js";
 import {lineLabelConfig} from "../Plot/lineLabelEmit.js";
-import {breakLines, clipBands, lineGaps} from "../Plot/connectGapsScene.js";
+import {
+  breakLines,
+  clipBands,
+  lineGaps,
+  zeroAreaGaps,
+  type AreaAccessors,
+} from "../Plot/connectGapsScene.js";
 import {clampBarConfig, valueAxis} from "../Plot/baselineBreak.js";
 import {barSeries, seriesSlot} from "../Plot/barWidth.js";
 import {
@@ -261,13 +267,19 @@ function markNodes(
   ]);
 }
 
-/** Generic path — every shape key without a dedicated emitter (incl. stacked Area). */
+/**
+    Generic path — every shape key without a dedicated emitter (incl. Area,
+    which `connectGaps: "zero"` runs down to zero across its gaps).
+*/
 export const genericEmit: ShapeEmitter = (ctx, key) => {
   const s = makeShape(key)
     .renderMode("compute")
     .config(buildInner(ctx, key))
     .data(ctx.values);
-  return finishShape(ctx, key, s);
+  const nodes = finishShape(ctx, key, s);
+  return key === "Area"
+    ? zeroAreaGaps(ctx, nodes, s.schema as AreaAccessors)
+    : nodes;
 };
 
 /**

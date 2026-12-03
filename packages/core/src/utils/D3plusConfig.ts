@@ -1803,7 +1803,9 @@ export interface D3plusConfig {
       value): `true` (the default) or `"solid"` draws straight through,
       `false` breaks the line, `"dashed"` breaks it and bridges the gap
       with a short dash, and `"zero"` draws each missing value at 0 (the
-      value axis reaching 0 to show it). An object styles the bridge:
+      value axis reaching 0 to show it), on lines and on unstacked areas
+      (a stack always fills its missing steps at 0); before a series' first
+      value and after its last it stays open. An object styles the bridge:
       `stroke`, `strokeDasharray` (default `"2 4"`), `strokeWidth`, and
       `opacity`. Its `maxSpan` bridges only the gaps no wider than it,
       measured between the points either side (milliseconds on a time axis,

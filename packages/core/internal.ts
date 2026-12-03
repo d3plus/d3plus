@@ -542,8 +542,14 @@ export {
   breakLines,
   clipBands,
   lineGaps,
+  zeroAreaGaps,
+  zeroAreas,
 } from "./src/charts/Plot/connectGapsScene.js";
-export type {LineGaps, SeriesGaps} from "./src/charts/Plot/connectGapsScene.js";
+export type {
+  AreaAccessors,
+  LineGaps,
+  SeriesGaps,
+} from "./src/charts/Plot/connectGapsScene.js";
 export {
   lineLabelKey,
   lineLabelName,

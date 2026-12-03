@@ -84,8 +84,9 @@ const isPlottableRow = (d: Record<string, unknown>): boolean =>
   (d.y2 === undefined || !isBadAxisValue(d.y2));
 
 /**
-    The Line rows `formatPlotData` drops for a value it can't plot, at a
-    discrete-axis position it can: the gaps `connectGaps` breaks lines at.
+    The Line and Area rows `formatPlotData` drops for a value it can't plot,
+    at a discrete-axis position it can: the gaps `connectGaps` breaks lines
+    at (and with `"zero"`, runs lines and areas down to zero across).
 */
 function missingLineRows(
   viz: PlotViz,
@@ -95,7 +96,7 @@ function missingLineRows(
   const discrete = vizDiscrete(viz) === "y" ? "y" : "x";
   return rows.filter(
     d =>
-      d.shape === "Line" &&
+      (d.shape === "Line" || d.shape === "Area") &&
       !isPlottableRow(d) &&
       d[discrete] !== undefined &&
       !isBadAxisValue(d[discrete]) &&
@@ -105,10 +106,11 @@ function missingLineRows(
 
 /**
     Whether a value axis takes in zero because `connectGaps: "zero"` draws
-    a line down to it across a missing step (see `seriesSkipStep`).
+    a line, or an unstacked area, down to it across a missing step (see
+    `seriesSkipStep`).
     @param viz The chart.
     @param rows The plotted rows.
-    @param missing The Line rows with no plottable value.
+    @param missing The Line and Area rows with no plottable value.
 */
 function zeroFillAxes(
   viz: PlotViz,
@@ -117,15 +119,22 @@ function zeroFillAxes(
 ): (axis: string) => boolean {
   if (viz.schema.connectGaps !== "zero") return () => false;
   const discrete = vizDiscrete(viz) === "y" ? "y" : "x";
-  const lines = rows.filter(d => d.shape === "Line");
-  const rank = discreteRank(
-    [...lines, ...missing].map(d => d[discrete] as unknown),
-  );
-  const point = (d: Record<string, unknown>) => ({
-    series: `${d.id}`,
-    at: rank(d[discrete]),
-  });
-  if (!seriesSkipStep(lines.map(point), missing.map(point))) return () => false;
+  const shapes = viz.schema.stacked ? ["Line"] : ["Line", "Area"];
+  const skips = (shape: string) => {
+    const own = rows.filter(d => d.shape === shape);
+    const gone = missing.filter(d => d.shape === shape);
+    const rank = discreteRank(
+      [...own, ...gone].map(d => d[discrete] as unknown),
+    );
+    const point = (d: Record<string, unknown>) => ({
+      series: `${d.id}`,
+      at: rank(d[discrete]),
+    });
+    return seriesSkipStep(own.map(point), gone.map(point));
+  };
+  const zeroed = shapes.filter(skips);
+  if (!zeroed.length) return () => false;
+  const lines = rows.filter(d => zeroed.includes(d.shape as string));
   const value = discrete === "x" ? "y" : "x";
   // A row with a secondary value draws on that axis.
   return axis =>

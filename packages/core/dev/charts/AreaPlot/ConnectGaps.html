@@ -1,0 +1,112 @@
+<!doctype html>
+<html dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Connect Gaps · AreaPlot</title>
+    <meta
+      name="description"
+      content='AreaPlot connectGaps: "zero" runs an area down to 0 across the steps it skips and leaves its edges open; the default straight through; a stack, a vertical plot, and a dark theme.'
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      .viz {
+        height: 320px;
+      }
+      .dark {
+        background: #1a1b1e;
+      }
+      h3 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="grid">
+      <div>
+        <h3>connectGaps: true (default), straight through</h3>
+        <div class="viz" id="through"></div>
+      </div>
+      <div>
+        <h3>connectGaps: "zero", gaps drawn at 0, edges open</h3>
+        <div class="viz" id="zero"></div>
+      </div>
+      <div>
+        <h3>StackedArea, connectGaps: "zero" (a stack fills gaps at 0)</h3>
+        <div class="viz" id="stacked"></div>
+      </div>
+      <div>
+        <h3>Vertical plot (discrete y axis), "zero"</h3>
+        <div class="viz" id="vertical"></div>
+      </div>
+      <div class="dark">
+        <h3 style="color: #e9ecef">Dark theme, "zero"</h3>
+        <div class="viz" id="dark"></div>
+      </div>
+    </div>
+  </body>
+
+  <script>
+    // "Survey" starts in 2014, ends in 2022, and has no value in 2017 and
+    // 2018 (null rows) or 2021 (no row); "Census" has every year.
+    const years = [];
+    for (let year = 2012; year <= 2024; year++) {
+      const t = year - 2012;
+      if (year >= 2014 && year <= 2022 && year !== 2021)
+        years.push({
+          id: "Survey",
+          year,
+          value: [2017, 2018].includes(year)
+            ? null
+            : Math.round(40 + 8 * Math.sin(t / 2)),
+        });
+      years.push({id: "Census", year, value: 30 + t * 2});
+    }
+
+    const areas = (id, setting, configure = v => v) =>
+      configure(
+        new d3plus.AreaPlot()
+          .select(id)
+          .data(years)
+          .groupBy("id")
+          .x("year")
+          .y("value")
+          .shapeConfig({Area: {fillOpacity: 0.5}})
+          .connectGaps(setting),
+      ).render();
+
+    areas("#through", true);
+    areas("#zero", "zero");
+    new d3plus.StackedArea()
+      .select("#stacked")
+      .data(years)
+      .groupBy("id")
+      .x("year")
+      .y("value")
+      .connectGaps("zero")
+      .render();
+    new d3plus.AreaPlot()
+      .select("#vertical")
+      .data(years.map(d => ({...d, year: `${d.year}`})))
+      .groupBy("id")
+      .discrete("y")
+      .x("value")
+      .y("year")
+      .shapeConfig({Area: {fillOpacity: 0.5}})
+      .connectGaps("zero")
+      .render();
+    areas("#dark", "zero", v => v.config({theme: "dark"}));
+  </script>
+</html>

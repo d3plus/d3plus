@@ -317,7 +317,14 @@ function emitCtx(setting, values, missingRows = []) {
   };
 }
 
-const row = (id, x, y) => ({id, x, y, data: {id, x, y}, i: 0});
+const row = (id, x, y, shape = "Line") => ({
+  id,
+  x,
+  y,
+  shape,
+  data: {id, x, y},
+  i: 0,
+});
 
 it("lineGaps: null when lines run straight through, or nothing is missing", () => {
   const rows = [row("a", 1, 0), row("a", 3, 0), row("b", 2, 0)];

@@ -249,7 +249,7 @@ A `null` value (or a step another line has and this one skips) is a gap. By defa
 
 ## Zero-filled gaps
 
-When a missing value means none at all, such as a month with no sales, `connectGaps: "zero"` draws the line down to 0 at each step it skips (or holds `null`) between its first and last points. The value axis reaches 0 to show it. The filled steps are drawing only: they have no point, tooltip, or keyboard stop of their own.
+When a missing value means none at all, such as a month with no sales, `connectGaps: "zero"` draws the line down to 0 at each step it skips (or holds `null`) between its first and last points. The value axis reaches 0 to show it. The filled steps are drawing only: they have no point, tooltip, or keyboard stop of their own. Areas take it too (see [AreaPlot](/core/charts/area-plot/#zero-filled-gaps)).
 
 <Playground chart="LinePlot" code={connectGapsZero} controls={["connectGaps"]} />
 

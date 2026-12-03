@@ -1,13 +1,13 @@
 /**
     The scene side of a Plot's `connectGaps`: each line's gaps, read from its
-    rows, and the edits that break the line there (or, with `"zero"`, run it
-    down to zero across them). A line keeps its one path
+    rows, and the edits that break the line there (or, with `"zero"`, run it,
+    or an unstacked area, down to zero across them). A line keeps its one path
     through every point, so it follows its curve across a gap; its dash array
     leaves the gaps out, its hit area stops at them, and a bridge (the same
     path, drawn only across the gaps) is decoration that takes no pointer or
     keyboard focus. Confidence bands are clipped to the runs between gaps.
 */
-import {line as d3Line} from "d3-shape";
+import {area as d3Area, line as d3Line} from "d3-shape";
 
 import type {GroupNode, SceneNode} from "@d3plus/render";
 
@@ -51,6 +51,8 @@ export interface SeriesGaps {
   total: number;
   /** With `"zero"`: the line's points with each missing step at zero, in drawn order. */
   filled?: Point[];
+  /** With `"zero"`: the line's rows with a row at zero for each missing step, in drawn order. */
+  filledRows?: PlotDatum[];
 }
 
 /** Every gapped line of a Line group, by series id, and how to draw the gaps. */
@@ -65,24 +67,22 @@ export interface LineGaps {
 }
 
 /**
-    A line's points with a point at zero for each missing step inside its
-    gaps, placed by the plot's own accessors from a copy of the row before
-    the gap.
+    A line's rows with a row at zero for each missing step inside its gaps,
+    each a copy of the row before the gap.
     @param list The line's rows, in drawn order.
     @param steps The missing positions inside each gap (see `gapSteps`).
     @param valueAt The discrete-axis value at each position.
-    @param place Places a row in plot space.
+    @param discrete The discrete axis.
 */
 function zeroFilled(
   list: PlotDatum[],
   steps: Map<number, number[]>,
   valueAt: Map<number, unknown>,
-  place: (d: PlotDatum) => Point,
   discrete: "x" | "y",
-): Point[] {
+): PlotDatum[] {
   const value = discrete === "x" ? "y" : "x";
   return list.flatMap((d, k) => {
-    const out = [place(d)];
+    const out = [d];
     (steps.get(k) ?? []).forEach(step => {
       const zero: Record<string, unknown> = {
         ...d,
@@ -91,7 +91,7 @@ function zeroFilled(
       if (d[`${discrete}2`] !== undefined)
         zero[`${discrete}2`] = valueAt.get(step);
       zero[d[`${value}2`] !== undefined ? `${value}2` : value] = 0;
-      out.push(place(zero as PlotDatum));
+      out.push(zero as PlotDatum);
     });
     return out;
   });
@@ -101,18 +101,23 @@ function zeroFilled(
 const FAR = 1e5;
 
 /**
-    The gaps in each line of a Line group, or null when `connectGaps` draws
-    lines straight through them or no line has one. A gap is a step of the
-    discrete axis that some line in the group has and this one skips, or one
-    of this line's own rows whose value can't be plotted (`null`, `NaN`).
-    @param ctx The Line group's emit context.
+    The gaps in each line of a Line group (or area of an Area group), or null
+    when `connectGaps` draws lines straight through them or no line has one.
+    A gap is a step of the discrete axis that some line in the group has and
+    this one skips, or one of this line's own rows whose value can't be
+    plotted (`null`, `NaN`).
+    @param ctx The group's emit context.
+    @param shape The group's shape.
 */
-export function lineGaps(ctx: ShapeEmitContext): LineGaps | null {
+export function lineGaps(
+  ctx: ShapeEmitContext,
+  shape: "Line" | "Area" = "Line",
+): LineGaps | null {
   const {viz, values} = ctx;
   const setting = resolveConnectGaps(viz.schema.connectGaps);
   if (!setting || !values.length) return null;
   const rows = values as PlotDatum[];
-  const missing = ctx.missingRows ?? [];
+  const missing = (ctx.missingRows ?? []).filter(d => d.shape === shape);
   const discrete = vizDiscrete(viz) === "y" ? "y" : "x";
   const axis = discrete === "y" ? 1 : 0;
   const rank = discreteRank([
@@ -144,9 +149,13 @@ export function lineGaps(ctx: ShapeEmitContext): LineGaps | null {
 
   const px = ctx.shapeConfig.x as (d: PlotDatum) => number;
   const py = ctx.shapeConfig.y as (d: PlotDatum) => number;
-  const curve = lineCurve(viz, rows[0]);
+  const curve = lineCurve(viz, rows[0], shape);
   const series = new Map<string, SeriesGaps>();
   const place = (d: PlotDatum) => [px(d), py(d)] as Point;
+  const zeroed = (list: PlotDatum[], inside: Map<number, number[]>) => {
+    const filledRows = zeroFilled(list, inside, valueAt, discrete);
+    return {filledRows, filled: filledRows.map(place)};
+  };
   bySeries.forEach((list, id) => {
     const ranks = list.map(d => rank(d[discrete]));
     const absent = steps.concat(ownMissing.get(id) ?? []);
@@ -172,17 +181,7 @@ export function lineGaps(ctx: ShapeEmitContext): LineGaps | null {
       gapIntervals: gaps.map(interval),
       bridged: bridgedGaps.map(interval),
       total,
-      ...(setting.zero
-        ? {
-            filled: zeroFilled(
-              list,
-              gapSteps(ranks, gaps, absent),
-              valueAt,
-              place,
-              discrete,
-            ),
-          }
-        : {}),
+      ...(setting.zero ? zeroed(list, gapSteps(ranks, gaps, absent)) : {}),
     });
   });
   if (!series.size) return null;
@@ -311,4 +310,71 @@ export function clipBands(nodes: SceneNode[], gaps: LineGaps): SceneNode[] {
     };
     return group;
   });
+}
+
+/** The position accessors an Area draws with (see `Area._sceneGeometry`). */
+export interface AreaAccessors {
+  x: (d: PlotDatum, i: number) => number;
+  x0: (d: PlotDatum, i: number) => number;
+  x1: ((d: PlotDatum, i: number) => number) | null;
+  y: (d: PlotDatum, i: number) => number;
+  y0: (d: PlotDatum, i: number) => number;
+  y1: ((d: PlotDatum, i: number) => number) | null;
+}
+
+/**
+    Runs each gapped area among an Area group's nodes down to zero across its
+    gaps (`connectGaps: "zero"`): its outline passes through a point at zero
+    at each missing step. Its hover points stay on its own rows.
+    @param nodes The Area shape's computed nodes.
+    @param gaps The group's gaps (see `lineGaps`).
+    @param at The Area's own position accessors.
+*/
+export function zeroAreas(
+  nodes: SceneNode[],
+  gaps: LineGaps,
+  at: AreaAccessors,
+): SceneNode[] {
+  return nodes.map(node => {
+    if (node.type !== "path" || node.shapeType !== "Area") return node;
+    const id = seriesOf(node);
+    const rows = id === undefined ? undefined : gaps.series.get(id)?.filledRows;
+    if (!rows) return node;
+    const tx = node.transform?.x ?? 0,
+      ty = node.transform?.y ?? 0;
+    const offX = (fn: AreaAccessors["x"]) => (d: PlotDatum, i: number) =>
+      fn(d, i) - tx;
+    const offY = (fn: AreaAccessors["y"]) => (d: PlotDatum, i: number) =>
+      fn(d, i) - ty;
+    const gen = d3Area<PlotDatum>()
+      .curve(curveFactory(gaps.curve))
+      .x(offX(at.x))
+      .x0(offX(at.x0))
+      .y(offY(at.y))
+      .y0(offY(at.y0));
+    if (at.x1) gen.x1(offX(at.x1));
+    else gen.x1(null);
+    if (at.y1) gen.y1(offY(at.y1));
+    else gen.y1(null);
+    return {...node, d: gen(rows) || "", series: undefined} as SceneNode;
+  });
+}
+
+/**
+    An Area group's nodes, each unstacked area run down to zero across its
+    gaps when `connectGaps` is `"zero"` (see `zeroAreas`). A stack already
+    fills every missing step at zero.
+    @param ctx The Area group's emit context.
+    @param nodes The Area shape's computed nodes.
+    @param at The Area's own position accessors.
+*/
+export function zeroAreaGaps(
+  ctx: ShapeEmitContext,
+  nodes: SceneNode[],
+  at: AreaAccessors,
+): SceneNode[] {
+  if (ctx.viz.schema.connectGaps !== "zero" || ctx.viz.schema.stacked)
+    return nodes;
+  const gaps = lineGaps(ctx, "Area");
+  return gaps ? zeroAreas(nodes, gaps, at) : nodes;
 }

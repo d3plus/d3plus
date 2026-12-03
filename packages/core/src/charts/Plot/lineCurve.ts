@@ -25,12 +25,17 @@ export function curveFactory(name: string): CurveFactory {
 }
 
 /**
-    The curve name a Plot's lines draw with, read from its Line config.
+    The curve name a Plot's lines (or areas) draw with, read from their config.
     @param viz The chart.
-    @param d A plotted Line row, for a curve given as an accessor.
+    @param d A plotted row, for a curve given as an accessor.
+    @param shape The shape whose config to read.
 */
-export function lineCurve(viz: VizInstance, d: PlotDatum | undefined): string {
-  const setting = shapeConfigFor(viz, "Line").curve;
+export function lineCurve(
+  viz: VizInstance,
+  d: PlotDatum | undefined,
+  shape = "Line",
+): string {
+  const setting = shapeConfigFor(viz, shape).curve;
   const name =
     typeof setting === "function" ? (d ? setting(d, d.i) : undefined) : setting;
   return typeof name === "string" && name ? name : "linear";
