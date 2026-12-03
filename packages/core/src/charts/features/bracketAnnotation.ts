@@ -46,13 +46,13 @@ export interface BracketGeometry {
 
 /**
     A bracket's geometry beside the plot's `side`, `distance` pixels out
-    from it: `offset` more out, its label of `labelSize` (none when null) in
-    a band `band` pixels deep (its own depth, by default), then its line
+    from it: `offset` more out, its label of `labelSize` (none when null),
+    then its line
     spanning `[lo, hi]`, its `tick`-pixel ends pointing back toward the plot
     (at each end the span keeps; `open` ends have none).
     @param plot The plot area.
     @param span The span, in pixels along the bracket's axis.
-    @param opts The side, the distance out, the offset, the tick length, the label size, the label band's depth, and which ends are open.
+    @param opts The side, the distance out, the offset, the tick length, the label size, and which ends are open.
 */
 export function bracketGeometry(
   plot: PlotRect,
@@ -63,7 +63,6 @@ export function bracketGeometry(
     offset: number;
     tick: number;
     labelSize: {width: number; height: number} | null;
-    band?: number;
     open?: [boolean, boolean];
   },
 ): BracketGeometry {
@@ -72,7 +71,7 @@ export function bracketGeometry(
   const vertical = side === "left" || side === "right";
   const w = labelSize?.width ?? 0,
     h = labelSize?.height ?? 0;
-  const band = opts.band ?? (labelSize ? Math.ceil(vertical ? w : h) : 0);
+  const band = labelSize ? Math.ceil(vertical ? w : h) : 0;
   // Out from the plot: up and left are negative.
   const outward = side === "top" || side === "left" ? -1 : 1;
   const edge =
@@ -148,7 +147,6 @@ export function bracketNodes(
     distance: (frame.edges?.[side] ?? 0) + (slot?.start ?? 0),
     ...bracketSizes(annotation),
     labelSize: labeled,
-    band: slot?.band,
     open: [clipped[0] > span[0] + 0.5, clipped[1] < span[1] - 0.5],
   });
   const paint: Paint = {

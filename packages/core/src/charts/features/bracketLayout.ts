@@ -3,10 +3,10 @@
     claimed before the axes are measured: each bracket goes on a side (an x
     bracket below the x axis's labels, or above the plot; a y bracket left
     of the y axis's labels, or right of the plot), and the brackets on a
-    side share a row unless their spans overlap or their labels would meet,
-    when they stack outward in rows (columns, beside the plot). Each row
-    holds its labels nearest the plot and its lines past them, ticks
-    pointing back toward the plot. The x and y axes keep the room below
+    side share a row unless their spans overlap or touch or their labels
+    would meet, when they stack outward in rows (columns, beside the plot).
+    Each bracket holds its label nearest the plot and its line just past
+    it, ticks pointing back toward the plot. The x and y axes keep the room below
     and left of their labels (`outerSize`), before their titles; the room
     above and right of the plot lies past any x2/y2 axis and marginal strip.
 */
@@ -35,11 +35,10 @@ export type BracketSide = "top" | "bottom" | "left" | "right";
 /** The gap between a bracket and its label, in pixels. */
 export const LABEL_GAP = 3;
 
-/** Where a bracket goes: its side, how far out from the side's start its row begins, and how deep its row's label band is. */
+/** Where a bracket goes: its side, and how far out from the side's start its row begins. */
 export interface BracketSlot {
   side: BracketSide;
   start: number;
-  band: number;
 }
 
 /** The brackets' rows, the room each side takes, and the room held for the sides a small-multiple panel leaves to the grid's outer edge. */
@@ -115,8 +114,9 @@ export function labelBand(side: BracketSide, label: TextBlock | null): number {
 }
 
 /**
-    How deep a bracket's row is, out from the row's start: its gap, a band
-    of `band` pixels for the row's labels (none when 0), and its ticks.
+    How deep a bracket reaches out from its row's start: its gap, its label
+    `band` pixels deep (none when 0), and its ticks. A row is as deep as
+    its deepest bracket.
 */
 export function bracketDepth(annotation: Annotation, band: number): number {
   const {offset, tick} = bracketSizes(annotation);
@@ -169,14 +169,8 @@ function stackRows(list: Placed[]): {
   rows: number[];
   starts: number[];
   room: number;
-  bands: number[];
 } {
-  const rows: {
-    end: number;
-    labelEnd: number;
-    band: number;
-    members: Placed[];
-  }[] = [];
+  const rows: {end: number; labelEnd: number; members: Placed[]}[] = [];
   const of: number[] = [];
   list
     .map((b, i) => ({b, i}))
@@ -184,26 +178,19 @@ function stackRows(list: Placed[]): {
     .forEach(({b, i}) => {
       let row = rows.findIndex(
         r =>
-          b.lo >= r.end - 0.5 &&
+          b.lo > r.end + 0.5 &&
           (!b.label || b.label[0] >= r.labelEnd + LABEL_SPACING),
       );
       if (row < 0)
-        row =
-          rows.push({
-            end: -Infinity,
-            labelEnd: -Infinity,
-            band: 0,
-            members: [],
-          }) - 1;
+        row = rows.push({end: -Infinity, labelEnd: -Infinity, members: []}) - 1;
       const r = rows[row];
       r.end = b.hi;
       if (b.label) r.labelEnd = Math.max(r.labelEnd, b.label[1]);
-      r.band = Math.max(r.band, b.band);
       r.members.push(b);
       of[i] = row;
     });
   const depths = rows.map(r =>
-    Math.max(...r.members.map(b => bracketDepth(b.annotation, r.band))),
+    Math.max(...r.members.map(b => bracketDepth(b.annotation, b.band))),
   );
   const starts = depths.map((_, r) =>
     depths.slice(0, r).reduce((sum, d) => sum + d, 0),
@@ -212,7 +199,6 @@ function stackRows(list: Placed[]): {
     rows: of,
     starts,
     room: depths.reduce((sum, d) => sum + d, 0),
-    bands: rows.map(r => r.band),
   };
 }
 
@@ -220,8 +206,9 @@ function stackRows(list: Placed[]): {
     Lays out a Plot's brackets in rows on each side, from its scales ahead
     of the axes laid along the chart area (`size`): on each side, the
     brackets in order of where they start, each in the first row whose
-    brackets' spans it does not overlap and whose labels its label clears
-    by `LABEL_SPACING`. A row's labels share a band, so its lines line up.
+    brackets' spans end before it starts (spans that touch stack) and whose
+    labels its label clears by `LABEL_SPACING`. Each bracket's line sits
+    just past its own label; a row is as deep as its deepest bracket.
     A bracket whose ends have no place on its axis takes none. The sides a
     small-multiple panel leaves to the grid's outer edge (`_facetBrackets`)
     get no rows; the room they would take is `held`. Null when the chart has
@@ -284,17 +271,13 @@ export function planBrackets(
   const plan: BracketPlan = {slots: new Map(), room: none(), held: none()};
   const drawn = viz._facetBrackets;
   sides.forEach((list, side) => {
-    const {rows, starts, room, bands} = stackRows(list);
+    const {rows, starts, room} = stackRows(list);
     if (drawn && drawn[side] === false) {
       plan.held[side] = room;
       return;
     }
     list.forEach((b, i) =>
-      plan.slots.set(b.annotation, {
-        side,
-        start: starts[rows[i]],
-        band: bands[rows[i]],
-      }),
+      plan.slots.set(b.annotation, {side, start: starts[rows[i]]}),
     );
     plan.room[side] = room;
   });

@@ -243,7 +243,8 @@ export interface EncloseAnnotation
     bracket left of the y axis's labels; `side` moves it above or right of
     the plot, past any x2/y2 axis. The plot shrinks to make room. Brackets
     on the same side share a row, and stack outward in rows when their spans
-    overlap or their labels would meet. On a time axis the values are dates (a Date, a year, or a date
+    overlap or touch or their labels would meet; each bracket's line sits
+    just past its own label. On a time axis the values are dates (a Date, a year, or a date
     string); on a category axis they are categories, and on a bar chart's
     the bracket spans their whole bars. An end beyond the plot (on a zoom)
     is cut off and left open. Small multiples draw brackets only on the

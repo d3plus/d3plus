@@ -9,7 +9,7 @@ import {render} from "~test/browser/render.js";
     spots through a redraw and a zoom; an enclosure outlines its marks
     behind the data, follows a zoom, and is drawn per panel; brackets sit
     past the axis labels with their labels between the axis and the line,
-    stack where their spans overlap or their labels would meet, span whole
+    stack where their spans overlap or touch or their labels would meet, span whole
     bars, stay outside the plot through a zoom, and sit on a small-multiples
     grid's outer edges (every panel's, with independent scales); enclosures
     and brackets read as images.
@@ -234,7 +234,7 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(r.callouts, 2, "a callout in each panel");
   });
 
-  it(`[${renderer}] brackets sit past the axis labels, stack where they overlap, and read as images`, async () => {
+  it(`[${renderer}] brackets sit past the axis labels, stack where they overlap or touch, and read as images`, async () => {
     const r = await page(
       `const rows = ["A", "B", "C", "D"].map((x, i) => ({id: x, x, y: 10 + i}));
       const bars = new d3plus.BarChart()
@@ -300,21 +300,19 @@ for (const renderer of ["svg", "canvas"]) {
         Math.max(...xs(r.middle)) >= r.edges[1] - 0.5,
       "spans B's and C's whole bars",
     );
+    // A–A (row one), B–C touching it (row two), C–D overlapping B–C but
+    // clear of A–A (back in row one).
     assert.ok(
-      Math.min(...ys(r.overlap)) > Math.max(...ys(r.middle)),
-      "an overlapping bracket stacks outward",
+      Math.min(...ys(r.middle)) > Math.max(...ys(r.single)),
+      "a bracket touching another stacks outward",
     );
-    assert.strictEqual(
-      Math.max(...ys(r.single)),
-      Math.max(...ys(r.middle)),
-      "one that overlaps none shares the first row",
+    assert.ok(
+      Math.max(...ys(r.overlap)) < Math.min(...ys(r.middle)),
+      "one clear of the first row's brackets shares it",
     );
     assert.ok(Number.isFinite(r.labelBottom), "the x labels are found");
     assert.ok(r.titleY !== null, "the x title is found");
-    assert.ok(
-      r.titleY > Math.max(...ys(r.overlap)),
-      "the title sits past them",
-    );
+    assert.ok(r.titleY > Math.max(...ys(r.middle)), "the title sits past them");
     assert.ok(
       Math.max(...xs(r.low)) < r.plot.x,
       "a y bracket sits left of the plot",
@@ -334,7 +332,7 @@ for (const renderer of ["svg", "canvas"]) {
         .data(rows).groupBy("id").legend(false).renderer(arg)
         .annotations([
           {shape: "Bracket", from: 0, to: 10, label: "A label wider than its span"},
-          {shape: "Bracket", from: 10, to: 20, label: "Another wide label"},
+          {shape: "Bracket", from: 12, to: 20, label: "Another wide label"},
           {shape: "Bracket", from: 60, to: 70, label: "Clear"},
         ]);
       await done(chart);
