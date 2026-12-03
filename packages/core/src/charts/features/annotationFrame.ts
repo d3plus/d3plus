@@ -242,6 +242,12 @@ function axisFrame(
   };
   if (CATEGORY_SCALES.has(type)) {
     frame.categories = axis._d3Scale.domain();
+    // Dates drawn as categories read date values (a year, a date string) too.
+    if (
+      frame.categories.length &&
+      frame.categories.every(c => c instanceof Date)
+    )
+      frame.time = true;
     if (slots) frame.slots = true;
   } else if (typeof axis._getDomain === "function") {
     const values = axis._getDomain().map(Number).filter(Number.isFinite);

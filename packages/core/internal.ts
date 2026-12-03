@@ -766,10 +766,14 @@ export type {
   Point as CalloutPoint,
 } from "./src/charts/features/calloutLayout.js";
 export {
+  calloutAutoPlaced,
   calloutNodes,
   calloutPicker,
+  calloutRowLayout,
   calloutRowNodes,
+  calloutRowScene,
 } from "./src/charts/features/calloutScene.js";
+export type {CalloutRowLayout} from "./src/charts/features/calloutScene.js";
 export {
   calloutAnchorRow,
   pickRow,
@@ -778,6 +782,67 @@ export {
 } from "./src/charts/features/calloutSelect.js";
 export type {CalloutPick} from "./src/charts/features/calloutSelect.js";
 export {droplineNodes} from "./src/charts/features/calloutScene.js";
+export {
+  boxGap,
+  CALLOUT_DIRECTIONS,
+  CALLOUT_DISTANCES,
+  calloutSpots,
+  CURVE_DISTANCE,
+  placeCallouts,
+  spotBox,
+} from "./src/charts/features/calloutPlacement.js";
+export type {
+  CalloutObstacles,
+  CalloutPlacement,
+  CalloutRequest,
+  CalloutSpot,
+} from "./src/charts/features/calloutPlacement.js";
+export {
+  connectorCurve,
+  CURVE_BOW,
+  curvedConnector,
+} from "./src/charts/features/calloutCurve.js";
+export type {CurvedConnector} from "./src/charts/features/calloutCurve.js";
+export {sceneObstacles} from "./src/charts/features/annotationObstacles.js";
+export type {SceneObstacles} from "./src/charts/features/annotationObstacles.js";
+export {
+  dropEmptyGroups,
+  finishAnnotations,
+  isDeferred,
+  layoutDeferredAnnotations,
+  placeholderGroup,
+} from "./src/charts/features/annotationDeferred.js";
+export type {DeferredAnnotation} from "./src/charts/features/annotationDeferred.js";
+export {
+  clipPolygon,
+  ellipseAround,
+  enclosure,
+  paddedPoints,
+  pointsBox,
+  polygonPathD,
+} from "./src/charts/features/encloseGeometry.js";
+export type {
+  EncloseMark,
+  EncloseType,
+  Enclosure,
+} from "./src/charts/features/encloseGeometry.js";
+export {
+  ENCLOSE,
+  encloseLabelBox,
+  encloseMarks,
+  encloseMatcher,
+  encloseNodes,
+} from "./src/charts/features/encloseAnnotation.js";
+export {
+  BRACKET,
+  bracketGeometry,
+  bracketNodes,
+  bracketSide,
+} from "./src/charts/features/bracketAnnotation.js";
+export type {
+  BracketGeometry,
+  BracketSide,
+} from "./src/charts/features/bracketAnnotation.js";
 export {
   dashOf,
   expandReferenceBands,
@@ -874,6 +939,7 @@ export {
   plotAnnotationList,
   renderPlotAnnotation,
 } from "./src/charts/features/plotAnnotations.js";
+export type {EmittedAnnotations} from "./src/charts/features/plotAnnotations.js";
 export {
   betweenPoints,
   emitFillBetween,

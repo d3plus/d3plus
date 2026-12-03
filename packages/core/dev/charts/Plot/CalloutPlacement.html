@@ -1,0 +1,253 @@
+<!doctype html>
+<html dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Callout Placement · Plot</title>
+    <meta
+      name="description"
+      content="Callouts without dx/dy placed clear of the marks, labels, reference lines, and each other: on a crowded scatter, a line plot, a bar chart, a narrow chart that drops low-priority notes, select/perSeries callouts, small multiples, zoom, a draggable reference line, and fixed dx/dy callouts beside placed ones."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      .viz {
+        height: 360px;
+      }
+      .narrow {
+        width: 240px;
+        height: 260px;
+      }
+      .wide {
+        grid-column: 1 / span 2;
+      }
+      h3 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="grid">
+      <div>
+        <h3>A crowded scatter: five notes placed clear of the points</h3>
+        <div class="viz" id="scatter"></div>
+      </div>
+      <div>
+        <h3>A line plot with a reference line (scroll to zoom)</h3>
+        <div class="viz" id="line"></div>
+      </div>
+      <div>
+        <h3>A bar chart: notes above the bars</h3>
+        <div class="viz" id="bars"></div>
+      </div>
+      <div>
+        <h3>Narrow: lower-priority notes give way</h3>
+        <div class="viz narrow" id="narrow"></div>
+      </div>
+      <div>
+        <h3>select: "last" per series, and a fixed dx/dy note</h3>
+        <div class="viz" id="select"></div>
+      </div>
+      <div>
+        <h3>Drag the target line: the notes keep their spots while clear</h3>
+        <div class="viz" id="drag"></div>
+      </div>
+      <div class="wide">
+        <h3>Small multiples: each panel places its own notes</h3>
+        <div class="viz" id="facets"></div>
+      </div>
+    </div>
+
+    <script>
+      const points = [];
+      for (let i = 0; i < 60; i++)
+        points.push({
+          id: `P${i + 1}`,
+          x: ((i * 37) % 100) + (i % 7),
+          y: ((i * 53) % 80) + ((i * 7) % 11),
+        });
+      const note = (id, label, extra = {}) => {
+        const d = points.find(p => p.id === id);
+        return {x: d.x, y: d.y, label, ...extra};
+      };
+
+      new d3plus.Plot()
+        .select("#scatter")
+        .data(points)
+        .groupBy("id")
+        .legend(false)
+        .annotations([
+          {
+            shape: "Callout",
+            data: [
+              note("P1", "The first point"),
+              note("P12", "An outlier worth a look"),
+              note("P25", "Twenty-five"),
+              note("P33", "Thirty-three"),
+              note("P48", "Forty-eight"),
+            ],
+          },
+        ])
+        .render();
+
+      const years = [];
+      for (let year = 2000; year <= 2020; year++)
+        ["North", "South"].forEach((region, k) =>
+          years.push({
+            region,
+            year,
+            value: 40 + k * 15 + Math.sin(year / 2 + k) * 12 + (year - 2000),
+          }),
+        );
+
+      new d3plus.LinePlot()
+        .select("#line")
+        .data(years)
+        .groupBy("region")
+        .x("year")
+        .y("value")
+        .zoom(true)
+        .referenceLines([{y: 60, label: "Target", dash: true}])
+        .annotations([
+          {
+            shape: "Callout",
+            data: [
+              {
+                x: 2008,
+                y: years.find(d => d.year === 2008).value,
+                label: "Crisis",
+              },
+              {
+                x: 2016,
+                y: years.find(d => d.year === 2016 && d.region === "South")
+                  .value,
+                label: "South peaks",
+              },
+              {
+                x: 2003,
+                y: years.find(d => d.year === 2003 && d.region === "South")
+                  .value,
+                label: "An early high",
+              },
+            ],
+          },
+        ])
+        .render();
+
+      const quarters = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"];
+      new d3plus.BarChart()
+        .select("#bars")
+        .data(
+          quarters.map((q, i) => ({quarter: q, sales: 20 + ((i * 17) % 40)})),
+        )
+        .groupBy("quarter")
+        .x("quarter")
+        .y("sales")
+        .legend(false)
+        .annotations([
+          {
+            shape: "Callout",
+            data: [
+              {x: "Q2", y: 37, label: "Launch"},
+              {x: "Q3", y: 54, label: "Holiday rush"},
+              {x: "Q5", y: 48, label: "Recovery"},
+            ],
+          },
+        ])
+        .render();
+
+      const south = years.filter(d => d.region === "South");
+      const at = (year, label, priority) => ({
+        x: year,
+        y: south.find(d => d.year === year).value,
+        label,
+        priority,
+      });
+      new d3plus.LinePlot()
+        .select("#narrow")
+        .data(south)
+        .groupBy("region")
+        .x("year")
+        .y("value")
+        .legend(false)
+        .annotations([
+          {
+            shape: "Callout",
+            maxWidth: 70,
+            data: [
+              at(2012, "Peak", 3),
+              at(2005, "Low point", 2),
+              at(2018, "Dip", 1),
+              at(2010, "Climbing fast"),
+              at(2014, "Turning down"),
+              at(2007, "Bottoming out"),
+              at(2016, "Second slide"),
+            ],
+          },
+        ])
+        .render();
+
+      new d3plus.LinePlot()
+        .select("#select")
+        .data(years)
+        .groupBy("region")
+        .x("year")
+        .y("value")
+        .annotations([
+          {shape: "Callout", select: "last", perSeries: true},
+          {shape: "Callout", select: "max", label: "Highest", dropline: true},
+          {
+            shape: "Callout",
+            data: [{x: 2001, y: 75, label: "Fixed at dx/dy"}],
+            dx: 40,
+            dy: 30,
+            marker: "dot",
+          },
+        ])
+        .render();
+
+      new d3plus.Plot()
+        .select("#drag")
+        .data(points)
+        .groupBy("id")
+        .legend(false)
+        .referenceLines([{y: 50, label: "Target", draggable: true}])
+        .annotations([
+          {
+            shape: "Callout",
+            data: [
+              note("P7", "Seven"),
+              note("P19", "Nineteen"),
+              note("P40", "Forty"),
+            ],
+          },
+        ])
+        .render();
+
+      new d3plus.LinePlot()
+        .select("#facets")
+        .data(years)
+        .groupBy("region")
+        .facet("region")
+        .x("year")
+        .y("value")
+        .legend(false)
+        .annotations([
+          {shape: "Callout", select: "max", perSeries: true},
+          {shape: "Callout", select: "min", perSeries: true, priority: -1},
+        ])
+        .render();
+    </script>
+  </body>
+</html>

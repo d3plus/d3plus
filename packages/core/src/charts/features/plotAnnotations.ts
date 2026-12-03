@@ -25,6 +25,13 @@ import {collectReferenceHighlight} from "./referenceHighlight.js";
 import {referenceDragState} from "./referenceDrag.js";
 import {GRIP_KEY} from "./referenceDragGrip.js";
 import {plotAnnotationList} from "./plotAnnotationList.js";
+import {BRACKET, bracketNodes} from "./bracketAnnotation.js";
+import {
+  isDeferred,
+  placeholderGroup,
+  type DeferredAnnotation,
+} from "./annotationDeferred.js";
+import {ENCLOSE} from "./encloseAnnotation.js";
 
 import type {Annotation} from "./annotationTypes.js";
 import {vizDiscrete} from "../viz/discrete.js";
@@ -143,27 +150,49 @@ const SCENE_ANNOTATIONS: Record<
   ) => SceneNode[]
 > = {
   Callout: calloutNodes,
+  [BRACKET]: bracketNodes,
+  [ENCLOSE]: () => [],
   [QUADRANTS]: quadrantNodes,
   [REFERENCE_BAND]: referenceBandNodes,
   [REFERENCE_LINE]: referenceLineNodes,
 };
 
+/** The annotation kinds drawn in front of the data unless they set a `layer`. */
+const FRONT_KINDS = new Set(["Callout", BRACKET]);
+
 /**
     The layer an annotation draws in: its own `layer`, else `"front"` for a
-    callout and `"back"` for everything else.
+    callout or a bracket and `"back"` for everything else.
     @param annotation The annotation.
 */
 export function annotationLayer(annotation: Annotation): string {
   return (
-    annotation.layer || (annotation.shape === "Callout" ? "front" : "back")
+    annotation.layer || (FRONT_KINDS.has(annotation.shape) ? "front" : "back")
   );
+}
+
+/** The annotations `emitAnnotations` drew in front of the data, and those it holds a place for. */
+export interface EmittedAnnotations {
+  /** The front-layer groups, and the labels of back-layer annotations. */
+  front: SceneNode[];
+  /**
+      Enclosures and callouts placed for you, which wait for the data marks
+      (see `layoutDeferredAnnotations`), with the groups they fill: each
+      body group sits in its layer, back ones on `out` and front ones in
+      `deferredFront`, and each label group in `deferredFront`.
+  */
+  deferred: DeferredAnnotation[];
+  /** The deferred annotations' front-layer groups, to place above `front`. */
+  deferredFront: SceneNode[];
 }
 
 /**
     Renders back/front annotations, pushing back-layer scenes onto `out` and
     returning the front-layer groups, which the caller places above the data
     shapes. A back-layer reference line or band's label joins the front
-    groups, so the data never covers it.
+    groups, so the data never covers it. Enclosures and callouts placed for
+    you get empty groups in their layers, to fill in once the data marks
+    are drawn.
 */
 export function emitAnnotations(
   viz: Viz,
@@ -171,7 +200,7 @@ export function emitAnnotations(
   axes: {x: PlotAxisFn; y: PlotAxisFn; frame: AnnotationFrame},
   domains: Record<string, number[]>,
   yOffset: number,
-): SceneNode[] {
+): EmittedAnnotations {
   // Shape annotations run in `renderMode("compute")` and their scenes are
   // absorbed into `_chartScene`; callouts and reference lines and bands
   // build their nodes straight from the frame. Layering: "back" groups
@@ -179,6 +208,8 @@ export function emitAnnotations(
   // pushed AFTER the shape loop, giving back → shapes → front.
   const {x, y, frame} = axes;
   const front: SceneNode[] = [];
+  const deferred: DeferredAnnotation[] = [];
+  const deferredFront: SceneNode[] = [];
   const all = plotAnnotationList(viz);
   collectReferenceHighlight(viz, all);
   // The draggable lines register again as they paint.
@@ -197,6 +228,18 @@ export function emitAnnotations(
           key,
         );
         if (group) (layer === "front" ? front : out).push(group);
+        return;
+      }
+      if (isDeferred(annotation)) {
+        const job: DeferredAnnotation = {
+          annotation,
+          key,
+          body: placeholderGroup(key),
+          labels: placeholderGroup(`${key}-labels`),
+        };
+        deferred.push(job);
+        (layer === "front" ? deferredFront : out).push(job.body);
+        deferredFront.push(job.labels);
         return;
       }
       const nodes = sceneKind(viz, annotation, frame, key);
@@ -226,7 +269,7 @@ export function emitAnnotations(
     viz._previousAnnotations![layer] = annotationShapes;
   });
 
-  return front;
+  return {front, deferred, deferredFront};
 }
 
 /** Whether a lifted annotation node draws above the data: a label, or a drag grip. */

@@ -1,0 +1,254 @@
+<!doctype html>
+<html dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Enclosures and Brackets · Plot</title>
+    <meta
+      name="description"
+      content="Enclose annotations (hull, ellipse, and rect, by ids or filter, labeled) around scatter points, line points, and bars, and Bracket annotations along the plot's edges on linear, time, and category axes, with zoom, small multiples, and a dark theme."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      .viz {
+        height: 360px;
+      }
+      .wide {
+        grid-column: 1 / span 2;
+      }
+      .dark {
+        background: #212529;
+        color: #f8f9fa;
+        padding: 8px;
+      }
+      h3 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="grid">
+      <div>
+        <h3>Hull, ellipse, and rect around clusters (scroll to zoom)</h3>
+        <div class="viz" id="clusters"></div>
+      </div>
+      <div>
+        <h3>A line plot: a hull by filter, and a time bracket</h3>
+        <div class="viz" id="line"></div>
+      </div>
+      <div>
+        <h3>Bars: a rect by ids, and brackets spanning whole bars</h3>
+        <div class="viz" id="bars"></div>
+      </div>
+      <div>
+        <h3>Brackets on each side, dashed, one cut off by the domain</h3>
+        <div class="viz" id="brackets"></div>
+      </div>
+      <div class="wide">
+        <h3>Small multiples: each panel encloses its own points</h3>
+        <div class="viz" id="facets"></div>
+      </div>
+      <div class="dark">
+        <h3>Dark theme</h3>
+        <div class="viz" id="dark"></div>
+      </div>
+    </div>
+
+    <script>
+      const clusters = [];
+      const centers = [
+        ["A", 20, 20],
+        ["B", 60, 70],
+        ["C", 80, 25],
+      ];
+      centers.forEach(([group, cx, cy]) => {
+        for (let i = 0; i < 10; i++)
+          clusters.push({
+            id: `${group}${i}`,
+            group,
+            x: cx + ((i * 37) % 17) - 8 + (group === "B" ? i * 1.5 : 0),
+            y: cy + ((i * 53) % 13) - 6 + (group === "B" ? i * 1.2 : 0),
+          });
+      });
+      const ids = group =>
+        clusters.filter(d => d.group === group).map(d => d.id);
+
+      new d3plus.Plot()
+        .select("#clusters")
+        .data(clusters)
+        .groupBy("id")
+        .color("group")
+        .legend(false)
+        .zoom(true)
+        .annotations([
+          {shape: "Enclose", ids: ids("A"), label: "Hull"},
+          {
+            shape: "Enclose",
+            ids: ids("B"),
+            type: "ellipse",
+            label: "Ellipse",
+            fill: "#2a9d8f",
+            stroke: "#2a9d8f",
+          },
+          {
+            shape: "Enclose",
+            filter: d => d.group === "C",
+            type: "rect",
+            label: "Rect",
+            strokeDasharray: "4 3",
+            fill: "none",
+          },
+        ])
+        .render();
+
+      const months = [];
+      for (let m = 0; m < 36; m++)
+        months.push({
+          series: "Sales",
+          date: new Date(2020, m, 1),
+          value: 50 + Math.sin(m / 3) * 15 + m,
+        });
+
+      new d3plus.LinePlot()
+        .select("#line")
+        .data(months)
+        .groupBy("series")
+        .x("date")
+        .y("value")
+        .legend(false)
+        .annotations([
+          {
+            shape: "Enclose",
+            filter: d => d.value > 80,
+            label: "Best months",
+            padding: 10,
+          },
+          {
+            shape: "Bracket",
+            axis: "x",
+            from: "2021-01-01",
+            to: "2021-12-01",
+            label: "2021",
+          },
+        ])
+        .render();
+
+      const quarters = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"];
+      new d3plus.BarChart()
+        .select("#bars")
+        .data(
+          quarters.map((q, i) => ({quarter: q, sales: 20 + ((i * 17) % 40)})),
+        )
+        .groupBy("quarter")
+        .x("quarter")
+        .y("sales")
+        .legend(false)
+        .annotations([
+          {
+            shape: "Enclose",
+            ids: ["Q3", "Q4"],
+            type: "rect",
+            label: "Peak season",
+            padding: 6,
+          },
+          {
+            shape: "Bracket",
+            axis: "x",
+            from: "Q1",
+            to: "Q2",
+            label: "First half",
+          },
+          {
+            shape: "Bracket",
+            axis: "x",
+            from: "Q5",
+            to: "Q6",
+            label: "Second year",
+          },
+        ])
+        .render();
+
+      new d3plus.Plot()
+        .select("#brackets")
+        .data(clusters)
+        .groupBy("id")
+        .color("group")
+        .legend(false)
+        .xDomain([10, 100])
+        .annotations([
+          {
+            shape: "Bracket",
+            axis: "x",
+            from: 0,
+            to: 30,
+            label: "Cut off on the left",
+          },
+          {
+            shape: "Bracket",
+            axis: "x",
+            from: 50,
+            to: 90,
+            side: "bottom",
+            label: "Bottom",
+            strokeDasharray: "4 2",
+          },
+          {shape: "Bracket", axis: "y", from: 10, to: 35, label: "Right"},
+          {
+            shape: "Bracket",
+            axis: "y",
+            from: 55,
+            to: 85,
+            side: "left",
+            label: "Left",
+            stroke: "#e76f51",
+            fontColor: "#e76f51",
+          },
+        ])
+        .render();
+
+      new d3plus.Plot()
+        .select("#facets")
+        .data(clusters)
+        .groupBy("id")
+        .facet("group")
+        .color("group")
+        .legend(false)
+        .annotations([
+          {shape: "Enclose", filter: d => d.x > d.y, label: "x > y"},
+          {shape: "Bracket", axis: "y", from: 20, to: 40, label: "Band"},
+        ])
+        .render();
+
+      new d3plus.Plot()
+        .select("#dark")
+        .data(clusters)
+        .groupBy("id")
+        .color("group")
+        .legend(false)
+        .backgroundConfig({fill: "#212529"})
+        .annotations([
+          {shape: "Enclose", ids: ids("A"), label: "Cluster A"},
+          {
+            shape: "Enclose",
+            ids: ids("C"),
+            type: "ellipse",
+            label: "Cluster C",
+          },
+          {shape: "Bracket", axis: "x", from: 50, to: 75, label: "Middle"},
+        ])
+        .render();
+    </script>
+  </body>
+</html>

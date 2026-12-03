@@ -19,8 +19,8 @@ export type AnnotationValue = number | string | Date;
 
 /**
     A user annotation: a shape key (a Shape class name such as `"Line"` or
-    `"Rect"`, or `"Callout"`, `"ReferenceLine"`, or `"ReferenceBand"`) plus
-    its config, optionally z-layered.
+    `"Rect"`, or `"Callout"`, `"Enclose"`, `"Bracket"`, `"ReferenceLine"`, or
+    `"ReferenceBand"`) plus its config, optionally z-layered.
 */
 export interface Annotation {
   shape: string;
@@ -66,12 +66,20 @@ export interface AnnotationTextStyle {
 /**
     A callout annotation (`{shape: "Callout", data: [...]}` in `annotations`):
     a note anchored at each row's `x`/`y` (or `x2`/`y2`, on those axes), drawn
-    as wrapped text in a box offset from the anchor by `dx`/`dy` pixels, with
-    a connector line from the box to the anchor ending in an arrowhead or a
-    dot. Each style key takes a constant or a `(d, i)` accessor, and a row's
-    own key of the same name wins over a constant. The box stays inside the
-    plot area. Callouts draw in front of the data unless `layer: "back"`, and
-    never respond to the pointer or keyboard.
+    as wrapped text in a box near the anchor, with a connector line from the
+    box to the anchor ending in an arrowhead or a dot. A callout that sets
+    no `dx` or `dy` (on the annotation or the row) is placed for you: its
+    box takes the spot around its anchor that keeps clearest of the chart's
+    marks and labels, the other annotations, and the other callouts (above
+    the anchor when that is clear), its connector curving when the box ends
+    up far from the anchor, and it keeps that spot through redraws and zooms
+    while it stays clear. When there is no room left for one, it is not
+    drawn: callouts are placed highest `priority` first, so the lower ones
+    give way on a small chart. A callout with a `dx` or `dy` sits that far
+    from its anchor. Each style key takes a constant or a `(d, i)` accessor,
+    and a row's own key of the same name wins over a constant. The box stays
+    inside the plot area. Callouts draw in front of the data unless
+    `layer: "back"`, and never respond to the pointer or keyboard.
 */
 export interface CalloutAnnotation extends AnnotationTextStyle {
   shape: "Callout";
@@ -85,10 +93,25 @@ export interface CalloutAnnotation extends AnnotationTextStyle {
   yRef?: AnnotationRef;
   /** The text. Defaults to each row's `label`. */
   label?: CalloutValue<string>;
-  /** Horizontal offset of the box's center from the anchor, in pixels. Defaults to `0`. */
+  /**
+      Horizontal offset of the box's center from the anchor, in pixels.
+      Setting it (or `dy`) places the box there instead of placing it for
+      you; it defaults to `0` when only `dy` is set.
+  */
   dx?: CalloutValue<number>;
-  /** Vertical offset of the box's center from the anchor, in pixels (negative is up). Defaults to `-40`. */
+  /**
+      Vertical offset of the box's center from the anchor, in pixels
+      (negative is up). Setting it (or `dx`) places the box there instead of
+      placing it for you; it defaults to `-40` when only `dx` is set.
+  */
   dy?: CalloutValue<number>;
+  /**
+      Which callouts placed for you keep their place when there is not room
+      for every one: those with a higher priority are placed first, and a
+      callout with no room left is not drawn. Ties go in order. Defaults to
+      `0`.
+  */
+  priority?: CalloutValue<number>;
   /** Text alignment in the box: `"start"`, `"middle"` (the default), or `"end"`. */
   textAlign?: CalloutValue<"start" | "middle" | "end">;
   /** Space between the text and the box's edge, in pixels. Defaults to `6`. */
@@ -150,6 +173,96 @@ export interface CalloutAnnotation extends AnnotationTextStyle {
   droplineStrokeOpacity?: CalloutValue<number>;
   /** Dropline dash pattern, as a string ("4 2", the default) or numbers. */
   droplineStrokeDasharray?: CalloutValue<string | number[]>;
+}
+
+/** The outline and line styles shared by enclosures and brackets. */
+export interface AnnotationStrokeStyle {
+  /** Line color. Defaults to the chart's text color. `false` or `"none"` draws no line. */
+  stroke?: string | false;
+  /** Line opacity. */
+  strokeOpacity?: number;
+  /** Line width. Defaults to `1`. */
+  strokeWidth?: number;
+  /** Dash pattern, as a string ("4 2") or numbers. */
+  strokeDasharray?: string | number[];
+}
+
+/**
+    An enclosure annotation (`{shape: "Enclose", ids: [...]}` in
+    `annotations`): an outline drawn around the data marks it names,
+    `padding` pixels clear of each, shaded, with an optional label written
+    at the open spot inside it nearest its marks' middle (just above it when
+    there is none). It names its marks by `ids` (the chart's `groupBy`
+    values), by `filter`, or by both. It follows the marks through redraws
+    and zooms, outlines the marks of each small-multiples panel separately,
+    and never responds to the pointer or keyboard.
+*/
+export interface EncloseAnnotation
+  extends AnnotationTextStyle, AnnotationStrokeStyle {
+  shape: "Enclose";
+  /** The ids (the chart's `groupBy` values) of the marks to enclose. */
+  ids?: (string | number)[] | string | number;
+  /** Encloses the marks of the data rows it returns true for. */
+  filter?: (d: DataPoint, i: number) => boolean;
+  /**
+      The outline: `"hull"` (the default) follows the marks' convex hull,
+      `"ellipse"` is the ellipse around it (turned along the marks' spread),
+      `"rect"` the rectangle around it.
+  */
+  type?: "hull" | "ellipse" | "rect";
+  /** Room between the outline and every mark, in pixels. Defaults to `8`. */
+  padding?: number;
+  /** The text written in the enclosure. */
+  label?: string;
+  /** `"back"` (the default) or `"front"` of the data shapes. The label draws above the data either way. */
+  layer?: "back" | "front";
+  /** Fill. Defaults to the chart's text color; `false` or `"none"` draws none. */
+  fill?: string | false;
+  /** Fill opacity. Defaults to `0.08`. */
+  fillOpacity?: number;
+  /** Outline opacity. Defaults to `0.6`. */
+  strokeOpacity?: number;
+  /** A `"rect"` outline's corner radius. Defaults to `4`. */
+  rx?: number;
+}
+
+/**
+    A bracket annotation (`{shape: "Bracket", axis: "x", from, to}` in
+    `annotations`): a bracket drawn along an edge of the plot spanning the
+    values `from` to `to` on an axis, its ends turned toward the data and
+    its label between it and the plot's edge. On a time axis the values are
+    dates (a Date, a year, or a date string); on a category axis they are
+    categories, and on a bar chart's the bracket spans their whole bars. An
+    end beyond the plot (on a zoom) is cut off and left open. Brackets never
+    respond to the pointer or keyboard.
+*/
+export interface BracketAnnotation
+  extends AnnotationTextStyle, AnnotationStrokeStyle {
+  shape: "Bracket";
+  /** The axis the bracket spans values of: `"x"` (the default) or `"y"`, or `"x2"`/`"y2"`. */
+  axis?: "x" | "y" | "x2" | "y2";
+  /** Where the bracket starts, on its axis. */
+  from: AnnotationValue;
+  /** Where the bracket ends, on its axis. */
+  to: AnnotationValue;
+  /** How `from` and `to` are read. Defaults to `"data"`. */
+  ref?: AnnotationRef;
+  /**
+      The plot edge the bracket runs along: `"top"` (the default) or
+      `"bottom"` for an x bracket, `"right"` (the default) or `"left"` for a
+      y bracket.
+  */
+  side?: "top" | "bottom" | "left" | "right";
+  /** The text drawn beside the bracket. */
+  label?: string;
+  /** `"front"` (the default) or `"back"` of the data shapes. The label draws above the data either way. */
+  layer?: "back" | "front";
+  /** Space between the plot's edge and the bracket's label (or the bracket, unlabeled), in pixels. Defaults to `4`. */
+  offset?: number;
+  /** The length of the bracket's turned-in ends, in pixels. Defaults to `6`. */
+  tickSize?: number;
+  /** Line opacity. Defaults to `1`. */
+  strokeOpacity?: number;
 }
 
 /** The line and label styles shared by reference lines and bands. */
