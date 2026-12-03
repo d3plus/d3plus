@@ -2625,10 +2625,11 @@ export {
   INSIDE_LABEL_GAP,
   insideLabelBox,
   insideLabels,
-  literalSuffix,
+  tickUnitOf,
   topLabel,
   withTickUnit,
 } from "./src/components/Axis/axisInside.js";
+export type {TickUnit} from "./src/components/Axis/axisInside.js";
 export {axisTitleNodes} from "./src/components/Axis/axisScene.js";
 export {
   axisTimeTier,

@@ -16,7 +16,12 @@ import type {D3Scale} from "../../utils/index.js";
 import type {ConfigPrepHost} from "../../utils/configPrep.js";
 
 import type Axis from "./Axis.js";
-import {insideLabelBox, insideLabels, topLabel} from "./axisInside.js";
+import {
+  insideLabelBox,
+  insideLabels,
+  tickUnitOf,
+  topLabel,
+} from "./axisInside.js";
 import {brokenScaleTicks, isBrokenScale} from "./axisBreak.js";
 import {ceilPow, fixFloat, floorPow, isNegative} from "./axisRounding.js";
 import {powTicks} from "./powTicks.js";
@@ -358,18 +363,17 @@ export function buildTickData(
   );
 
   const rotated = textData.some((d: AxisTextDatum) => d.rotate);
-  // `tickUnit: "top"` writes the unit on the top label drawn.
-  axis._unitLabel =
-    axis.schema.tickUnit === "top"
-      ? topLabel(
-          labels.filter((d: unknown) => {
-            const t = lookup.text(d);
-            return !!t && t.lines.length > 0 && !t.truncated;
-          }),
-          v => axis._getPosition(v),
-          horizontal,
-        )
-      : undefined;
+  // A `tickUnit` at `position: "top"` writes the unit on the top label drawn.
+  axis._unitLabel = tickUnitOf(axis.schema.tickUnit).top
+    ? topLabel(
+        labels.filter((d: unknown) => {
+          const t = lookup.text(d);
+          return !!t && t.lines.length > 0 && !t.truncated;
+        }),
+        v => axis._getPosition(v),
+        horizontal,
+      )
+    : undefined;
 
   let tickData: Record<string, unknown>[] = ticks
     .concat(labelOnly)

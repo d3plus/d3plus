@@ -5,7 +5,7 @@
     <title>Inline Labels · Plot</title>
     <meta
       name="description"
-      content="Inline y labels (tickLabelPosition: inside) above their grid lines, and tick units (tickPrefix, tickSuffix, tickUnit: top), on y and y2."
+      content="Inline y labels (tickLabelPosition: inside) above their grid lines, and tick units (tickUnit prefix/suffix, position: top), on y and y2."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -71,8 +71,7 @@
         .config({
           yConfig: {
             tickLabelPosition: "inside",
-            tickSuffix: " °C",
-            tickUnit: "top",
+            tickUnit: {suffix: " °C", position: "top"},
           },
         })
         .render();
@@ -86,7 +85,7 @@
       new d3plus.LinePlot()
         .select("#unit")
         .config(base)
-        .config({yConfig: {tickSuffix: " °C", tickUnit: "top"}})
+        .config({yConfig: {tickUnit: {suffix: " °C", position: "top"}}})
         .render();
 
       var sales = [];
@@ -108,7 +107,7 @@
           groupBy: "channel",
           x: "quarter",
           y: "sales",
-          yConfig: {tickPrefix: "$", tickSuffix: "k"},
+          yConfig: {tickUnit: {prefix: "$", suffix: "k"}},
         })
         .render();
 
@@ -122,9 +121,7 @@
           y: "sales",
           yConfig: {
             tickLabelPosition: "inside",
-            tickPrefix: "$",
-            tickSuffix: "k",
-            tickUnit: "top",
+            tickUnit: {prefix: "$", suffix: "k", position: "top"},
           },
         })
         .render();
@@ -154,13 +151,11 @@
           y2: "rain",
           yConfig: {
             tickLabelPosition: "inside",
-            tickSuffix: " °C",
-            tickUnit: "top",
+            tickUnit: {suffix: " °C", position: "top"},
           },
           y2Config: {
             tickLabelPosition: "inside",
-            tickSuffix: " mm",
-            tickUnit: "top",
+            tickUnit: {suffix: " mm", position: "top"},
           },
         })
         .render();

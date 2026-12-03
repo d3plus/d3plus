@@ -4,9 +4,9 @@ import {render} from "~test/browser/render.js";
 
 /**
     Inline y labels (`yConfig: {tickLabelPosition: "inside"}`) and tick
-    units (`tickPrefix`, `tickSuffix`, `tickUnit: "top"`) in a Plot, on both
+    units (`tickUnit: {prefix, suffix, position}`) in a Plot, on both
     renderers: the labels draw inside the plot, above their grid lines and
-    haloed, the y axis claims no left margin and takes no automatic title,
+    haloed, the y axis claims no left margin and keeps its automatic title,
     and the unit can be written on the top label alone, on y and y2.
 */
 
@@ -88,7 +88,7 @@ for (const renderer of ["svg", "canvas"]) {
     const out = await render(page, draw, {renderer, yConfig: inside});
     assert.strictEqual(out.canvas, renderer === "canvas");
     assert.strictEqual(before.title, "value");
-    assert.strictEqual(out.title, undefined);
+    assert.strictEqual(out.title, "value", "the automatic title stays");
     assert.ok(
       out.plot.x < before.plot.x - 20,
       `plot x ${out.plot.x} vs ${before.plot.x}`,
@@ -119,7 +119,7 @@ for (const renderer of ["svg", "canvas"]) {
   it(`tickUnit top writes the unit on the top label only (${renderer})`, async () => {
     const out = await render(page, draw, {
       renderer,
-      yConfig: {tickPrefix: "$", tickSuffix: "k", tickUnit: "top"},
+      yConfig: {tickUnit: {prefix: "$", suffix: "k", position: "top"}},
     });
     const top = out.labels.reduce((a, b) => (a.tick < b.tick ? a : b));
     assert.ok(/^\$.+k$/.test(top.text), top.text);
@@ -132,8 +132,8 @@ for (const renderer of ["svg", "canvas"]) {
   it(`inline labels and the top unit work on y2 (${renderer})`, async () => {
     const out = await render(page, draw, {
       renderer,
-      yConfig: {...inside, tickSuffix: "%", tickUnit: "top"},
-      y2Config: {...inside, tickSuffix: " mm", tickUnit: "top"},
+      yConfig: {...inside, tickUnit: {suffix: "%", position: "top"}},
+      y2Config: {...inside, tickUnit: {suffix: " mm", position: "top"}},
     });
     assert.ok(out.y2Labels.length >= 2, `${out.y2Labels.length} y2 labels`);
     // A right axis's inline labels end before its axis line.

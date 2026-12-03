@@ -80,11 +80,10 @@ const axisSchema: ConfigField[] = [
   {key: "shape", coerce: "identity", default: "Line"},
   {key: "tickFormat", coerce: "identity"},
   {key: "tickLabelPosition", coerce: "identity", default: "tick"},
-  {key: "tickPrefix", coerce: "identity", default: ""},
   {key: "ticks", coerce: "identity"},
   {key: "tickSize", coerce: "identity", default: 8},
   {key: "tickSuffix", coerce: "identity", default: "normal"},
-  {key: "tickUnit", coerce: "identity", default: "all"},
+  {key: "tickUnit", coerce: "identity"},
   {key: "tickTooltip", coerce: "identity"},
   {key: "timeLevels", coerce: "identity", default: true},
   {key: "timeLocale", coerce: "identity", default: undefined},
@@ -136,7 +135,7 @@ export default class Axis extends BaseClass {
   /** The outer level rows the last layout pass laid out (see `levels`). */
   _levelLayout?: AxisLevelLayout;
   /**
-      The label that writes the axis's unit under `tickUnit: "top"`: the
+      The label that writes the axis's unit at `tickUnit.position: "top"`: the
       top of the labels drawn, once the paint pass knows them (see
       `withTickUnit`).
   */

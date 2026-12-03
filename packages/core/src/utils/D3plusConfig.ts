@@ -352,9 +352,8 @@ export interface AxisConfig {
       draws each label inside the plot, just above its grid line and
       aligned with the axis line, with a halo in the background color to
       keep it legible over the marks; the axis then claims no room at the
-      chart's edge (a Plot also leaves off its automatic axis title, while
-      a `title` you set still draws), and a horizontal axis draws its
-      labels at their ticks.
+      chart's edge for its labels, and a horizontal axis draws its labels
+      at their ticks.
       @example
       {xConfig: {tickLabelPosition: "period"}}
       @example
@@ -362,30 +361,24 @@ export interface AxisConfig {
   */
   tickLabelPosition?: "tick" | "period" | "inside";
   /**
-      Text written before each tick label, such as a currency sign (see
-      `tickUnit`). Defaults to `""`.
-      @example
-      {yConfig: {tickPrefix: "$"}}
+      How a linear axis abbreviates its labels: `"normal"` (the default)
+      abbreviates each on its own, and `"smallest"` writes the labels of
+      1,000 or more in the unit of the smallest of them ("1.5k", "20k",
+      …).
   */
-  tickPrefix?: string;
+  tickSuffix?: "normal" | "smallest";
   /**
-      Text written after each tick label, such as a unit (see `tickUnit`).
-      `"normal"` (the default) adds none, and `"smallest"` writes a linear
-      axis's labels of 1,000 or more in the unit of the smallest of them
-      ("1.5k", "20k", …).
+      A unit written around the tick labels: `prefix` before each (such as
+      a currency sign) and `suffix` after it (such as " °C"), on every
+      label (`position: "all"`, the default) or on the label at the axis's
+      far end only (`position: "top"`: the topmost on a vertical axis, the
+      rightmost on a horizontal one), so the unit is read once.
       @example
-      {yConfig: {tickSuffix: " °C"}}
-  */
-  tickSuffix?: string;
-  /**
-      Which tick labels write the axis's `tickPrefix` and text
-      `tickSuffix`: `"all"` (the default), or `"top"` for only the label at
-      the axis's far end (the topmost on a vertical axis, the rightmost on a
-      horizontal one), so the unit is read once.
+      {yConfig: {tickUnit: {suffix: "%", position: "top"}}}
       @example
-      {yConfig: {tickSuffix: "%", tickUnit: "top"}}
+      {yConfig: {tickUnit: {prefix: "$"}}}
   */
-  tickUnit?: "all" | "top";
+  tickUnit?: {prefix?: string; suffix?: string; position?: "all" | "top"};
   /** Tick values of the axis. */
   ticks?: unknown[];
   /**

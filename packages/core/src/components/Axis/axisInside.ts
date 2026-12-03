@@ -1,6 +1,6 @@
 /**
     Inline tick labels (`tickLabelPosition: "inside"`) and tick units
-    (`tickPrefix`, `tickSuffix`, `tickUnit`): a vertical axis can draw its
+    (`tickUnit`): a vertical axis can draw its
     labels inside the plot, each just above its grid line and aligned with
     the axis line, claiming no room at the chart's edge; and any axis can
     wrap its labels in a unit, on every label or on the top one only.
@@ -46,16 +46,34 @@ export function insideLabelBox(
   };
 }
 
-/** A `tickSuffix` that is text to append (anything but its `"normal"` and `"smallest"` modes). */
-export function literalSuffix(value: unknown): string {
-  return typeof value === "string" && value !== "normal" && value !== "smallest"
-    ? value
-    : "";
+/** An axis's `tickUnit`: its prefix and suffix, and whether only the top label writes them. */
+export interface TickUnit {
+  prefix: string;
+  suffix: string;
+  top: boolean;
 }
 
 /**
-    Of the values an axis labels, the one at its far end, where
-    `tickUnit: "top"` writes the unit: the topmost on a vertical axis, the
+    Reads an axis's `tickUnit` config (`{prefix, suffix, position}`), any
+    missing or non-text part empty.
+    @param value The axis's `tickUnit`.
+*/
+export function tickUnitOf(value: unknown): TickUnit {
+  const unit = (value && typeof value === "object" ? value : {}) as Record<
+    string,
+    unknown
+  >;
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  return {
+    prefix: text(unit.prefix),
+    suffix: text(unit.suffix),
+    top: unit.position === "top",
+  };
+}
+
+/**
+    Of the values an axis labels, the one at its far end, where a
+    `tickUnit` at `position: "top"` writes the unit: the topmost on a vertical axis, the
     rightmost on a horizontal one.
     @param labels The labeled values.
     @param position Maps a value to its pixel position along the axis.
@@ -77,10 +95,10 @@ export function topLabel(
 }
 
 /**
-    Wraps a tick formatter in the axis's unit: `tickPrefix` before each label
-    and a text `tickSuffix` after it, on every label, or with
-    `tickUnit: "top"` on the axis's top label only (`axis._unitLabel`, the
-    top of the labels drawn, else of `getLabels()`).
+    Wraps a tick formatter in the axis's `tickUnit`: its prefix before each
+    label and its suffix after it, on every label, or at `position: "top"`
+    on the axis's top label only (`axis._unitLabel`, the top of the labels
+    drawn, else of `getLabels()`).
     @param axis The axis.
     @param format The tick formatter.
     @param getLabels The values the axis labels.
@@ -90,15 +108,13 @@ export function withTickUnit(
   format: (d: unknown) => string,
   getLabels: () => unknown[],
 ): (d: unknown) => string {
-  const prefix =
-    typeof axis.schema.tickPrefix === "string" ? axis.schema.tickPrefix : "";
-  const suffix = literalSuffix(axis.schema.tickSuffix);
+  const {prefix, suffix, top: topOnly} = tickUnitOf(axis.schema.tickUnit);
   if (!prefix && !suffix) return format;
   const wrap = (d: unknown) => {
     const text = format(d);
     return text === "" ? text : `${prefix}${text}${suffix}`;
   };
-  if (axis.schema.tickUnit !== "top") return wrap;
+  if (!topOnly) return wrap;
   return (d: unknown) => {
     const top =
       axis._unitLabel !== undefined

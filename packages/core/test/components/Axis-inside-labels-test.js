@@ -6,14 +6,14 @@ import {
   INSIDE_LABEL_GAP,
   insideLabelBox,
   insideLabels,
-  literalSuffix,
+  tickUnitOf,
   topLabel,
   withTickUnit,
 } from "../../src/components/Axis/axisInside.ts";
 
 /**
     Inline tick labels (`tickLabelPosition: "inside"`) and tick units
-    (`tickPrefix`, `tickSuffix`, `tickUnit`) on a standalone Axis.
+    (`tickUnit: {prefix, suffix, position}`) on a standalone Axis.
 */
 
 useJsdom();
@@ -57,12 +57,23 @@ it("insideLabelBox sits above the grid line, past the axis line", () => {
   });
 });
 
-it("literalSuffix reads text suffixes, not the suffix modes", () => {
-  assert.strictEqual(literalSuffix(" °C"), " °C");
-  assert.strictEqual(literalSuffix("normal"), "");
-  assert.strictEqual(literalSuffix("smallest"), "");
-  assert.strictEqual(literalSuffix(undefined), "");
-  assert.strictEqual(literalSuffix(5), "");
+it("tickUnitOf reads a prefix, a suffix, and whether only the top label writes them", () => {
+  assert.deepStrictEqual(tickUnitOf({suffix: " °C"}), {
+    prefix: "",
+    suffix: " °C",
+    top: false,
+  });
+  assert.deepStrictEqual(tickUnitOf({prefix: "$", position: "top"}), {
+    prefix: "$",
+    suffix: "",
+    top: true,
+  });
+  for (const value of [undefined, "top", {prefix: 5, position: "all"}])
+    assert.deepStrictEqual(tickUnitOf(value), {
+      prefix: "",
+      suffix: "",
+      top: false,
+    });
 });
 
 it("topLabel picks the topmost value, or the rightmost on a horizontal axis", () => {
@@ -83,7 +94,7 @@ it("topLabel picks the topmost value, or the rightmost on a horizontal axis", ()
 it("withTickUnit wraps every label, or only the top one", () => {
   const format = d => String(d);
   const axis = (schema, unitLabel) => ({
-    schema: {tickPrefix: "", tickSuffix: "normal", tickUnit: "all", ...schema},
+    schema: {tickSuffix: "normal", ...schema},
     _unitLabel: unitLabel,
     _getPosition: d => 100 - d,
     _position: {horizontal: false},
@@ -91,14 +102,14 @@ it("withTickUnit wraps every label, or only the top one", () => {
   const labels = () => [0, 50, 100];
   assert.strictEqual(withTickUnit(axis({}), format, labels), format);
   const all = withTickUnit(
-    axis({tickPrefix: "$", tickSuffix: "k"}),
+    axis({tickUnit: {prefix: "$", suffix: "k"}}),
     format,
     labels,
   );
   assert.strictEqual(all(50), "$50k");
   assert.strictEqual(all(""), "");
   const top = withTickUnit(
-    axis({tickSuffix: "%", tickUnit: "top"}),
+    axis({tickUnit: {suffix: "%", position: "top"}}),
     format,
     labels,
   );
@@ -106,7 +117,7 @@ it("withTickUnit wraps every label, or only the top one", () => {
   assert.strictEqual(top(50), "50");
   // Once the paint pass knows the labels drawn, the top of those wins.
   const drawn = withTickUnit(
-    axis({tickSuffix: "%", tickUnit: "top"}, 50),
+    axis({tickUnit: {suffix: "%", position: "top"}}, 50),
     format,
     labels,
   );
@@ -115,7 +126,7 @@ it("withTickUnit wraps every label, or only the top one", () => {
   // A date label matches by time.
   const when = new Date(2024, 0, 1);
   const dates = withTickUnit(
-    axis({tickSuffix: "!", tickUnit: "top"}, when),
+    axis({tickUnit: {suffix: "!", position: "top"}}, when),
     format,
     labels,
   );
@@ -167,11 +178,9 @@ it("a horizontal axis keeps its labels at its ticks", () => {
   );
 });
 
-it("tickUnit top writes the unit on the top label only", () => {
+it("a tickUnit at position top writes the unit on the top label only", () => {
   const {axis, labels} = drawAxis(AxisLeft, {
-    tickPrefix: "$",
-    tickSuffix: "k",
-    tickUnit: "top",
+    tickUnit: {prefix: "$", suffix: "k", position: "top"},
   });
   const top = labels.reduce((a, b) =>
     axis._getPosition(a.id) < axis._getPosition(b.id) ? a : b,
@@ -184,8 +193,18 @@ it("tickUnit top writes the unit on the top label only", () => {
   assert.strictEqual(axis._unitLabel, 0);
 });
 
-it("tickPrefix and a text tickSuffix wrap every label by default", () => {
-  const {labels} = drawAxis(AxisBottom, {tickPrefix: "~", tickSuffix: " m"});
+it("a tickUnit wraps every label by default; tickSuffix modes add no text", () => {
+  const {labels} = drawAxis(AxisBottom, {
+    tickUnit: {prefix: "~", suffix: " m"},
+  });
   assert.ok(labels.length >= 3);
   for (const d of labels) assert.ok(/^~.+ m$/.test(d.text), d.text);
+  const smallest = drawAxis(AxisBottom, {
+    domain: [0, 5000],
+    tickSuffix: "smallest",
+  });
+  assert.ok(
+    smallest.labels.every(d => !/smallest/.test(d.text)),
+    smallest.labels.map(d => d.text).join(", "),
+  );
 });
