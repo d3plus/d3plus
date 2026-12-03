@@ -84,6 +84,8 @@ export interface ThemeTokens {
   accent: string;
   /** The color of a legend item hidden by a click (`hiddenColor`). */
   hidden: string;
+  /** The faded marks of the other panels drawn behind each small multiple (`facetConfig.context`). */
+  context: string;
   /**
       Link strokes between nodes: Network, Rings, and Sankey (whose wide bands
       take a dimmer gray in the dark preset unless this is set). Also the
@@ -195,6 +197,7 @@ export const themeLight: ThemeTokens = Object.freeze({
   gridline: colorGray[200],
   accent: "#228be6",
   hidden: "#aaa",
+  context: colorGray[600],
   link: colorGray[500],
   on: colorDefaults.on,
   caution: colorDefaults.caution,
@@ -239,6 +242,7 @@ export const themeDark: ThemeTokens = Object.freeze({
   gridline: colorGray[800],
   accent: "#4dabf7",
   hidden: colorGray[600],
+  context: colorGray[500],
   link: colorGray[700],
   // A step brighter than the light preset's, so each keeps its contrast.
   on: DARK_SIGNALS.on,

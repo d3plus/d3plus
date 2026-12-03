@@ -51,6 +51,7 @@ import {vizDiscrete} from "../viz/discrete.js";
 import {plotBaseline} from "../Plot/baselineDomain.js";
 import {plotValueScale, setDatumColor} from "../Plot/valueColorsScene.js";
 import {crossChildren} from "../Plot/axisCross.js";
+import {facetContextSlot} from "../facet/facetContext.js";
 import type {AxisScene} from "./axes.js";
 
 /** An axis position function: maps a domain value to a pixel coordinate. */
@@ -549,6 +550,7 @@ export function plotEmit(
   // each axis break's lines across the plot among them.
   out.push(...axisScenes.grid);
   out.push(...breakLineNodes(viz, {xRange, yRange, x2Height: pCtx.x2Height}));
+  out.push(...facetContextSlot(viz));
 
   out.push(...emitLineLabelConnectors(viz, labelWidths));
 

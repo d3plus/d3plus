@@ -3353,6 +3353,7 @@ export type {KeyboardNavState} from "./src/charts/viz/keyboardNav.js";
 export {
   coerceFacet,
   FACET_ASPECT,
+  FACET_CONTEXT_OPACITY,
   FACET_PADDING,
   FACET_TITLE_DEFAULTS,
   facetActive,
@@ -3360,12 +3361,14 @@ export {
   facetScalesShared,
   resolveFacetAxes,
   resolveFacetConfig,
+  resolveFacetContext,
 } from "./src/charts/facet/facetConfig.js";
 export type {
   FacetAccessor,
   FacetAxes,
   FacetAxesMode,
   FacetCell,
+  FacetContextConfig,
   FacetEdges,
   FacetHooks,
   FacetPanelContext,
@@ -3386,6 +3389,13 @@ export {
   toFacetValue,
 } from "./src/charts/facet/facetData.js";
 export type {FacetGroup} from "./src/charts/facet/facetData.js";
+export {
+  FACET_CONTEXT_KEY,
+  contextMarks,
+  facetContextSlot,
+  fillFacetContext,
+} from "./src/charts/facet/facetContext.js";
+export type {ContextPanel} from "./src/charts/facet/facetContext.js";
 export {
   facetDimensions,
   facetGrid,
