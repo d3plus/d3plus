@@ -518,6 +518,8 @@ export {
 export {
   GAP_DASH,
   complementIntervals,
+  gapSpan,
+  gapSteps,
   gapsAfter,
   intersectIntervals,
   intervalsDash,
@@ -526,11 +528,14 @@ export {
   resolveConnectGaps,
   runIndices,
   runPath,
+  seriesSkipStep,
+  splitGaps,
 } from "./src/charts/Plot/connectGaps.js";
 export type {
   ConnectGaps,
   ConnectGapsConfig,
   GapBridge,
+  GapSetting,
   Interval,
 } from "./src/charts/Plot/connectGaps.js";
 export {
@@ -635,6 +640,7 @@ export type {
   MarginalScale,
 } from "./src/charts/Plot/marginalStats.js";
 export {
+  allowedMarginals,
   marginalBands,
   marginalSize,
   plotMarginalLayout,
@@ -2089,6 +2095,7 @@ export {
   rugSegments,
   rugSettings,
   rugTickSize,
+  rugTicks,
 } from "./src/charts/DensityPlot/rug.js";
 export type {RugConfig} from "./src/charts/DensityPlot/rug.js";
 export {
@@ -2614,6 +2621,24 @@ export {
 } from "./src/charts/Plot/openDomainEnds.js";
 export {xAxisRounding} from "./src/charts/features/xAxisConfig.js";
 export {roundedDomain} from "./src/components/Axis/axisRounding.js";
+export {
+  INSIDE_LABEL_GAP,
+  insideLabelBox,
+  insideLabels,
+  literalSuffix,
+  topLabel,
+  withTickUnit,
+} from "./src/components/Axis/axisInside.js";
+export {axisTitleNodes} from "./src/components/Axis/axisScene.js";
+export {
+  axisLine,
+  crossChildren,
+  crossClaim,
+  crossFraction,
+  crossOffset,
+  crossRoom,
+  crossValue,
+} from "./src/charts/Plot/axisCross.js";
 export {
   clipToPlotArea,
   DOMAIN_CLIP_KEY,
