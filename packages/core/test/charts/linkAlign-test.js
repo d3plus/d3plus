@@ -37,7 +37,7 @@ function drawn(chart, {left = 0, right = 600, x0 = 50, x1 = 580} = {}) {
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 5));
 
-it("alignsLink: charts sharing zoom, unless align: false, zoom is off, or they're small multiples", () => {
+it("alignsLink: charts sharing zoom, unless align: false, zoom is off, they're small multiples, or a Dashboard draws them", () => {
   assert.strictEqual(alignsLink(new LinePlot().link("al-u1")), true);
   assert.strictEqual(
     alignsLink(new AreaPlot().link({group: "al-u1", zoom: "overview"})),
@@ -60,6 +60,9 @@ it("alignsLink: charts sharing zoom, unless align: false, zoom is off, or they'r
     alignsLink(new LinePlot().link("al-u1").facet("id")),
     false,
   );
+  const inDashboard = new LinePlot().link("al-u1");
+  inDashboard._inDashboard = true;
+  assert.strictEqual(alignsLink(inDashboard), false, "drawn by a Dashboard");
   assert.strictEqual(alignsLink(new LinePlot()), false, "unlinked");
 });
 
