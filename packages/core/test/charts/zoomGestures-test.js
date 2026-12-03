@@ -191,9 +191,9 @@ it("minimapAnchor hangs the minimap from the buttons, or the chart area's top wi
   assert.deepStrictEqual(
     minimapAnchor(chart),
     {width: box.zoomWidth, height: box.height},
-    "as wide as the four zoom buttons, under the whole panel",
+    "as wide as the zoom buttons and More Controls, under the whole panel",
   );
-  assert.ok(box.zoomWidth < box.width, "narrower than the select buttons too");
+  assert.strictEqual(box.zoomWidth, box.width, "the whole panel when it fits");
   chart.zoomControls(false);
   chart._margin = {top: 42, right: 0, bottom: 0, left: 0};
   const anchor = minimapAnchor(chart);

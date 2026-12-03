@@ -4,7 +4,8 @@
     zoom-controls panel's "N buttons, one flex-row `htmlOverlay` panel"
     composition (`zoomControls.ts`/`zoomControlsMarkup.ts`), except fed by
     independent contributor functions (`backContribution`,
-    `tableViewContribution`, `saveContribution`, `searchContribution`) rather than one feature's
+    `tableViewContribution`, `saveContribution`, `searchContribution`)
+    rather than one feature's
     own fixed button set. A downstream branch adding a new top-left control
     appends its own contributor function to `TOP_LEFT_CONTRIBUTORS` — a
     one-line diff, not a dynamic registry.

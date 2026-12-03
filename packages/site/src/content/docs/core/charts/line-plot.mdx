@@ -43,6 +43,10 @@ import rangeBreaksMarkedRange from "~/examples/core/charts/line-plot/range-break
 import utcAxis from "~/examples/core/charts/line-plot/utc-axis.js?raw";
 import periodLabels from "~/examples/core/charts/line-plot/period-labels.js?raw";
 import outliers from "~/examples/core/charts/line-plot/outliers.js?raw";
+import zoomAlongX from "~/examples/core/charts/line-plot/zoom-along-x.js?raw";
+import linkedZoomPrice from "~/examples/core/charts/line-plot/linked-zoom-price.js?raw";
+import linkedZoomVolume from "~/examples/core/charts/line-plot/linked-zoom-volume.js?raw";
+import linkedZoomOverview from "~/examples/core/charts/line-plot/linked-zoom-overview.js?raw";
 import draggableSeriesMeans from "~/examples/core/charts/line-plot/draggable-series-means.js?raw";
 import draggableDateLine from "~/examples/core/charts/line-plot/draggable-date-line.js?raw";
 
@@ -283,6 +287,52 @@ stretch that shows, bringing back its detail. A number sets how many points
 each series draws, and `false` draws them all.
 
 <Playground chart="LinePlot" code={downsampling} controls={["downsample"]} />
+
+## Zooming along the time axis
+
+`zoomAxes: ["x"]` zooms and pans the dates alone, while the y axis refits to
+the values in view, so a stretch of a long series fills the plot's height.
+Drag across the chart to zoom into the dates under the band
+(`zoomDrag: "brush"`), Ctrl/⌘ + scroll to zoom, or use the zoom buttons;
+Shift + drag pans.
+
+<Playground chart="LinePlot" code={zoomAlongX} controls={["zoomAxes","zoomDrag"]} />
+
+## Linked zoom
+
+Charts in the same `link` group share their zoom: zooming, panning, or a
+reset in one shows the same dates in the others (set
+`link: {group, zoom: false}` to keep a chart's zoom its own). A chart whose
+data the window only partly reaches shows that part, and one it doesn't
+reach keeps its view. Charts that share zoom and sit one above another line
+up their plots, so a date sits at the same x in each: the widest left and
+right margins win, and each chart pads its own to match (charts side by side
+are left alone, and `link: {group, align: false}` opts one out).
+
+The third chart is the group's overview (`link: {group, zoom: "overview"}`):
+it always shows the whole history, with the others' window as a band. Drag
+the band to move it, drag an edge to resize it, or drag elsewhere to draw a
+new one; with the keyboard, Tab to the band and use the arrow keys,
+Home/End, and + / −. Double-click it to show everything. The charts that
+share zoom with an overview zoom their dates alone, so they follow its
+window (set `zoomAxes` to choose otherwise).
+
+An overview on a time axis also shows range buttons at its top-right, left
+of its zoom buttons: "1M", "6M", "YTD", "1Y", and "All" move the window to the last month, six months,
+year to date, and so on, ending at the data's last date. The button showing
+the current window reads as pressed, however the window got there, and a
+button whose window would take in all the data is hidden. On a narrow
+overview the zoom buttons move into the More Controls menu first, then the
+range buttons from the end of the row, into the menu's Range section. `rangeSelector`
+picks the buttons, with short forms (`"3M"`, `"2W"`, `"5Y"`, `"YTD"`,
+`"All"`) or objects such as `{step: "week", count: 2, label: "2W"}`, and
+`false` turns them off; every other chart ignores it.
+
+<Playground chart="LinePlot" code={linkedZoomPrice} controls={[]} height={300} />
+
+<Playground chart="BarChart" code={linkedZoomVolume} controls={[]} height={200} />
+
+<Playground chart="AreaPlot" code={linkedZoomOverview} controls={["rangeSelector"]} height={140} />
 
 ## Draggable means per series
 

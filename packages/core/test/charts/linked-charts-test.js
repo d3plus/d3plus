@@ -1,7 +1,9 @@
 import {it} from "vitest";
 import assert from "assert";
 import {useJsdom} from "~test/jsdom.js";
-import {BarChart, Network, Treemap} from "../../index.ts";
+import {AreaPlot, BarChart, LinePlot, Network, Treemap} from "../../index.ts";
+import {followsOverview} from "../../src/charts/viz/linkGroup.ts";
+import {baseZoomDims, refreshZoomDims} from "../../src/charts/Plot/plotZoom.ts";
 import {
   broadcastLegend,
   broadcastLink,
@@ -104,6 +106,21 @@ it("resolveLink normalizes the string and object forms", () => {
 
   viz.schema.link = {group: ""};
   assert.strictEqual(resolveLink(viz), null, "an empty group isn't linked");
+});
+
+it('resolveLink: zoom is shared unless a chart opts out, and "overview" marks the overview', () => {
+  reset();
+  const viz = new Treemap();
+  viz.schema.link = "dash";
+  assert.strictEqual(resolveLink(viz).zoom, true, "on for the string form");
+  assert.strictEqual(resolveLink(viz).overview, false);
+  viz.schema.link = {group: "dash"};
+  assert.strictEqual(resolveLink(viz).zoom, true, "on by default");
+  viz.schema.link = {group: "dash", zoom: false};
+  assert.strictEqual(resolveLink(viz).zoom, false);
+  viz.schema.link = {group: "dash", zoom: "overview"};
+  assert.strictEqual(resolveLink(viz).zoom, true, "an overview shares zoom");
+  assert.strictEqual(resolveLink(viz).overview, true);
 });
 
 it("registers on `link`, re-registers on change, and leaves on false or destroy()", () => {
@@ -465,4 +482,60 @@ it("drops a group's shared colors once its last chart leaves", () => {
     shared,
     "a fresh scale for the re-formed group",
   );
+});
+
+it("followsOverview: a chart sharing zoom with an overview in its group, as the group stands now", () => {
+  const follower = new LinePlot().link("fo-group");
+  const own = new LinePlot().link({group: "fo-group", zoom: false});
+  const lone = new LinePlot();
+  assert.strictEqual(followsOverview(follower), false, "no overview yet");
+  const overview = new AreaPlot().link({group: "fo-group", zoom: "overview"});
+  assert.strictEqual(followsOverview(follower), true, "it joined later");
+  assert.strictEqual(followsOverview(overview), false, "not the overview");
+  assert.strictEqual(followsOverview(own), false, "not one keeping its zoom");
+  assert.strictEqual(followsOverview(lone), false);
+  overview.link(false);
+  assert.strictEqual(followsOverview(follower), false, "it left");
+  follower.link(false);
+  own.link(false);
+});
+
+it("baseZoomDims: a follower zooms its time axis alone; an explicit zoomAxes wins", () => {
+  const follower = new LinePlot().link("bz-group");
+  follower._xTime = true;
+  assert.deepStrictEqual(baseZoomDims(follower), {x: true, y: true});
+  const overview = new AreaPlot().link({group: "bz-group", zoom: "overview"});
+  assert.deepStrictEqual(baseZoomDims(follower), {x: true, y: false});
+  follower.zoomAxes(["x", "y"]);
+  assert.deepStrictEqual(baseZoomDims(follower), {x: true, y: true});
+  overview.link(false);
+  follower.link(false);
+});
+
+it("refreshZoomDims: re-splits a drawn chart's axes once an overview joins its group", () => {
+  const follower = new LinePlot().link("rz-group");
+  follower._xTime = true;
+  const x = {domain: () => [0, 1]},
+    y = {domain: () => [0, 10]};
+  follower._plotZoomBase = {scales: {x, y}, refit: {}};
+  refreshZoomDims(follower);
+  assert.deepStrictEqual(
+    Object.keys(follower._plotZoomBase.scales),
+    ["x", "y"],
+    "no overview: unchanged",
+  );
+  const overview = new AreaPlot().link({group: "rz-group", zoom: "overview"});
+  refreshZoomDims(follower);
+  assert.strictEqual(follower._plotZoomBase.scales.x, x);
+  assert.strictEqual(follower._plotZoomBase.scales.y, undefined);
+  assert.strictEqual(follower._plotZoomBase.refit.y, y, "y refits instead");
+  follower.zoomAxes(["x", "y"]);
+  refreshZoomDims(follower);
+  assert.deepStrictEqual(
+    Object.keys(follower._plotZoomBase.scales).sort(),
+    ["x", "y"],
+    "an explicit zoomAxes wins",
+  );
+  overview.link(false);
+  follower.link(false);
 });

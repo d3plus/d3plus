@@ -1,6 +1,7 @@
 /**
     Linked charts: every chart sharing a `link` group mirrors the others'
-    hover, active, highlight, and legend hide/solo state.
+    hover, active, highlight, and legend hide/solo state, and their Plots'
+    zoom (see `drawSteps/zoomLink.ts`) unless a chart opts out.
 
     Charts are matched by data value, not by predicate: a predicate closes over
     its own chart's ids and aggregated rows, so it means nothing to another
@@ -22,6 +23,7 @@ import {accessor} from "../../utils/index.js";
 import {themedColorDefaults} from "../../utils/theme.js";
 import {forEachSceneRow} from "./sceneRows.js";
 import type {VizInstance} from "./vizTypes.js";
+import {isOverviewChart} from "../Plot/zoomAxes.js";
 
 type Predicate = (d: DataPoint, i: number) => boolean;
 
@@ -44,6 +46,22 @@ export interface LinkConfig {
   legend?: boolean;
   /** Share categorical color assignments, so a value gets the same color in every linked chart. Defaults to `true`; a chart that sets its own `colorDefaults.scale` keeps it. */
   color?: boolean;
+  /**
+      Mirror a Plot's zoom: zooming or panning one shows the same window of
+      dates or values on the others' matching axes. Defaults to `true`;
+      `false` keeps this chart's zoom its own. `"overview"` makes the chart
+      the group's overview: it keeps its whole view and shows the others'
+      window as a band you drag to move it (see `drawSteps/overview.ts`).
+  */
+  zoom?: boolean | "overview";
+  /**
+      Line up the plots of the charts that share zoom, so the same date or
+      value sits at the same x in each: the widest margins win, and each
+      chart pads its own. Only charts whose boxes overlap horizontally on
+      the page line up. Defaults to `true`; `false` keeps this chart's plot
+      where its own layout puts it.
+  */
+  align?: boolean;
 }
 
 /** `link` as a group name, the full object form, or `false` for unlinked. */
@@ -58,6 +76,12 @@ export interface ResolvedLink {
   highlight: boolean;
   legend: boolean;
   color: boolean;
+  /** Shares zoom with the group (an overview does too). */
+  zoom: boolean;
+  /** The chart is the group's overview. */
+  overview: boolean;
+  /** Lines its plot up with the group's (see `linkAlign.ts`). */
+  align: boolean;
 }
 
 const groups = new Map<string, Set<VizInstance>>();
@@ -94,6 +118,9 @@ export function resolveLink(viz: LinkTarget): ResolvedLink | null {
     highlight: cfg.highlight !== false,
     legend: cfg.legend !== false,
     color: cfg.color !== false,
+    zoom: cfg.zoom !== false,
+    overview: cfg.zoom === "overview",
+    align: cfg.align !== false,
   };
 }
 
@@ -126,6 +153,21 @@ export function unregisterLink(viz: VizInstance): void {
 /** The charts currently registered under a group name. */
 export function linkMembers(group: string): VizInstance[] {
   return Array.from(groups.get(group) ?? []);
+}
+
+/**
+    Whether a chart shares zoom with an overview chart in its link group
+    (see `isOverviewChart`), reading the group's members as they are now.
+    False for the overview itself and for a chart whose link leaves zoom
+    out.
+    @param viz The chart.
+*/
+export function followsOverview(viz: VizInstance): boolean {
+  const link = resolveLink(viz);
+  if (!link?.zoom || link.overview) return false;
+  return linkMembers(link.group).some(
+    member => member !== viz && isOverviewChart(member),
+  );
 }
 
 /**
@@ -215,7 +257,7 @@ export function linkAs(viz: VizInstance, predicate: Predicate): void {
 }
 
 /** Runs `fn` for each other linked member of `viz`'s group, with echoes suppressed. */
-function dispatch(
+export function dispatchLinked(
   viz: VizInstance,
   link: ResolvedLink,
   fn: (target: VizInstance, targetLink: ResolvedLink) => void,
@@ -255,7 +297,7 @@ export function broadcastLink(
       ? (override ?? (predicate as Predicate))
       : null;
   let values: Set<string> | null = null;
-  dispatch(viz, link, (target, targetLink) => {
+  dispatchLinked(viz, link, (target, targetLink) => {
     if (!targetLink[kind]) return;
     const setter = target[kind] as
       ((_: Predicate | false) => unknown) | undefined;
@@ -303,7 +345,7 @@ export function broadcastLegend(viz: VizInstance): void {
   if (!link || !link.legend) return;
   const hiddenKeys = legendKeys(viz, link, viz._hidden);
   const soloKeys = legendKeys(viz, link, viz._solo);
-  dispatch(viz, link, (target, targetLink) => {
+  dispatchLinked(viz, link, (target, targetLink) => {
     if (!targetLink.legend || !target._legendData?.length) return;
     const hidden: (string | number)[] = [];
     const solo: (string | number)[] = [];

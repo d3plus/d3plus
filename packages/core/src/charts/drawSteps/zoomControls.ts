@@ -6,6 +6,8 @@ import {attrize} from "@d3plus/dom";
 import {chartBounds} from "../features/chartGeometry.js";
 import {ensureZoomDom} from "../features/ensureZoomDom.js";
 import {autoZoomMax} from "../features/zoomExtent.js";
+import {isOverviewChart} from "../Plot/zoomAxes.js";
+import {facetZoomable, zoomFacets, zoomFacetToBounds} from "./facetGestures.js";
 import type {FeatureLayout, FeatureModule} from "../features/features.js";
 import type Viz from "../viz/Viz.js";
 import type {VizInstance} from "../viz/vizTypes.js";
@@ -14,16 +16,18 @@ import {
   mountCustomIcons,
   paintZoomButton,
   setBrushing,
-  showsZoomControls,
+  showsZoomPanel,
   syncBrushButton,
   syncSelectButtons,
   syncSelectTool,
   ZOOM_PANEL_STYLE,
-  zoomControlsHtml,
+  zoomRange,
 } from "./zoomControlsMarkup.js";
+import {zoomControlsHtml} from "./zoomControlsMenuMarkup.js";
+import {syncRangeMenu, syncRangeRow} from "./zoomRangeRow.js";
 import {refreshBottomRightPanel} from "./bottomRightControlsMarkup.js";
 import {startsOnBrush} from "./zoomGesture.js";
-import {fitBounds} from "./zoomFit.js";
+import {fitBounds, spanUnzoomedDims, zoomedDims} from "./zoomFit.js";
 import type {Bounds} from "./zoomFit.js";
 import {bindZoomGestures, unbindZoomGestures} from "./zoomDrag.js";
 import {
@@ -41,7 +45,8 @@ import {zoomMenuEvents} from "./zoomControlsMenu.js";
 import {chartWidth} from "../viz/letterbox.js";
 
 /**
-    Builds the four zoom-control buttons as an `htmlOverlay` scene-node
+    Builds the zoom panel (an overview's range buttons, the zoom buttons,
+    and the "More Controls" menu of tools) as an `htmlOverlay` scene-node
     panel, pinned to the top-right corner of the whole chart (not the
     margin-inset chart area) — top-positioned features leave room for it via
     `zoomControlsBox`. Clicks ride the declarative `events` map (the
@@ -52,7 +57,8 @@ import {chartWidth} from "../viz/letterbox.js";
     locale's translated `aria-label`s, and the brush state, so those
     changes swap in fresh button nodes on the next draw. The
     `data-zoom-bound` guard styles, binds, and mounts each node's custom
-    icon (`zoomControlIcons`, if set) exactly once.
+    icon (`zoomControlIcons`, if set) exactly once. `onUpdate` runs on every
+    paint, so it also presses the range button in view as the window moves.
     @private
 */
 function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
@@ -69,7 +75,7 @@ function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
       ".zoom-in": {click: () => zoomMath.bind(viz)(viz.schema.zoomFactor)},
       ".zoom-out": {click: () => zoomMath.bind(viz)(1 / viz.schema.zoomFactor)},
       ".zoom-reset": {click: (e: Event) => viewerReset(viz, e)},
-      // The button, or its "More Controls" menu item, reports the mode.
+      // The tool sits in the "More Controls" menu, which reports the mode.
       ".zoom-brush": {
         click: (e: Event) => {
           const tool = viz._selectTool;
@@ -83,6 +89,22 @@ function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
       ".select-box": {click: (e: Event) => toggleSelectTool(viz, "box", e)},
       ".select-lasso": {
         click: (e: Event) => toggleSelectTool(viz, "lasso", e),
+      },
+      ".zoom-menu-range": {
+        click: (e: Event) => {
+          const item = (e.target as Element | null)?.closest<HTMLElement>(
+            ".zoom-menu-range",
+          );
+          if (item) zoomRange().select(viz, Number(item.dataset.range));
+        },
+      },
+      ".d3plus-range-button": {
+        click: (e: Event) => {
+          const btn = (e.target as Element | null)?.closest<HTMLElement>(
+            ".d3plus-range-button",
+          );
+          if (btn) zoomRange().select(viz, Number(btn.dataset.range));
+        },
       },
       ...zoomMenuEvents(viz),
     },
@@ -102,6 +124,11 @@ function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
         item.dataset.zoomBound = "1";
         mountCustomIcons(viz, item);
       });
+      if (host.querySelector(".d3plus-range-button, .zoom-menu-range")) {
+        const active = zoomRange().active(viz);
+        syncRangeRow(viz, host, active);
+        syncRangeMenu(host, active);
+      }
     },
   };
 }
@@ -120,8 +147,9 @@ function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
       1. Installs stateful D3 zoom + brush behaviors (`viz._zoomBehavior`,
          `viz._zoomBrush`) and wires `viz._zoomToBounds`. d3-zoom binds to
          the SVG element directly via `viz._container.call(zoomBehavior)`.
-      2. Returns the control buttons (in/out/reset/brush/box/lasso) as an
-         `htmlOverlay` scene-node panel; `runVizPipeline` appends it to
+      2. Returns the zoom panel (an overview's range buttons, the
+         in/out/reset buttons, and the "More Controls" menu of the brush,
+         box, and lasso tools) as an `htmlOverlay` scene-node panel; `runVizPipeline` appends it to
          `viz._featurePanels`. `onUpdate` is the scene's interactive-HTML
          escape hook: it wires the hover handlers + applies the user's
          zoomControl style configs, once per button DOM node (guarded by a
@@ -184,7 +212,7 @@ export const zoomFeature: FeatureModule = {
 
     viz._zoomToBounds = zoomToBounds.bind(viz);
 
-    const panel: FeatureLayout["panel"] = showsZoomControls(viz)
+    const panel: FeatureLayout["panel"] = showsZoomPanel(viz)
       ? buildZoomControlPanel(viz)
       : null;
 
@@ -228,10 +256,12 @@ export const zoomFeature: FeatureModule = {
 */
 function zoomMax(viz: Viz, width: number, height: number): number {
   if (typeof viz.schema.zoomMax === "number") return viz.schema.zoomMax;
+  // A dimension the zoom doesn't scale (a Plot's discrete or refit axis) sets no limit.
+  const dims = zoomedDims(viz);
   return autoZoomMax(
     viz._zoomShapes || viz._chartScene || [],
-    width,
-    height,
+    dims.x ? width : Infinity,
+    dims.y ? height : Infinity,
     viz.schema.zoomPadding,
     viz._chartTransform?.scale ?? 1,
   );
@@ -444,6 +474,9 @@ function isZoomedIn(viz: Viz): boolean {
     @private
 */
 function zoomGestureFilter(viz: Viz, event: MouseEvent & TouchEvent): boolean {
+  // An overview's band takes its gestures (see `overview.ts`), and small
+  // multiples zoom the panel under the pointer (see `facetGestures.ts`).
+  if (isOverviewChart(viz) || facetZoomable(viz)) return false;
   const modifier = viz.schema.zoomScroll === "modifier";
   if (event.type === "wheel")
     return !modifier || event.ctrlKey || event.metaKey;
@@ -572,6 +605,7 @@ function zoomed(
 */
 export function zoomMath(this: Viz, factor: number = 0): void {
   if (!this._container) return;
+  if (facetZoomable(this)) return zoomFacets(this, factor);
 
   const [[x0, y0], [x1, y1]] = this._zoomBehavior.extent().bind(document)(),
     cx = (x0 + x1) / 2,
@@ -614,19 +648,40 @@ export function zoomTo(
   y: number,
   duration: number = effectiveDuration(viz),
 ): void {
-  const [kMin, kMax] = viz._zoomBehavior.scaleExtent(),
-    [[x0, y0], [x1, y1]] = viz._zoomBehavior.translateExtent(),
-    k = Math.max(kMin, Math.min(kMax, scale));
-  // Content must still cover the whole area: its left edge (x0·k + tx) can't
-  // move right of x0, nor its right edge (x1·k + tx) left of x1.
-  const tx = Math.max(x1 * (1 - k), Math.min(x0 * (1 - k), x)),
-    ty = Math.max(y1 * (1 - k), Math.min(y0 * (1 - k), y));
+  const {k, x: tx, y: ty} = clampTransform(viz, scale, x, y);
   // A fresh transform, never a mutation of `zoomTransform(node)`'s result —
   // for an element d3-zoom hasn't stored state on yet, that's d3's shared
   // `zoomIdentity` constant.
   const t = zoomIdentity.translate(tx, ty).scale(k);
   (viz._zoomEventTarget || viz._container).property("__zoom", t);
   zoomed.bind(viz)(t, duration);
+}
+
+/**
+    A transform clamped the way d3-zoom clamps a gesture's: the scale to
+    `scaleExtent`, and the translation so the content still covers the
+    whole `translateExtent`.
+    @param viz The chart.
+    @param scale The scale.
+    @param x The x translation.
+    @param y The y translation.
+*/
+export function clampTransform(
+  viz: Viz,
+  scale: number,
+  x: number,
+  y: number,
+): {k: number; x: number; y: number} {
+  const [kMin, kMax] = viz._zoomBehavior.scaleExtent(),
+    [[x0, y0], [x1, y1]] = viz._zoomBehavior.translateExtent(),
+    k = Math.max(kMin, Math.min(kMax, scale));
+  // Content must still cover the whole area: its left edge (x0·k + tx) can't
+  // move right of x0, nor its right edge (x1·k + tx) left of x1.
+  return {
+    k,
+    x: Math.max(x1 * (1 - k), Math.min(x0 * (1 - k), x)),
+    y: Math.max(y1 * (1 - k), Math.min(y0 * (1 - k), y)),
+  };
 }
 
 /**
@@ -641,6 +696,7 @@ function zoomToBounds(
   bounds: number[][] | null,
   duration: number = effectiveDuration(this),
 ): void {
+  if (facetZoomable(this)) return zoomFacetToBounds(this, bounds);
   if (!bounds) return zoomTo(this, 1, 0, 0, duration);
 
   const t = zoomTransform((this._zoomEventTarget || this._container).node());
@@ -653,11 +709,29 @@ function zoomToBounds(
 }
 
 /**
-    Triggered on brush "brush".
+    Triggered on brush "brush": a plot that zooms along one dimension shows
+    the selection as the band it zooms to (see `spanUnzoomedDims`).
     @private
 */
-function brushBrush(this: Viz): void {
+function brushBrush(this: Viz, event: {selection: number[][] | null}): void {
   brushStyle.bind(this)();
+  const dims = zoomedDims(this);
+  if (!event?.selection || (dims.x && dims.y)) return;
+  const {left, top} = this._margin;
+  const [[x0, y0], [x1, y1]] = spanUnzoomedDims(
+    this,
+    event.selection.map(([x, y]) => [x + left, y + top]) as [
+      [number, number],
+      [number, number],
+    ],
+  );
+  this._brushGroup
+    .selectAll(".selection")
+    .attr("x", x0 - left)
+    .attr("y", y0 - top)
+    .attr("width", x1 - x0)
+    .attr("height", y1 - y0);
+  this._brushGroup.selectAll(".handle").style("display", "none");
 }
 
 /**
