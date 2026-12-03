@@ -24,13 +24,18 @@ export const MARGINAL_MAX = 120;
 /** The default gap between a strip and the plot (or its x2/y2 axis), in pixels. */
 export const MARGINAL_PADDING = 8;
 
+/** A rug strip's default thickness: the length of its ticks, in pixels. */
+export const MARGINAL_RUG_SIZE = 8;
+
 /** The marginal strips a Plot draws this render, and the room they take. */
 export interface MarginalLayout {
   axes: MarginalAxes;
   /** Each axis's marginal space (see `marginalScale`). */
   scales: {x: MarginalScale | null; y: MarginalScale | null};
-  /** Each strip's thickness. */
+  /** The thickness of a strip that isn't a rug. */
   size: number;
+  /** Each axis's strip thickness: a rug's own (see `marginalConfig.rug.size`), else `size`. */
+  sizes: {x: number; y: number};
   padding: number;
   /** The room reserved above the plot, and right of it. */
   top: number;
@@ -57,9 +62,31 @@ export function marginalSize(
 }
 
 /**
+    The strips a chart can draw of those `asked` for: a rug on any
+    continuous axis, and the other kinds only while both axes are
+    continuous (no category axis or swarm).
+    @param asked The strips `marginals` names.
+    @param scales Each axis's marginal space, null for a category axis.
+    @param discrete Whether the chart has a category axis or a swarm.
+*/
+export function allowedMarginals(
+  asked: MarginalAxes,
+  scales: {x: MarginalScale | null; y: MarginalScale | null},
+  discrete: boolean,
+): MarginalAxes {
+  const summaries = !discrete && !!scales.x && !!scales.y;
+  const allow = (axis: "x" | "y") => {
+    const kind = asked[axis];
+    if (!kind || !scales[axis]) return false;
+    return kind === "rug" || summaries ? kind : false;
+  };
+  return {x: allow("x"), y: allow("y")};
+}
+
+/**
     The marginal strips a Plot draws, or null for none: `marginals` names
-    them, and each axis gets its strip only while both axes are continuous
-    (no category axis or swarm) and that axis can place a distribution.
+    them, and each axis gets its strip only while that axis can place a
+    distribution (see `allowedMarginals`).
     @param viz The chart.
     @param area The chart area's width and height.
     @param types Each axis's scale type (`"linear"`, `"log"`, `"time"`, …).
@@ -70,22 +97,36 @@ export function resolveMarginalLayout(
   types: {x: string; y: string},
 ): MarginalLayout | null {
   const asked = resolveMarginals(viz.schema.marginals);
-  if ((!asked.x && !asked.y) || vizDiscrete(viz) || viz._swarm) return null;
+  if (!asked.x && !asked.y) return null;
   const scales = {x: marginalScale(types.x), y: marginalScale(types.y)};
-  if (!scales.x || !scales.y) return null;
+  const axes = allowedMarginals(
+    asked,
+    scales,
+    !!vizDiscrete(viz) || !!viz._swarm,
+  );
+  if (!axes.x && !axes.y) return null;
   const config = (viz.schema.marginalConfig ?? {}) as MarginalConfig;
   const size = marginalSize(config.size, area.width, area.height);
+  const rug =
+    typeof config.rug?.size === "number" && config.rug.size >= 0
+      ? config.rug.size
+      : MARGINAL_RUG_SIZE;
+  const sizes = {
+    x: axes.x === "rug" ? rug : size,
+    y: axes.y === "rug" ? rug : size,
+  };
   const padding =
     typeof config.padding === "number" && config.padding >= 0
       ? config.padding
       : MARGINAL_PADDING;
   return {
-    axes: asked,
+    axes,
     scales,
     size,
+    sizes,
     padding,
-    top: asked.x ? size + padding : 0,
-    right: asked.y ? size + padding : 0,
+    top: axes.x ? sizes.x + padding : 0,
+    right: axes.y ? sizes.y + padding : 0,
   };
 }
 
@@ -105,7 +146,9 @@ export interface MarginalBand {
     axis's height and y2 axis's width.
 */
 export function marginalBands(
-  layout: Pick<MarginalLayout, "size" | "padding">,
+  layout: Pick<MarginalLayout, "size" | "padding"> & {
+    sizes?: MarginalLayout["sizes"];
+  },
   plot: {
     xRange: number[];
     yRange: number[];
@@ -113,7 +156,11 @@ export function marginalBands(
     y2Width?: number;
   },
 ): {x: MarginalBand; y: MarginalBand} {
-  const {size, padding} = layout;
+  const {padding} = layout;
+  const {x: xSize, y: ySize} = layout.sizes ?? {
+    x: layout.size,
+    y: layout.size,
+  };
   const top = plot.yRange[0] - plot.x2Height,
     bottom = plot.yRange[1] - plot.x2Height;
   const right = plot.xRange[plot.xRange.length - 1];
@@ -122,11 +169,11 @@ export function marginalBands(
   return {
     x: {
       along: [plot.xRange[0], right],
-      across: [above, above - size],
+      across: [above, above - xSize],
     },
     y: {
       along: [top, bottom],
-      across: [beside, beside + size],
+      across: [beside, beside + ySize],
     },
   };
 }

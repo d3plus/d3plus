@@ -200,6 +200,38 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(out.marks.length, 0);
   });
 
+  it(`marginals ${renderer} — a rug draws a tick per point, on a category chart too`, async () => {
+    const out = await probeChart(src({marginals: "rug"}), extract, {
+      data,
+      renderer,
+    });
+    const xs = out.marks.filter(m => m.axis === "x");
+    const ys = out.marks.filter(m => m.axis === "y");
+    assert.strictEqual(xs.length, data.length);
+    assert.strictEqual(ys.length, data.length);
+    assert.ok(out.marks.every(m => m.kind === "rug" && m.type === "line"));
+    const {plot} = out;
+    for (const m of xs) {
+      assert.ok(m.box[3] < plot.top, `${m.key} sits above the plot`);
+      assert.ok(near(m.box[3] - m.box[1], 8), "8px long");
+    }
+    for (const m of ys) assert.ok(m.box[0] > plot.right);
+    // A LinePlot's category x axis keeps its y rug; a summary kind draws none.
+    const line = await probeChart(
+      src(
+        {marginals: {x: "rug", y: "rug"}, discrete: "x", x: "group"},
+        "LinePlot",
+      ),
+      extract,
+      {data, renderer},
+    );
+    assert.strictEqual(line.marks.filter(m => m.axis === "x").length, 0);
+    assert.strictEqual(
+      line.marks.filter(m => m.axis === "y" && m.kind === "rug").length,
+      data.length,
+    );
+  });
+
   it(`marginals ${renderer} — hiding a legend entry drops its points from the strips`, async () => {
     const out = await probeChart(
       src({marginals: "histogram"}),

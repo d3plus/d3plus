@@ -1064,12 +1064,13 @@ export interface PointLabelConfig extends Omit<
 
 /**
     What a `marginalConfig` paint accessor receives: the marginal mark being
-    drawn (a histogram bin, a box or one of its parts, or a density curve).
+    drawn (a histogram bin, a box or one of its parts, a density curve, or a
+    rug tick).
 */
 export interface MarginalMarkDatum {
   /** The axis its strip summarizes: `"x"` (the top strip) or `"y"` (the right). */
   axis: "x" | "y";
-  kind: "histogram" | "box" | "density";
+  kind: "histogram" | "box" | "density" | "rug";
   /** Its series: the legend entry's key, name and color (empty for the single series of every point). */
   series: {key: string; label: string; color: string};
   /** The source rows of the points it summarizes. */
@@ -1086,6 +1087,8 @@ export interface MarginalMarkDatum {
     lowerLimit: number;
     upperLimit: number;
   };
+  /** A rug tick's point: its value along the axis. */
+  tick?: {value: number};
 }
 
 /** A paint value for marginal marks: a constant, or an accessor of the mark and its series' index. */
@@ -1137,6 +1140,8 @@ export interface MarginalConfig extends MarginalPaintConfig {
   };
   /** Density curves (default: filled at `fillOpacity` 0.3, outlined 1.5px in the series' color). */
   density?: MarginalPaintConfig;
+  /** Rug ticks (default: 1px wide in the series' color at `strokeOpacity` 0.7), and `size`, the rug strip's thickness and so each tick's length, in pixels (default `8`; `size` above sizes the other kinds). */
+  rug?: MarginalPaintConfig & {size?: number};
 }
 
 /** An `outlier` setting: on, the rule that finds outliers, or a predicate that flags rows. */
@@ -2581,23 +2586,28 @@ export interface D3plusConfig {
       Draws the distribution of a Plot's points along its axes: the x values
       in a strip above the plot and the y values in a strip to its right,
       each lined up with its axis. `"histogram"` stacks the points in bins,
-      `"box"` draws a box plot, and `"density"` a kernel density curve; `true`
-      means `"histogram"`. `{x, y}` picks each strip (`false` or leaving one
-      out draws none). Only for a Plot with two continuous axes and no
-      `discrete` axis (Scatter, BubbleChart, ConnectedScatter); on a log or
-      time axis the strip bins and smooths along the axis as drawn. The strips split
+      `"box"` draws a box plot, `"density"` a kernel density curve, and
+      `"rug"` a short tick for each point; `true` means `"histogram"`.
+      `{x, y}` picks each strip (`false` or leaving one out draws none). A
+      rug draws along any continuous axis of any Plot (a LinePlot's values,
+      a BarChart's value axis); the other kinds only for a Plot with two
+      continuous axes and no `discrete` axis (Scatter, BubbleChart,
+      ConnectedScatter). On a log or time axis the strip bins and smooths
+      along the axis as drawn. The strips split
       the points by legend entry in their colors, and draw only the points
-      the chart shows. Hovering a point lights the bins and boxes holding it,
-      and hovering a strip's mark lights its points. Off by default.
+      the chart shows. Hovering a point lights the bins, boxes and ticks
+      holding it, and hovering a strip's mark lights its points. Off by
+      default.
   */
   marginals?:
     | boolean
     | "histogram"
     | "box"
     | "density"
+    | "rug"
     | {
-        x?: false | "histogram" | "box" | "density";
-        y?: false | "histogram" | "box" | "density";
+        x?: false | "histogram" | "box" | "density" | "rug";
+        y?: false | "histogram" | "box" | "density" | "rug";
       };
   /**
       Options for `marginals`: `size`, each strip's thickness in pixels, or
@@ -2609,7 +2619,8 @@ export interface D3plusConfig {
       keys (`fill`, `fillOpacity`, `stroke`, `strokeWidth`, `strokeOpacity`,
       `strokeDasharray`, `opacity`) at the top level style every mark, and
       under `histogram`, `box` (with its `median`, `whisker` and `outlier`
-      parts) or `density`, one kind. Each takes a value or an accessor
+      parts), `density` or `rug` (with its `size`, the ticks' length,
+      default `8`), one kind. Each takes a value or an accessor
       `(d, i)` of the mark (its `series`, `rows`, and `bin` or `box`) and
       its series' index.
   */

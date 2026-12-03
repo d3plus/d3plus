@@ -15,7 +15,7 @@ import {binEdges, type ThresholdGenerator} from "../Histogram/binData.js";
 import {densityCurves} from "../DensityPlot/densityCurves.js";
 
 /** The distribution a marginal strip draws. */
-export type MarginalKind = "histogram" | "box" | "density";
+export type MarginalKind = "histogram" | "box" | "density" | "rug";
 
 /** The strip drawn for each axis: x along the top, y along the right. */
 export interface MarginalAxes {
@@ -23,7 +23,7 @@ export interface MarginalAxes {
   y: MarginalKind | false;
 }
 
-const KINDS: MarginalKind[] = ["histogram", "box", "density"];
+const KINDS: MarginalKind[] = ["histogram", "box", "density", "rug"];
 
 const toKind = (value: unknown): MarginalKind | false =>
   KINDS.includes(value as MarginalKind) ? (value as MarginalKind) : false;
