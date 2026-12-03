@@ -334,16 +334,52 @@ export function currentControlValue(
     : initialControlValue(control);
 }
 
-/** Puts a control's earlier value on the Back history, unless the latest step is already that control's. */
+/** The one checkbox option a change toggled, or undefined when it toggled several. */
+function toggledOption(
+  prev: ControlValue,
+  next: ControlValue,
+): string | undefined {
+  const before = Array.isArray(prev) ? prev.map(String) : [];
+  const after = Array.isArray(next) ? next.map(String) : [];
+  const changed = [
+    ...after.filter(k => !before.includes(k)),
+    ...before.filter(k => !after.includes(k)),
+  ];
+  return changed.length === 1 ? changed[0] : undefined;
+}
+
+/**
+    Puts a control's earlier value on the Back history. Changes in a row to
+    the same control (to the same option, for a checkbox) are one step,
+    and a run that ends where it started is dropped.
+*/
 function recordControl(
   viz: ControlsHost,
+  control: ChartControl,
   index: number,
-  value: ControlValue,
+  prev: ControlValue,
+  next: ControlValue,
 ): void {
   const history = (viz._history ??= []);
+  const checkbox = control.type === "checkbox";
+  const option = checkbox ? toggledOption(prev, next) : undefined;
   const last = history[history.length - 1];
-  if (last && isControlsEntry(last) && last.index === index) return;
-  history.push({kind: "controls", index, value});
+  if (
+    last &&
+    isControlsEntry(last) &&
+    last.index === index &&
+    last.option === option &&
+    (!checkbox || option !== undefined)
+  ) {
+    if (JSON.stringify(last.value) === JSON.stringify(next)) history.pop();
+    return;
+  }
+  history.push({
+    kind: "controls",
+    index,
+    ...(option !== undefined ? {option} : {}),
+    value: prev,
+  });
 }
 
 /**
@@ -351,9 +387,10 @@ function recordControl(
     merges its config into the chart, announces it, and redraws the chart.
     The value it replaces goes on the Back history, unless `record` is
     false (Back itself putting a value back) or the control sets
-    `history: false`. Changes in a row to the same control are one Back
-    step, back to the value before the first of them. A value that changes
-    nothing does nothing.
+    `history: false`. Changes in a row to the same control (the same
+    option, for a checkbox) are one Back step, back to the value before the
+    first of them, and dropped when they end where they started. A value
+    that changes nothing does nothing.
     @param viz The chart.
     @param index The control's index in `controls`.
     @param value Its new value.
@@ -375,7 +412,8 @@ export function setControlValue(
   state.values[index] = next;
   applyControl(viz, state, index, control);
   settle(viz, state);
-  if (record && control.history !== false) recordControl(viz, index, prev);
+  if (record && control.history !== false)
+    recordControl(viz, control, index, prev, next);
   announceControl(viz, control, prev, next);
   viz.render?.();
 }

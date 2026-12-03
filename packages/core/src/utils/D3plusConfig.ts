@@ -1741,10 +1741,11 @@ export interface D3plusConfig {
       change goes on the Back history, so Back puts the control's earlier
       value back, and keyboard navigation's live region announces it
       ("Measure: GDP", "Americas checked"). Changes in a row to the same
-      control are one Back step, back to its value before them; a change to
-      another control, a legend click, or a drill-down starts a new one. A
-      control with `history: false` keeps its changes off the Back history
-      (they are still announced).
+      control (to the same option, for a checkbox) are one Back step, back
+      to its value before them, and no step at all when they end where they
+      started; a change to another control or option, a legend click, or a
+      drill-down starts a new one. A control with `history: false` keeps its
+      changes off the Back history (they are still announced).
 
       On a Dashboard, a control's config merges into the Dashboard's own
       config, except its `chartConfig`, which applies to every chart over the

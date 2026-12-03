@@ -103,5 +103,7 @@ export interface ControlsHistoryEntry {
   kind: "controls";
   /** The control's index in `controls`. */
   index: number;
+  /** For a checkbox, the one option its change toggled (each option's changes are a run of their own). */
+  option?: string;
   value: ControlValue;
 }

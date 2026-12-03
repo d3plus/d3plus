@@ -128,7 +128,7 @@ it("setControlValue — announces each change and puts the earlier value on the 
   assert.strictEqual(viz._keyboardNav.live.textContent, "Americas checked");
   assert.deepStrictEqual(viz._history, [
     {kind: "controls", index: 0, value: "Fast"},
-    {kind: "controls", index: 1, value: []},
+    {kind: "controls", index: 1, option: "am", value: []},
   ]);
   setControlValue(viz, 0, "Fast", false);
   assert.strictEqual(
@@ -162,6 +162,56 @@ it("setControlValue — changes in a row to one control are one Back step; anoth
   assert.strictEqual(viz._controls.values[0], "Fast");
 });
 
+it("setControlValue — a run that ends where it started is dropped, so Back undoes the change before it", () => {
+  const viz = chart([measure, year]);
+  syncControls(viz);
+  setControlValue(viz, 0, "slow");
+  setControlValue(viz, 1, 2004);
+  setControlValue(viz, 1, 2000);
+  assert.deepStrictEqual(viz._history, [
+    {kind: "controls", index: 0, value: "Fast"},
+  ]);
+  goBack(viz);
+  assert.strictEqual(viz._controls.values[0], "Fast");
+  assert.strictEqual(viz._history.length, 0);
+});
+
+it("setControlValue — each checkbox option is a run of its own", () => {
+  const viz = chart([regions]);
+  syncControls(viz);
+  toggleControlOption(viz, 0, "am", true);
+  toggleControlOption(viz, 0, "Asia", true);
+  assert.deepStrictEqual(viz._history, [
+    {kind: "controls", index: 0, option: "am", value: []},
+    {kind: "controls", index: 0, option: "Asia", value: ["am"]},
+  ]);
+  toggleControlOption(viz, 0, "Asia", false);
+  assert.strictEqual(viz._history.length, 1, "Asia on, off: dropped");
+  toggleControlOption(viz, 0, "am", false);
+  assert.strictEqual(viz._history.length, 0, "Americas back off: dropped too");
+  toggleControlOption(viz, 0, "am", true);
+  toggleControlOption(viz, 0, "am", false);
+  toggleControlOption(viz, 0, "am", true);
+  assert.deepStrictEqual(
+    viz._history,
+    [{kind: "controls", index: 0, option: "am", value: []}],
+    "Americas on, off, on: one run, from before its first toggle",
+  );
+  toggleControlOption(viz, 0, "Asia", true);
+  setControlValue(viz, 0, []);
+  assert.strictEqual(
+    viz._history.length,
+    3,
+    "a change to several options is a step of its own",
+  );
+  goBack(viz);
+  assert.deepStrictEqual(viz._controls.values[0], ["am", "Asia"]);
+  goBack(viz);
+  assert.deepStrictEqual(viz._controls.values[0], ["am"]);
+  goBack(viz);
+  assert.deepStrictEqual(viz._controls.values[0], []);
+});
+
 it("setControlValue — a control with history: false stays off the Back history, still announced", () => {
   const quiet = {...measure, history: false};
   const viz = chart([quiet, regions]);
@@ -172,7 +222,7 @@ it("setControlValue — a control with history: false stays off the Back history
   toggleControlOption(viz, 1, "am", true);
   setControlValue(viz, 0, "Fast");
   assert.deepStrictEqual(viz._history, [
-    {kind: "controls", index: 1, value: []},
+    {kind: "controls", index: 1, option: "am", value: []},
   ]);
 });
 
