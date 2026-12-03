@@ -5,7 +5,9 @@
     out of its own scene; after every paint, a renderer of the chart's kind
     (SVG or Canvas) mounted in the element paints it, with the same
     hover dimming. Its pointer events go to the chart's legend handlers, so
-    hovering, clicking, and tooltips work as they do inside the chart.
+    hovering, clicking, and tooltips work as they do inside the chart, and
+    it holds a Tab stop of its own for the keyboard (see
+    `legendTargetKeys.ts`).
 
     @module
 */
@@ -15,11 +17,16 @@ import type {Renderer, Scene, SceneEvent, SceneNode} from "@d3plus/render";
 
 import {applyLegendOpacity} from "../viz/interactionOpacity.js";
 import type {VizInstance} from "../viz/vizTypes.js";
+import {
+  legendFocusRing,
+  syncLegendKeys,
+  teardownLegendKeys,
+} from "./legendTargetKeys.js";
+import type {LegendKeysSurface} from "./legendTargetKeys.js";
 
 /** The legend drawn in another element: the element, the host inside it, and the renderer painting it. */
-export interface LegendTargetState {
+export interface LegendTargetState extends LegendKeysSurface {
   element: HTMLElement;
-  host: HTMLElement;
   kind: "svg" | "canvas";
   renderer: Renderer;
   /** The legend scene last painted there. */
@@ -63,6 +70,20 @@ export function legendTargetElement(viz: TargetHost): HTMLElement | null {
 }
 
 /**
+    Whether the legend shows because it is drawn in a `legendTarget`
+    element: there, the legend is on even on a chart whose default hides
+    it, unless `legend` was set (to `false`, or a function deciding).
+    @param viz The chart.
+*/
+export function targetLegendShown(
+  viz: TargetHost & {_defaultConfig?: () => Record<string, unknown>},
+): boolean {
+  if (!legendTargetElement(viz)) return false;
+  const defaults = viz._defaultConfig?.();
+  return !defaults || viz.schema.legend === defaults.legend;
+}
+
+/**
     The width the legend lays out at in its element: the element's width
     inside its padding, or `fallback` while it has none (not yet laid out,
     or hidden).
@@ -82,10 +103,36 @@ export function legendTargetWidth(
   return width > 0 ? width : fallback;
 }
 
+/**
+    The height the legend can take in its element: the element's own
+    height inside its padding (not counting the legend drawn there), or
+    `fallback` while it has none (an element as tall as its content).
+    @param element The element.
+    @param host The host the legend is drawn in, inside the element.
+    @param fallback The height to use when the element has none.
+*/
+export function legendTargetHeight(
+  element: HTMLElement,
+  host: HTMLElement | undefined,
+  fallback: number,
+): number {
+  const held = host?.style.height ?? "";
+  if (host) host.style.height = "0px";
+  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
+  const pad = style
+    ? (parseFloat(style.paddingTop) || 0) +
+      (parseFloat(style.paddingBottom) || 0)
+    : 0;
+  const height = element.clientHeight - pad;
+  if (host) host.style.height = held;
+  return height > 0 ? height : fallback;
+}
+
 /** Tears the target legend's renderer and host down. */
 export function releaseLegendTarget(viz: TargetHost): void {
   const state = viz._legendTarget;
   if (!state) return;
+  teardownLegendKeys(state);
   state.renderer.destroy?.();
   state.host.remove();
   viz._legendTarget = undefined;
@@ -105,7 +152,23 @@ function mountLegendTarget(
     kind === "canvas" ? new CanvasRenderer() : new SvgRenderer();
   renderer.mount({container: host, width: 1, height: 1});
   renderer.on((event: SceneEvent) => routeLegendTargetEvent(viz, event));
-  return {element, host, kind, renderer};
+  const state: LegendTargetState = {
+    element,
+    host,
+    kind,
+    renderer,
+    origin: () => surfaceRect(state),
+    repaint: () => paintLegendTarget(viz, 0),
+  };
+  return state;
+}
+
+/** The client rectangle of the surface the target legend paints on. */
+function surfaceRect(state: LegendTargetState): {left: number; top: number} {
+  const surface = state.renderer
+    .elements?.()
+    .find(el => el.localName === "svg" || el.localName === "canvas");
+  return (surface ?? state.host).getBoundingClientRect();
 }
 
 /**
@@ -175,15 +238,18 @@ export function paintLegendTarget(viz: VizInstance, duration: number): void {
     : 0;
   state.host.style.height = `${height}px`;
   state.renderer.resize(width, Math.max(1, height));
+  const nodes: SceneNode[] = node
+    ? [{type: "group", key: "viz-legend", children: [node]}]
+    : [];
+  syncLegendKeys(viz, state, nodes);
+  const ring = legendFocusRing(viz, state, nodes);
   const scene: Scene = {
     width,
     height,
     root: {
       type: "group",
       key: "root",
-      children: node
-        ? [{type: "group", key: "viz-legend", children: [node]}]
-        : [],
+      children: ring ? [...nodes, ring] : nodes,
     },
   };
   state.scene = scene;
@@ -211,9 +277,6 @@ export function legendTargetSurface(
   };
   walk(state.scene.root);
   if (!found) return undefined;
-  const surface = state.renderer
-    .elements?.()
-    .find(el => el.localName === "svg" || el.localName === "canvas");
-  const rect = (surface ?? state.host).getBoundingClientRect();
+  const rect = surfaceRect(state);
   return {scene: state.scene, origin: {left: rect.left, top: rect.top}};
 }

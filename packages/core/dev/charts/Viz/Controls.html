@@ -76,7 +76,10 @@
         <div class="viz" id="dark"></div>
       </div>
       <div>
-        <h2>Dashboard: one control drives every chart</h2>
+        <h2>
+          Dashboard: one control drives every chart, over the
+          <code>y</code> each chart sets
+        </h2>
         <div class="viz wide" id="dashboard"></div>
       </div>
     </section>
@@ -244,9 +247,18 @@
         charts: [
           {
             chart: "BarChart",
-            config: {data, groupBy: "region", x: "country", discrete: "x"},
+            config: {
+              data,
+              groupBy: "region",
+              x: "country",
+              y: "gdp",
+              discrete: "x",
+            },
           },
-          {chart: "LinePlot", config: {data, groupBy: "country", x: "year"}},
+          {
+            chart: "LinePlot",
+            config: {data, groupBy: "country", x: "year", y: "gdp"},
+          },
         ],
         chartConfig: {legend: false},
         controls: [

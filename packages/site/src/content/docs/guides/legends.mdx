@@ -216,9 +216,13 @@ See the [Plot legend inset](/core/charts/plot/#legend-inset) and [Network legend
 
 `legendTarget` (a selector or an element) draws the legend in another element
 on the page, such as a sidebar beside the chart, and the chart takes its
-margin back. Hovering, clicks, tooltips, and Back work as they do inside the
-chart, and linked charts follow it. It lays out at the element's width, as a
-column when the element is taller than wide. See the
+margin back. Hovering, clicks, tooltips, Back, and the keyboard (a Tab stop of
+its own) work as they do inside the chart, and linked charts follow it. It
+shows even where the chart hides its legend by default, unless `legend` is
+`false`. It lays out at the element's width with the chart's `legendConfig`;
+without a `direction` or `align` there, it is a column down an element taller
+than it is wide, and centered rows otherwise. Saved images draw it back in, on
+the side `legendPosition` names. See the
 [legend in another element example](/core/charts/viz/#legend-in-another-element).
 
 ```jsx

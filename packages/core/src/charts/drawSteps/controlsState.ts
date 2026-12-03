@@ -8,7 +8,12 @@
     shows only when it passes them all, and a checkbox's checked options'
     filters keep the rows that pass any of them. Every other key merges into
     the chart's config with `config()`; a key a checkbox option set goes back
-    to its earlier value once no checked option sets it.
+    to its earlier value once no checked option sets it. On a Dashboard, a
+    control's `chartConfig` applies over each chart's own config (see
+    `applyChartConfig`), so the reader's latest choice wins.
+
+    Every change goes on the chart's Back history and is announced through
+    its keyboard navigation's live region (see `controlsAnnounce.ts`).
 
     @module
 */
@@ -16,7 +21,9 @@
 import type {DataPoint} from "@d3plus/data";
 
 import {mergeConfig} from "../../fluent.js";
-import type {VizInstance} from "../viz/vizTypes.js";
+import {isControlsEntry} from "../viz/history.js";
+import type {HistoryEntry, VizInstance} from "../viz/vizTypes.js";
+import {announceControl} from "./controlsAnnounce.js";
 import type {
   ChartControl,
   ControlOption,
@@ -40,6 +47,8 @@ export interface ControlsState {
   filters: (RowFilter | undefined)[];
   /** Each checkbox's keys, as they were before its options first set them. */
   saved: ControlPatch[];
+  /** On a Dashboard, each control's `chartConfig` for its current value. */
+  charts: (ControlPatch | undefined)[];
 }
 
 /** The parts of a chart the controls read and write. */
@@ -47,12 +56,20 @@ export type ControlsHost = Pick<VizInstance, "schema"> &
   Partial<
     Pick<
       VizInstance,
-      "_controls" | "_controlsFilter" | "_inheritedControlsFilter" | "_ssr"
+      | "_controls"
+      | "_controlsFilter"
+      | "_inheritedControlsFilter"
+      | "_controlsChartConfig"
+      | "_keyboardNav"
+      | "_ssr"
     >
   > & {
     config?: (patch: ControlPatch) => unknown;
     render?: () => unknown;
-    _controlsFrame?: number;
+    _history?: HistoryEntry[];
+    _dashboard?: {
+      children?: {chart: Partial<Pick<VizInstance, "_keyboardNav">>}[];
+    };
   };
 
 const TYPES = new Set(["buttons", "select", "checkbox", "slider", "text"]);
@@ -243,8 +260,18 @@ function applyControl(
   index: number,
   control: ChartControl,
 ): void {
-  const {config, filter} = controlPatch(control, state.values[index]);
+  const patch = controlPatch(control, state.values[index]);
+  const {filter} = patch;
+  let {config} = patch;
   state.filters[index] = filter;
+  if (viz._dashboard) {
+    const {chartConfig, ...own} = config;
+    state.charts[index] =
+      chartConfig && typeof chartConfig === "object"
+        ? (chartConfig as ControlPatch)
+        : undefined;
+    config = own;
+  }
   if (control.type === "checkbox") {
     const saved = (state.saved[index] ||= {});
     const restore: ControlPatch = {};
@@ -275,10 +302,23 @@ export function syncControls(viz: ControlsHost): void {
     values: controls.map(initialControlValue),
     filters: [],
     saved: [],
+    charts: [],
   };
+  if (viz._controls && viz._history)
+    viz._history = viz._history.filter(e => !isControlsEntry(e));
   viz._controls = state;
   controls.forEach((control, i) => applyControl(viz, state, i, control));
+  settle(viz, state);
+}
+
+/** Combines every control's filter, and on a Dashboard their `chartConfig`s in order. */
+function settle(viz: ControlsHost, state: ControlsState): void {
   viz._controlsFilter = combineFilters(state.filters, "all");
+  if (!viz._dashboard) return;
+  const charts = state.charts.filter((c): c is ControlPatch => Boolean(c));
+  viz._controlsChartConfig = charts.length
+    ? charts.reduce<ControlPatch>((t, c) => mergeConfig(t, c), {})
+    : undefined;
 }
 
 /** The control's current value (see `syncControls`), or its first value before the chart has drawn. */
@@ -295,35 +335,21 @@ export function currentControlValue(
 }
 
 /**
-    Redraws the chart for a control's new value: at once, or for a slider or
-    text input (which change many times in a row while dragged or typed in),
-    once per animation frame.
-*/
-function redraw(viz: ControlsHost, continuous: boolean): void {
-  if (!viz.render) return;
-  if (!continuous || typeof requestAnimationFrame !== "function") {
-    viz.render();
-    return;
-  }
-  if (viz._controlsFrame !== undefined) return;
-  viz._controlsFrame = requestAnimationFrame(() => {
-    viz._controlsFrame = undefined;
-    viz.render?.();
-  });
-}
-
-/**
     Gives control `index` a new value (made valid, see `controlValue`),
-    merges its config into the chart, and redraws it. A value that changes
-    nothing does nothing.
+    merges its config into the chart, announces it, and redraws the chart.
+    The value it replaces goes on the Back history, unless `record` is
+    false (Back itself putting a value back). A value that changes nothing
+    does nothing.
     @param viz The chart.
     @param index The control's index in `controls`.
     @param value Its new value.
+    @param record Whether the change goes on the Back history.
 */
 export function setControlValue(
   viz: ControlsHost,
   index: number,
   value: unknown,
+  record = true,
 ): void {
   syncControls(viz);
   const state = viz._controls!;
@@ -334,8 +360,11 @@ export function setControlValue(
   if (JSON.stringify(prev) === JSON.stringify(next)) return;
   state.values[index] = next;
   applyControl(viz, state, index, control);
-  viz._controlsFilter = combineFilters(state.filters, "all");
-  redraw(viz, control.type === "slider" || control.type === "text");
+  settle(viz, state);
+  if (record)
+    (viz._history ??= []).push({kind: "controls", index, value: prev});
+  announceControl(viz, control, prev, next);
+  viz.render?.();
 }
 
 /** Toggles a checkbox option on or off (see `setControlValue`). */

@@ -130,7 +130,13 @@ change the chart's config. Each control has a `type`, a `label`, and either
 choosing it merges into the chart, or a `config` function of its value
 (`slider`, `text`). `value` sets the one chosen first (by default the first
 option, a slider's `min`, or no text), and the chart draws with it from the
-start. A control keeps showing its value however the chart redraws.
+start. A control keeps showing its value however the chart redraws. A slider
+applies its value once released (or stepped with a key), showing it as it is
+dragged, and a text input on Enter or once left.
+
+Every change goes on the chart's Back history, so the Back button puts the
+control's earlier value back, and the chart's keyboard navigation announces
+it to screen readers ("Measure: GDP", "Americas checked").
 
 A control's `filter` never replaces the chart's own `filter`: it applies on
 top of it, and of every other control's. A checkbox merges the configs of its
@@ -154,11 +160,11 @@ Filter by region with a dropdown in the menu:
 
 <Playground chart="Treemap" code={controlsRegion} controls={[]} height={320} />
 
-Pick a year with a slider (dragging it redraws once a frame):
+Pick a year with a slider:
 
 <Playground chart="BarChart" code={controlsYear} controls={[]} height={320} />
 
-Filter by typing:
+Filter by typing (press Enter to apply):
 
 <Playground chart="Treemap" code={controlsText} controls={[]} height={320} />
 
@@ -282,10 +288,18 @@ clicks off the history, so Back only steps out of drill-downs.
 element on the page, such as a sidebar or a strip under the chart, and the
 chart takes the legend's margin back. It is the same legend: hovering an entry
 highlights it in the chart and shows its tooltip, clicks hide and solo entries
-(with Back to undo them), and linked charts follow it. It lays out at the
-element's width, as a column when the element is taller than wide, and paints
-with the chart's renderer. Set it back to `false` to draw the legend in the
-chart again.
+(with Back to undo them), and linked charts follow it. It holds a Tab stop of
+its own, where the element sits in the page: the arrow keys move between its
+entries, Enter hides or shows one, and Shift+Enter highlights it.
+
+The legend shows even on a chart that hides it by default (set `legend: false`
+to hide it). It lays out at the element's width with the chart's own
+`legendConfig`, so `direction`, `align`, and `padding` work as they do inside
+the chart; where `legendConfig` sets no `direction` or `align`, it is a column
+down an element taller than it is wide, and centered rows otherwise. Saved
+images and `toSVGString()` draw it back in, on the side `legendPosition`
+names. Set `legendTarget` back to `false` to draw the legend in the chart
+again.
 
 <Playground chart="BarChart" code={legendTarget} controls={[]} height={300} />
 

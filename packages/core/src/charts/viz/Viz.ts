@@ -34,6 +34,7 @@ import {reportHandlerError} from "./reportHandlerError.js";
 import {vizClassNameTargets} from "./vizClassName.js";
 import {themeBackground} from "./vizTheme.js";
 import {applyClassName, withRootClasses} from "../../utils/className.js";
+import {targetLegendMarkup} from "../features/legendExport.js";
 import {handleAxisTooltip} from "../features/axisTooltip.js";
 import {axisTooltipTarget} from "../../components/Axis/axisTooltipTargets.js";
 import {
@@ -336,11 +337,15 @@ export default class Viz extends VizBase {
       `""` if the chart has not been rendered yet. Both backends support this:
       the SVG backend returns its live `<svg>`, the canvas backend re-renders the
       retained scene through a throwaway SVG backend. Its root element carries
-      the chart's `className`. Primarily used for server-side rendering (see
-      `@d3plus/ssr`).
+      the chart's `className`. A legend drawn in a `legendTarget` element is
+      composed back in, on the side its `legendPosition` names. Primarily
+      used for server-side rendering (see `@d3plus/ssr`).
   */
   toSVGString(): string {
-    const markup = this._sceneRenderer?.toSVGString?.() ?? "";
+    const markup =
+      targetLegendMarkup(this as unknown as VizInstance) ??
+      this._sceneRenderer?.toSVGString?.() ??
+      "";
     return withRootClasses(markup, this.schema.className);
   }
 

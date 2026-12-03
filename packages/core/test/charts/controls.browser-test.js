@@ -130,6 +130,14 @@ for (const renderer of ["svg", "canvas"]) {
         slider.value = "2020";
         slider.dispatchEvent(new Event("input", {bubbles: true}));
         await window.settle();
+        out.dragging = [
+          viz._filteredData.map(d => d.year)[0],
+          q(".d3plus-control-output").textContent,
+        ];
+        q(".d3plus-control-slider").dispatchEvent(
+          new Event("change", {bubbles: true}),
+        );
+        await window.settle();
         out.year = [
           viz._filteredData.map(d => d.year),
           q(".d3plus-control-slider").value,
@@ -138,8 +146,13 @@ for (const renderer of ["svg", "canvas"]) {
         const text = q(".d3plus-control-text");
         text.value = "zz";
         text.dispatchEvent(new Event("input", {bubbles: true}));
+        text.dispatchEvent(new Event("change", {bubbles: true}));
         await window.settle();
         out.text = [window.drawn(viz), q(".d3plus-control-text").value];
+        const live = () =>
+          document.querySelector("#viz .d3plus-keyboard-nav [aria-live]")
+            .textContent;
+        out.announced = live();
         viz.render();
         await window.settle();
         out.redrawn = [
@@ -149,6 +162,22 @@ for (const renderer of ["svg", "canvas"]) {
           q(".d3plus-control-select").value,
           q(".d3plus-control-slider").value,
           q(".d3plus-control-text").value,
+        ];
+        q(".back-control").click();
+        await window.settle();
+        out.back = [q(".d3plus-control-text").value, window.drawn(viz), live()];
+        q(".back-control").click();
+        await window.settle();
+        out.back2 = [q(".d3plus-control-slider").value, live()];
+        q(".back-control").click();
+        q(".back-control").click();
+        await window.settle();
+        out.back4 = [
+          viz._yKey,
+          !!q(".back-control"),
+          q('.d3plus-control-option[data-option="GDP"]').getAttribute(
+            "aria-checked",
+          ),
         ];
         return out;
       }),
@@ -173,6 +202,19 @@ for (const renderer of ["svg", "canvas"]) {
       "false",
     ]);
     assert.deepStrictEqual(out.region, [1, "Asia"]);
+    assert.deepStrictEqual(
+      out.dragging,
+      [2022, "2020"],
+      "dragging shows the value without applying it",
+    );
+    assert.strictEqual(out.announced, "Country: zz");
+    assert.deepStrictEqual(out.back, ["", 1, "Country: "]);
+    assert.deepStrictEqual(out.back2, ["2022", "Year: 2022"]);
+    assert.deepStrictEqual(
+      out.back4,
+      ["gdp", false, "true"],
+      "Back undoes every change in turn",
+    );
     assert.deepStrictEqual(out.year, [[2020], "2020", "2020"]);
     assert.deepStrictEqual(out.text, [0, "zz"]);
     assert.deepStrictEqual(
@@ -315,7 +357,7 @@ for (const renderer of ["svg", "canvas"]) {
     assert.deepStrictEqual(out.keys, ["Europe", "Asia", "SELECT"]);
   });
 
-  it(`[${renderer}] a Dashboard's controls drive every chart: chartConfig reaches them, a filter filters them all`, async () => {
+  it(`[${renderer}] a Dashboard's controls drive every chart: chartConfig wins over each chart's own y, a filter filters them all`, async () => {
     const out = await render(
       "<div id='dash' style='width:900px;height:400px'></div>",
       page(async ({rows, renderer}) => {
@@ -328,11 +370,21 @@ for (const renderer of ["svg", "canvas"]) {
             charts: [
               {
                 chart: "BarChart",
-                config: {data: rows, groupBy: "country", x: "country"},
+                config: {
+                  data: rows,
+                  groupBy: "country",
+                  x: "country",
+                  y: "gdp",
+                },
               },
               {
                 chart: "LinePlot",
-                config: {data: rows, groupBy: "country", x: "year"},
+                config: {
+                  data: rows,
+                  groupBy: "country",
+                  x: "year",
+                  y: "gdp",
+                },
               },
             ],
             chartConfig: {legend: false},
@@ -365,6 +417,7 @@ for (const renderer of ["svg", "canvas"]) {
         await window.settle();
         await window.settle();
         out.measure = ys();
+        out.said = charts()[0]._keyboardNav.live.textContent;
         const select = document.querySelector("#dash .d3plus-control-select");
         select.value = "Asia";
         select.dispatchEvent(new Event("change", {bubbles: true}));
@@ -373,13 +426,20 @@ for (const renderer of ["svg", "canvas"]) {
         out.filtered = charts().map(ch => [
           ...new Set(ch._filteredData.map(d => d.country)),
         ]);
+        document.querySelector("#dash .back-control").click();
+        document.querySelector("#dash .back-control").click();
+        await window.settle();
+        await window.settle();
+        out.back = ys();
         return out;
       }),
       {rows, renderer},
     );
     assert.deepStrictEqual(out.first, ["gdp", "gdp"]);
     assert.deepStrictEqual(out.measure, ["population", "population"]);
+    assert.strictEqual(out.said, "Measure: Population", "announced");
     assert.deepStrictEqual(out.filtered, [["Japan"], ["Japan"]]);
+    assert.deepStrictEqual(out.back, ["gdp", "gdp"], "Back on the dashboard");
   });
 }
 

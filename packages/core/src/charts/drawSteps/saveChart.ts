@@ -7,17 +7,33 @@
     tooltips live in HTML outside that element, so they never reach the
     file. An SVG file from a Canvas chart re-renders the retained scene
     through the SVG backend (`viz.toSVGString()`), and a Dashboard is always
-    saved from that scene, which holds its charts.
+    saved from that scene, which holds its charts, as is a chart whose
+    legend is drawn in a `legendTarget` element (composed back in).
 
     @module
 */
 import {saveElement} from "@d3plus/export";
 
 import type {SaveControlConfig, SaveFormat} from "../../utils/D3plusConfig.js";
+import {hasTargetLegend} from "../features/legendExport.js";
 import {chartBackground} from "../viz/backgroundInk.js";
 import type Viz from "../viz/Viz.js";
+import type {VizInstance} from "../viz/vizTypes.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+
+/**
+    Whether the chart saves from its scene re-rendered as SVG on either
+    renderer: a Dashboard, whose charts draw outside its own surface, or a
+    chart whose legend is drawn in a `legendTarget` element, composed back
+    in (see `withTargetLegend`).
+*/
+function savesFromScene(viz: Viz): boolean {
+  return (
+    Boolean(viz._vectorSave) ||
+    hasTargetLegend(viz as unknown as Pick<VizInstance, "_legendTarget">)
+  );
+}
 
 /** Every format the download button can save, in its default menu order. */
 export const SAVE_FORMATS: SaveFormat[] = ["png", "svg", "jpg"];
@@ -139,7 +155,7 @@ export function svgForSave(
   background: string | false,
 ): SVGSVGElement | null {
   let svg: Element | null = null;
-  if (viz._renderer === "canvas" || viz._vectorSave) {
+  if (viz._renderer === "canvas" || savesFromScene(viz)) {
     const markup = viz.toSVGString();
     if (markup) {
       const doc = new DOMParser().parseFromString(markup, "image/svg+xml");
@@ -271,7 +287,7 @@ export function saveChart(viz: Viz, format: SaveFormat): void {
   // A chart drawn partly outside its own surface (a Dashboard) only has all of
   // itself in that scene.
   if (
-    (viz._vectorSave ||
+    (savesFromScene(viz) ||
       (viz._renderer === "canvas" &&
         canvasTooCoarse(
           target as HTMLCanvasElement,

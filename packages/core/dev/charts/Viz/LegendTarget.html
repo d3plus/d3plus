@@ -5,7 +5,7 @@
     <title>LegendTarget · Viz</title>
     <meta
       name="description"
-      content="legendTarget draws a chart's own legend in another page element (hover, hide/solo clicks, tooltips, Back): a sidebar, a strip under a chart, one legend for a link group, a Dashboard's merged legend, and a button turning it on and off."
+      content="legendTarget draws a chart's own legend in another page element (hover, hide/solo clicks, tooltips, Back, its own Tab stop): a sidebar, a strip under a chart (whose legend is hidden by default), one legend for a link group, the saved image with the legend drawn back in, a Dashboard's merged legend, and a button turning it on and off."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -89,6 +89,14 @@
         <div class="strip" id="link-legend" style="width: 688px"></div>
       </div>
       <div>
+        <h2>
+          The sidebar chart saved (<code>toSVGString()</code>): its legend drawn
+          back in
+          <button id="save" type="button">Save again</button>
+        </h2>
+        <img id="saved" alt="The sidebar chart, saved" />
+      </div>
+      <div>
         <h2>A Dashboard's merged legend, above it</h2>
         <div class="strip" id="dash-legend" style="width: 1000px"></div>
         <div class="wide" id="dash"></div>
@@ -110,7 +118,7 @@
       },
     );
 
-    new d3plus.BarChart()
+    const side = new d3plus.BarChart()
       .select("#side")
       .config({
         data,
@@ -120,7 +128,13 @@
         stacked: true,
         legendTarget: "#side-legend",
       })
-      .render();
+      .render(save);
+    function save() {
+      const markup = side.toSVGString();
+      document.getElementById("saved").src =
+        `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+    }
+    document.getElementById("save").addEventListener("click", save);
 
     const strip = new d3plus.LinePlot().select("#strip").config({
       data,
@@ -146,7 +160,6 @@
         groupBy: "id",
         sum: "value",
         link: "legend-target",
-        legend: true,
         legendTarget: "#link-legend",
       })
       .render();

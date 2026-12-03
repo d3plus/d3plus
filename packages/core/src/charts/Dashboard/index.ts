@@ -37,6 +37,7 @@ import {
 } from "./dashboardRender.js";
 import type {DashboardHost, DashboardState} from "./dashboardRender.js";
 import {composeDashboardScene, sceneMarkup} from "./dashboardScene.js";
+import {withTargetLegend} from "../features/legendExport.js";
 import type {DashboardPart} from "./dashboardScene.js";
 
 let dashboardCount = 0;
@@ -218,7 +219,12 @@ export default class Dashboard extends DashboardChart {
   toSVGString(): string {
     if (!this._sceneRenderer) return "";
     return withRootClasses(
-      sceneMarkup(this._compositeScene()),
+      sceneMarkup(
+        withTargetLegend(
+          this as unknown as VizInstance,
+          this._compositeScene(),
+        ),
+      ),
       this.schema.className,
     );
   }

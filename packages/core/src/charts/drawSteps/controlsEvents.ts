@@ -8,7 +8,11 @@
 */
 
 import type Viz from "../viz/Viz.js";
-import {controlPanelHtml, syncControlsDom} from "./controlsMarkup.js";
+import {
+  controlPanelHtml,
+  showSliderValue,
+  syncControlsDom,
+} from "./controlsMarkup.js";
 import {
   chartControls,
   currentControlValue,
@@ -50,23 +54,44 @@ function onOption(viz: Viz, e: Event): void {
   refresh(viz);
 }
 
+/** Applies a slider's or text input's value: on release, a keyboard step, Enter, or leaving the field. */
+function commit(viz: Viz, e: Event, selector: string): void {
+  const hit = target(e, selector);
+  if (!hit) return;
+  const el = hit.el as HTMLInputElement;
+  delete el.dataset.pending;
+  setControlValue(
+    viz,
+    hit.index,
+    el.type === "range" ? Number(el.value) : el.value,
+  );
+  refresh(viz);
+}
+
+/** A slider being dragged, or a text input being typed in: shows the value without applying it. */
+function pending(viz: Viz, e: Event, selector: string): void {
+  const hit = target(e, selector);
+  if (!hit) return;
+  const el = hit.el as HTMLInputElement;
+  el.dataset.pending = "1";
+  const control = chartControls(viz)[hit.index];
+  if (control && el.type === "range")
+    showSliderValue(control, el, Number(el.value));
+}
+
 /**
     The delegated handlers of every control, for a panel's `events` map:
     clicks on buttons and menu items, a checkbox or dropdown's change, and
-    a slider or text input's input.
+    a slider's or text input's change (a slider applies once released or
+    stepped with a key, a text input on Enter or once left), showing a
+    slider's value while it is dragged.
     @param viz The chart.
 */
 export function controlsEvents(
   viz: Viz,
 ): Record<string, Record<string, (e: Event) => void>> {
-  const field =
-    (selector: string, read: (el: HTMLInputElement) => unknown) =>
-    (e: Event) => {
-      const hit = target(e, selector);
-      if (!hit) return;
-      setControlValue(viz, hit.index, read(hit.el as HTMLInputElement));
-      refresh(viz);
-    };
+  const slider = ".d3plus-control-slider";
+  const text = ".d3plus-control-text";
   return {
     ".d3plus-control-option": {click: (e: Event) => onOption(viz, e)},
     ".d3plus-control-check": {
@@ -84,13 +109,18 @@ export function controlsEvents(
       },
     },
     ".d3plus-control-select": {
-      change: field(".d3plus-control-select", el => el.value),
+      change: (e: Event) => commit(viz, e, ".d3plus-control-select"),
     },
-    ".d3plus-control-slider": {
-      input: field(".d3plus-control-slider", el => Number(el.value)),
+    [slider]: {
+      input: (e: Event) => pending(viz, e, slider),
+      change: (e: Event) => commit(viz, e, slider),
     },
-    ".d3plus-control-text": {
-      input: field(".d3plus-control-text", el => el.value),
+    [text]: {
+      input: (e: Event) => pending(viz, e, text),
+      change: (e: Event) => commit(viz, e, text),
+      keydown: (e: Event) => {
+        if ((e as KeyboardEvent).key === "Enter") commit(viz, e, text);
+      },
     },
   };
 }

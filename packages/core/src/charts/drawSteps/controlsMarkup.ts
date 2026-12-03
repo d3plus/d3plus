@@ -15,6 +15,7 @@ import {fontFamily, fontFamilyStringify} from "@d3plus/text";
 
 import type Viz from "../viz/Viz.js";
 import {escapeHtml} from "./controlButtonStyle.js";
+import {formatSlider} from "./controlsAnnounce.js";
 import {
   chartControls,
   currentControlValue,
@@ -98,13 +99,6 @@ function outputHtml(control: ChartControl, index: number): string {
     formatSlider(control, max).length,
   );
   return `<output class="d3plus-control-output" data-control="${index}" aria-hidden="true" style="${styleText(CONTROL_LABEL_STYLE, {opacity: "1", "font-weight": "400", "min-width": `${chars}ch`, "font-variant-numeric": "tabular-nums"})}"></output>`;
-}
-
-/** A slider's value as its readout and `aria-valuetext` show it. */
-export function formatSlider(control: ChartControl, value: number): string {
-  if (control.type === "slider" && typeof control.format === "function")
-    return `${control.format(value)}`;
-  return `${value}`;
 }
 
 /** The attributes shared by every form element of control `index`. */
@@ -273,11 +267,29 @@ function syncField(
     return;
   }
   const text = `${value}`;
-  // The text input someone is typing in already shows its value.
-  const typing = el.type === "text" && el === el.ownerDocument.activeElement;
-  if (el.value !== text && !typing) el.value = text;
-  if (el.type !== "range") return;
-  const shown = formatSlider(control, Number(value));
+  // A text input someone is typing in, or a slider being dragged, already
+  // shows the value it will apply.
+  const typing =
+    (el.type === "text" && el === el.ownerDocument.activeElement) ||
+    el.dataset.pending === "1";
+  if (typing) return;
+  if (el.value !== text) el.value = text;
+  if (el.type === "range") showSliderValue(control, el, Number(value));
+}
+
+/**
+    Shows a slider's value in its readout and `aria-valuetext`: its applied
+    value, or the one it is being dragged to.
+    @param control The slider.
+    @param el Its `<input type="range">`.
+    @param value The value to show.
+*/
+export function showSliderValue(
+  control: ChartControl,
+  el: HTMLInputElement | HTMLSelectElement,
+  value: number,
+): void {
+  const shown = formatSlider(control, value);
   el.setAttribute("aria-valuetext", shown);
   el.parentElement?.parentElement
     ?.querySelectorAll<HTMLElement>(

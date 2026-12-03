@@ -99,7 +99,7 @@ Every chart takes the dashboard's `theme`, `locale`, and renderer. `chartConfig`
 
 ## Controls
 
-A dashboard's `controls` drive the whole figure. A control's `config` merges into the dashboard, so `chartConfig` in it reaches every chart (a chart's own config still wins), and its `filter` filters every chart's rows (and the merged legend's), on top of each chart's own `filter`. Here the buttons switch every chart's measure and the dropdown keeps one region. See [Viz controls](/core/charts/viz/#controls) for every type and placement.
+A dashboard's `controls` drive the whole figure. A control's `config` merges into the dashboard, except its `chartConfig`, which applies to every chart over the chart's own config: the reader's latest choice wins, even where a chart sets the same key itself. Its `filter` filters every chart's rows (and the merged legend's), on top of each chart's own `filter`. Here both charts set `y` themselves, the buttons switch every chart's measure, and the dropdown keeps one region. See [Viz controls](/core/charts/viz/#controls) for every type and placement.
 
 <Playground chart="Dashboard" code={dashboardControls} controls={[]} />
 

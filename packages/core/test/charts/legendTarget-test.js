@@ -3,12 +3,22 @@ import assert from "assert";
 import {useJsdom} from "~test/jsdom.js";
 import {
   legendTargetElement,
+  legendTargetHeight,
   legendTargetSurface,
   legendTargetWidth,
   releaseLegendTarget,
   routeLegendTargetEvent,
   tagInteractionGroup,
+  targetLegendShown,
 } from "../../src/charts/features/legendTarget.ts";
+import {
+  legendFocusRing,
+  legendKeyTargets,
+  syncLegendKeys,
+  teardownLegendKeys,
+} from "../../src/charts/features/legendTargetKeys.ts";
+import {hasTargetLegend} from "../../src/charts/features/legendExport.ts";
+import {BarChart, SlopeChart} from "../../index.ts";
 
 useJsdom();
 
@@ -120,4 +130,174 @@ it("legendTargetSurface — the target's scene and origin for a node painted the
     undefined,
   );
   assert.strictEqual(legendTargetSurface({}, node), undefined);
+});
+
+it("targetLegendShown — a target shows the chart's legend unless `legend` was set", () => {
+  const el = document.createElement("div");
+  document.body.appendChild(el);
+  const slope = new SlopeChart();
+  assert.strictEqual(targetLegendShown(slope), false, "no target");
+  slope.legendTarget(el);
+  assert.strictEqual(targetLegendShown(slope), true, "hidden by default");
+  slope.legend(false);
+  assert.strictEqual(targetLegendShown(slope), false, "set to false");
+  const bar = new BarChart().legendTarget(el).legend(() => true);
+  assert.strictEqual(targetLegendShown(bar), false, "a function decides");
+});
+
+/** A legend scene of three swatches in a row, under the "viz-legend" root group. */
+function legendNodes() {
+  const swatch = (id, x) => ({
+    type: "rect",
+    key: `legend-${id}`,
+    x,
+    y: 0,
+    width: 10,
+    height: 10,
+    datum: {id},
+    index: 0,
+    aria: {label: `Entry ${id}`},
+  });
+  return [
+    {
+      type: "group",
+      key: "viz-legend",
+      children: [swatch("a", 0), swatch("b", 40), swatch("c", 80)],
+    },
+  ];
+}
+
+it("legendKeyTargets — a target legend's entries, in reading order", () => {
+  assert.deepStrictEqual(
+    legendKeyTargets(legendNodes()).map(t => [t.node.key, t.group]),
+    [
+      ["legend-a", "legend"],
+      ["legend-b", "legend"],
+      ["legend-c", "legend"],
+    ],
+  );
+  assert.deepStrictEqual(legendKeyTargets([]), []);
+});
+
+it("syncLegendKeys and teardownLegendKeys — a named Tab stop in the element, while it has entries", () => {
+  const viz = new BarChart();
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const surface = {host, origin: () => ({left: 0, top: 0}), repaint() {}};
+  syncLegendKeys(viz, surface, legendNodes());
+  const tab = host.querySelector(".d3plus-keyboard-nav");
+  assert.strictEqual(tab.getAttribute("tabindex"), "0");
+  assert.strictEqual(tab.getAttribute("aria-label"), "Legend");
+  assert.strictEqual(
+    tab.getAttribute("aria-roledescription"),
+    "interactive legend",
+  );
+  assert.ok(
+    document
+      .getElementById(tab.getAttribute("aria-describedby"))
+      .textContent.includes("legend entries"),
+  );
+  syncLegendKeys(viz, surface, []);
+  assert.strictEqual(
+    host.querySelector(".d3plus-keyboard-nav"),
+    null,
+    "no entries",
+  );
+  syncLegendKeys(viz.keyboardNav(false), surface, legendNodes());
+  assert.strictEqual(
+    host.querySelector(".d3plus-keyboard-nav"),
+    null,
+    "keyboardNav off",
+  );
+  viz.keyboardNav(true);
+  syncLegendKeys(viz, surface, legendNodes());
+  teardownLegendKeys(surface);
+  assert.strictEqual(surface.keys, undefined);
+  assert.strictEqual(host.querySelector(".d3plus-keyboard-nav"), null);
+});
+
+it("the target legend's keys — arrows move and announce, Enter clicks, Escape leaves; the ring follows", () => {
+  const viz = new BarChart();
+  const sent = [];
+  viz._dispatchPick = e =>
+    sent.push([e.type, e.pick?.node.key ?? null, e.nativeEvent.shiftKey]);
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  let repaints = 0;
+  const surface = {
+    host,
+    origin: () => ({left: 0, top: 0}),
+    repaint: () => repaints++,
+  };
+  const nodes = legendNodes();
+  syncLegendKeys(viz, surface, nodes);
+  const tab = host.querySelector(".d3plus-keyboard-nav");
+  const key = (k, shiftKey = false) =>
+    tab.dispatchEvent(
+      new KeyboardEvent("keydown", {key: k, shiftKey, bubbles: true}),
+    );
+  tab.dispatchEvent(new Event("focus"));
+  assert.strictEqual(surface.keys.current, "legend-a");
+  assert.strictEqual(surface.keys.live.textContent, "Entry a");
+  assert.strictEqual(legendFocusRing(viz, surface, nodes).key, "viz-focus");
+  key("ArrowRight");
+  assert.strictEqual(surface.keys.current, "legend-b");
+  key("End");
+  assert.strictEqual(surface.keys.current, "legend-c");
+  key("Enter", true);
+  key("Escape");
+  assert.strictEqual(surface.keys.current, null);
+  assert.strictEqual(legendFocusRing(viz, surface, nodes), null);
+  assert.deepStrictEqual(sent, [
+    ["mouseenter", "legend-a", false],
+    ["mousemove", "legend-a", false],
+    ["mouseleave", null, false],
+    ["mouseenter", "legend-b", false],
+    ["mousemove", "legend-b", false],
+    ["mouseleave", null, false],
+    ["mouseenter", "legend-c", false],
+    ["mousemove", "legend-c", false],
+    ["click", "legend-c", true],
+    ["mouseleave", null, false],
+  ]);
+  assert.ok(repaints >= 4);
+});
+
+it("hasTargetLegend — a legend drawn in another element, with entries", () => {
+  assert.strictEqual(hasTargetLegend({}), false);
+  const scene = children => ({
+    width: 1,
+    height: 1,
+    root: {type: "group", key: "root", children},
+  });
+  assert.strictEqual(
+    hasTargetLegend({_legendTarget: {scene: scene([])}}),
+    false,
+  );
+  assert.strictEqual(
+    hasTargetLegend({_legendTarget: {scene: scene(legendNodes())}}),
+    true,
+  );
+});
+
+it("legendTargetHeight — the element's own height inside its padding, not counting the legend; else the fallback", () => {
+  const el = document.createElement("div");
+  el.style.padding = "4px 0 6px";
+  const host = document.createElement("div");
+  host.style.height = "120px";
+  el.appendChild(host);
+  document.body.appendChild(el);
+  let seen;
+  Object.defineProperty(el, "clientHeight", {
+    configurable: true,
+    get: () => {
+      seen = host.style.height;
+      return 210;
+    },
+  });
+  assert.strictEqual(legendTargetHeight(el, host, 50), 200);
+  assert.strictEqual(seen, "0px", "measured without the legend");
+  assert.strictEqual(host.style.height, "120px", "and put back");
+  Object.defineProperty(el, "clientHeight", {configurable: true, value: 10});
+  assert.strictEqual(legendTargetHeight(el, undefined, 50), 50);
 });

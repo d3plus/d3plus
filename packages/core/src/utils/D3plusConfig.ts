@@ -1724,9 +1724,11 @@ export interface D3plusConfig {
         key it set goes back to its earlier value once no checked option
         sets it. `value` lists the options checked at first.
       - `"slider"` takes `min`, `max`, `step`, and `config: value => ({…})`,
-        and shows its value beside it (`format` formats it). `value` is its
-        first value, `min` by default.
-      - `"text"` takes `config: text => ({…})` and a `placeholder`.
+        and shows its value beside it (`format` formats it) as it is dragged;
+        the value applies once the slider is released or stepped with a key.
+        `value` is its first value, `min` by default.
+      - `"text"` takes `config: text => ({…})` and a `placeholder`; the text
+        applies on Enter, or once the input is left.
 
       A `filter` in a control's config doesn't replace the chart's own
       `filter`: it applies on top of it, so a row shows only when it passes
@@ -1735,11 +1737,15 @@ export interface D3plusConfig {
       menu at the right end of the zoom buttons by default, in a Controls
       section, each under its label, and the menu shows whether or not the
       chart zooms. `position` places one elsewhere (see `controlsConfig`).
-      The controls keep showing their current choices across redraws.
+      The controls keep showing their current choices across redraws. Each
+      change goes on the Back history, so Back puts the control's earlier
+      value back, and keyboard navigation's live region announces it
+      ("Measure: GDP", "Americas checked").
 
       On a Dashboard, a control's config merges into the Dashboard's own
-      config, so `{chartConfig: {…}}` reaches every chart, and its `filter`
-      applies to every chart's rows.
+      config, except its `chartConfig`, which applies to every chart over the
+      chart's own config (the latest choice wins); its `filter` applies to
+      every chart's rows.
   */
   controls?: ChartControl<D3plusConfig>[];
   /**
@@ -2420,9 +2426,14 @@ export interface D3plusConfig {
       take. The legend is the chart's own, sized to the element's width:
       its entries look and act as they do inside the chart (hovering one
       highlights its marks, clicking hides or solos it, and its tooltips
-      show), drawn by the chart's renderer. `legendConfig` styles it, and
-      `legend` and `legendPosition(false)` still hide it. Defaults to
-      `false`, inside the chart.
+      show), drawn by the chart's renderer, and it holds a Tab stop of its
+      own for the keyboard. It shows even on a chart whose legend is hidden
+      by default; set `legend: false` (or `legendPosition: false`) to hide
+      it. `legendConfig` lays it out and styles it as it does inside the
+      chart; without a `direction` or `align` there, it is a column down an
+      element taller than it is wide, else centered rows. Saved images draw
+      it back in, on the side `legendPosition` names. Defaults to `false`,
+      inside the chart.
   */
   legendTarget?: string | HTMLElement | false;
   legendTooltip?: TooltipConfig;

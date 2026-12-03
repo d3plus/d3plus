@@ -44,6 +44,7 @@ import type {BottomRightBox} from "../drawSteps/bottomRightControlsMarkup.js";
 import type {SelectTool} from "../drawSteps/selectRegion.js";
 import type {SelectSurfaceState} from "../drawSteps/selectGesture.js";
 import type {ControlsState} from "../drawSteps/controlsState.js";
+import type {ControlsHistoryEntry} from "../drawSteps/controlsTypes.js";
 import type {LegendTargetState} from "../features/legendTarget.js";
 import type {ZoomTransform} from "d3-zoom";
 import type {TabStopTest} from "./focusTargets.js";
@@ -133,7 +134,8 @@ export interface LegendHistoryEntry extends LegendState {
 }
 
 /** One entry on the Back history (`Viz._history`). */
-export type HistoryEntry = DrillDownHistoryEntry | LegendHistoryEntry;
+export type HistoryEntry =
+  DrillDownHistoryEntry | LegendHistoryEntry | ControlsHistoryEntry;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
@@ -423,8 +425,8 @@ export interface VizInstance {
   _controlsFilter?: (d: DataPoint, i: number) => boolean;
   /** The row filter a Dashboard's `controls` add to the charts in it. */
   _inheritedControlsFilter?: (d: DataPoint, i: number) => boolean;
-  /** The frame a slider's or text input's redraw waits for. */
-  _controlsFrame?: number;
+  /** On a Dashboard, the `chartConfig` its `controls`' values set, applied over each chart's own config. */
+  _controlsChartConfig?: Record<string, unknown>;
   /** The legend drawn in another page element (see `legendTarget.ts`). */
   _legendTarget?: LegendTargetState;
   /** Whether the search control's input is currently open. */

@@ -24,7 +24,6 @@ import {
   controlMenuHtml,
   controlPanelHtml,
   estimatedControlWidth,
-  formatSlider,
   syncControlsDom,
 } from "../../src/charts/drawSteps/controlsMarkup.ts";
 import {
@@ -32,6 +31,7 @@ import {
   controlsEvents,
 } from "../../src/charts/drawSteps/controlsEvents.ts";
 import {dataFilter} from "../../src/charts/pipeline/preDrawData.ts";
+import {formatSlider} from "../../src/charts/drawSteps/controlsAnnounce.ts";
 
 useJsdom();
 
@@ -393,7 +393,7 @@ it("formatSlider and estimatedControlWidth — a slider's readout; a control's w
   );
 });
 
-it("controlsEvents — a click chooses or toggles, a change or input sets the value", () => {
+it("controlsEvents — a click chooses or toggles; a change, or Enter in a text input, sets the value", () => {
   const viz = chart([measure, regions, choose, year, text]);
   syncControls(viz);
   const events = controlsEvents(viz);
@@ -417,10 +417,20 @@ it("controlsEvents — a click chooses or toggles, a change or input sets the va
   const range = host.querySelector("input[type=range]");
   range.value = "2006";
   fire(".d3plus-control-slider", "input", range);
+  assert.strictEqual(viz._controls.values[3], 2000, "dragging applies nothing");
+  assert.strictEqual(range.dataset.pending, "1");
+  assert.strictEqual(host.querySelector("output").textContent, "2006");
+  fire(".d3plus-control-slider", "change", range);
+  assert.strictEqual(range.dataset.pending, undefined);
   const input = host.querySelector("input[type=text]");
   input.value = "q";
   fire(".d3plus-control-text", "input", input);
+  assert.strictEqual(viz._controls.values[4], "", "typing applies nothing");
+  events[".d3plus-control-text"].keydown({target: input, key: "Enter"});
   assert.deepStrictEqual(viz._controls.values, ["slow", ["A"], 2, 2006, "q"]);
+  input.value = "qr";
+  fire(".d3plus-control-text", "change", input);
+  assert.strictEqual(viz._controls.values[4], "qr", "leaving it applies too");
   assert.strictEqual(viz.duration(), 900);
   assert.strictEqual(viz.detectResizeDelay(), 2);
 });

@@ -22,16 +22,28 @@ const config = {
   charts: [
     {
       chart: "BarChart",
-      config: {data, groupBy: "country", color: "region", x: "country"},
+      config: {
+        data,
+        groupBy: "country",
+        color: "region",
+        x: "country",
+        y: "revenue",
+      },
     },
     {
       chart: "LinePlot",
-      config: {data, groupBy: "country", color: "region", x: "year"},
+      config: {
+        data,
+        groupBy: "country",
+        color: "region",
+        x: "year",
+        y: "revenue",
+      },
     },
   ],
   controls: [
     {
-      // `chartConfig` reaches every chart in the dashboard.
+      // `chartConfig` applies to every chart, over the `y` it sets itself.
       type: "buttons",
       label: "Measure",
       position: "top-left",

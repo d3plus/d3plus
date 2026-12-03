@@ -95,3 +95,11 @@ export interface ControlsConfig {
   /** Where controls show when they don't set a `position` of their own. Defaults to `"menu"`. */
   position?: ControlPosition;
 }
+
+/** A control change on the Back history (`Viz._history`): the control's value before it changed. */
+export interface ControlsHistoryEntry {
+  kind: "controls";
+  /** The control's index in `controls`. */
+  index: number;
+  value: ControlValue;
+}
