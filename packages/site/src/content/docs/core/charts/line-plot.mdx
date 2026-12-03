@@ -230,13 +230,13 @@ On a time axis, `referenceLines` and `referenceBands` take dates (a Date, a year
 
 ## Callout priority
 
-A callout without `dx` or `dy` is placed for you, clear of the line and the other notes. Callouts are placed highest `priority` first (unset counts as `0`), set per callout or per row. When there is not room for every one, a callout that sets a `priority` and finds no clear spot is not drawn, while one that sets none is always drawn, at the clearest spot left. On this small chart a prioritized note gives way, and "Always shown", with no priority, is drawn.
+A callout without `dx` or `dy` is placed for you, clear of the line and the other notes. The callouts that set no `priority` are placed first and always drawn, at the clearest spot they can find. The rest, set per callout or per row, then take what room is left, highest `priority` first, and one that finds no clear spot is not drawn. On this small chart "Always shown", with no priority, takes its spot first, and a lowest-priority note gives way.
 
 <Playground chart="LinePlot" code={calloutPriority} controls={["annotations"]} />
 
 ## Brackets
 
-A `"Bracket"` annotation marks a span of values, from `from` to `to`, outside the plot, its ends turned toward it and its label past it. An `axis: "x"` bracket sits below the x axis's labels (`side: "top"` puts it above the plot), and an `axis: "y"` one left of the y axis's labels (`side: "right"` puts it right of the plot); the plot shrinks to make room. Brackets on one side share a row unless their spans overlap, when they stack outward. A time axis takes dates (a Date, a year, or a date string), and on a bar chart's category axis a bracket spans its end categories' whole bars. An end beyond the plot, on a zoom, is left open. A screen reader reads each bracket as an image named by its label.
+A `"Bracket"` annotation marks a span of values, from `from` to `to`, outside the plot: its label nearest the plot, then its line, with its ends pointing back toward the plot. An `axis: "x"` bracket sits below the x axis's labels (`side: "top"` puts it above the plot), and an `axis: "y"` one left of the y axis's labels (`side: "right"` puts it right of the plot); the plot shrinks to make room. Brackets on one side share a row unless their spans overlap or their labels would meet, when they stack outward. On small multiples with shared scales, brackets sit on the grid's outer edges: below the bottom row, left of the left column, above the top row, and right of the last column. A time axis takes dates (a Date, a year, or a date string), and on a bar chart's category axis a bracket spans its end categories' whole bars. An end beyond the plot, on a zoom, is left open. A screen reader reads each bracket as an image named by its label.
 
 <Playground chart="LinePlot" code={brackets} controls={["annotations"]} />
 

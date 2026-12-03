@@ -25,10 +25,10 @@ const config = {
       shape: "Callout",
       maxWidth: 80,
       data: [
+        year(2018, "Always shown"),
         year(2004, "Peak", 3),
         year(2012, "Second peak", 2),
         year(2008, "Trough", 1),
-        year(2018, "Always shown"),
         year(2002, "Rising", 0),
         year(2006, "Falling", 0),
         year(2010, "Recovery", 0),
