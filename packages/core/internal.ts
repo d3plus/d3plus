@@ -2742,9 +2742,9 @@ export {
 } from "./src/charts/Plot/overviewWindow.js";
 export {
   activeRangeButton,
+  rangeChoices,
   rangeExtent,
-  rangeMenuItems,
-  rangeSelectorMenu,
+  rangeSelectorRange,
   rangeTransform,
   selectRange,
   shownRangeButtons,

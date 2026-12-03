@@ -3,10 +3,10 @@ import assert from "~test/browser/assert.js";
 import {render} from "~test/browser/render.js";
 
 /**
-    Linked zoom (on for every chart in a `link` group): zooming, panning, a
-    range button, or a reset in one Plot shows the same window of dates on
-    the others, including charts over a different span that the window
-    reaches. A chart with `zoom: false`, one whose axis is of another kind,
+    Linked zoom (on for every chart in a `link` group): zooming, panning, an
+    overview's range button, or a reset in one Plot shows the same window of
+    dates on the others, including charts over a different span that the
+    window reaches. A chart with `zoom: false`, one whose axis is of another kind,
     one the window doesn't reach, and one whose zoom scales a dimension the
     window doesn't cover keep their view; small multiples show the window in
     each panel it reaches. Both backends.
@@ -63,12 +63,13 @@ const near = (a, b, tolerance = DAY / 2) =>
   Math.abs(a[0] - b[0]) < tolerance && Math.abs(a[1] - b[1]) < tolerance;
 
 for (const renderer of ["svg", "canvas"]) {
-  it(`[${renderer}] zooming, panning, a range button and a reset in one chart show the same dates in the other`, async () => {
+  it(`[${renderer}] zooming, panning, an overview's range button and a reset in one chart show the same dates in the other`, async () => {
     const r = await page(
       `
       const link = "zl-" + arg;
-      const a = await plot("#a", series(2021, 900), link, {rangeSelector: ["3M", "All"]});
+      const a = await plot("#a", series(2021, 900), link);
       const b = await plot("#b", series(2021, 900), link);
+      await plot("#c", series(2021, 900), {group: link, zoom: "overview"}, {rangeSelector: ["3M", "All"]});
       const base = {a: x(a), b: x(b)};
       click("#a", "zoom-in");
       click("#a", "zoom-in");
@@ -77,7 +78,7 @@ for (const renderer of ["svg", "canvas"]) {
       drag(b, [200, 120], 120);
       await frames();
       const panned = {a: x(a), b: x(b)};
-      document.querySelector("#a .zoom-menu-range").click();
+      document.querySelector("#c .d3plus-range-button").click();
       await frames();
       const ranged = {a: x(a), b: x(b)};
       click("#b", "zoom-reset");
@@ -93,7 +94,10 @@ for (const renderer of ["svg", "canvas"]) {
       "panning the other pans the first",
     );
     assert.ok(near(r.panned.a, r.panned.b), "to the same dates");
-    assert.ok(near(r.ranged.a, r.ranged.b), "a range button moves both");
+    assert.ok(
+      near(r.ranged.a, r.ranged.b),
+      "the overview's range button moves both",
+    );
     assert.ok(
       r.ranged.b[1] - r.ranged.b[0] < 93 * DAY,
       "to the button's three months",

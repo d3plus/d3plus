@@ -370,14 +370,13 @@ Charts zoom and pan their content by default, with controls in the
 chart's top-right corner, wheel zoom, drag-to-pan, and double-click to zoom
 in. The controls are zoom in, zoom out, and reset buttons, then a **More
 Controls** ("⋯") menu at the right end. Its **Zoom** section holds a
-drag-to-zoom brush (**Brush Zoom**, which ends after one selection) and, below
-it, a LinePlot's [range selector](/core/charts/line-plot/#range-selector)
-choices; its **Select** section holds the box and lasso select tools (see
+drag-to-zoom brush (**Brush Zoom**, which ends after one selection); its
+**Select** section holds the box and lasso select tools (see
 [Box and lasso selection](#box-and-lasso-selection)). On a chart too narrow
 to fit every zoom button beside the top-left controls, the ones that don't
-fit move to the top of the Zoom section. A click or <kbd>Enter</kbd> opens the menu, the arrow keys move
-between its items (skipping the section headings), and <kbd>Escape</kbd> or
-a click outside closes it. While a tool in the menu is on, the menu button
+fit move to the top of the Zoom section. A click or <kbd>Enter</kbd> opens
+the menu, the arrow keys move between its items (skipping the section
+headings), and <kbd>Escape</kbd> or a click outside closes it. While a tool in the menu is on, the menu button
 shows that tool's icon.
 
 Charts leave page scrolling alone: Ctrl/⌘ + wheel (or a trackpad pinch)
@@ -438,9 +437,12 @@ range on its tighter axis with the box centered on the other.
 
 `zoomAxes` picks which axes a Plot's zoom rescales: `["x"]` zooms and pans
 the x axis alone and `["y"]` the y axis alone, while the other axis refits
-to the data in view (the default, `["x", "y"]`, zooms both). `rangeSelector` adds choices ("1M", "6M", "YTD", "1Y",
-"All") to the More Controls menu that zoom a time axis to a recent window. See the
+to the data in view (the default, `["x", "y"]`, zooms both). See the
 [LinePlot zoom examples](/core/charts/line-plot/#zooming-along-the-time-axis).
+An [overview chart](/core/charts/line-plot/#linked-zoom) shows range buttons
+("1M", "6M", "YTD", "1Y", "All") at its top-right in place of its zoom
+buttons, which move its window, and so its linked charts', to a recent
+stretch of dates; `rangeSelector` picks them or turns them off.
 
 How far you can zoom in adapts to what's drawn:
 by default, the limit is the scale at which the chart's smallest shape fills

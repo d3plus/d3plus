@@ -2486,7 +2486,7 @@ export interface D3plusConfig {
       any other TextBox setting, such as `fontColor`.
   */
   linkLabelConfig?: LinkLabelConfig;
-  /** Links this chart to every other chart with the same group name, so hovering, `active`, `highlight` (including search), and legend hide/solo clicks in one are mirrored in the rest, and a value gets the same categorical color in every chart. Rows match across charts by the value of `by` (a data key or accessor), which defaults to the chart's own id. A string is shorthand for `{group}`; set `hover`, `active`, `highlight`, `legend`, or `color` to `false` to stop sharing that behavior. Plots also share their zoom: zooming or panning one shows the same window of dates or values on the others (set `zoom: false` to keep a chart's zoom its own, or `zoom: "overview"` to make it the group's overview, which keeps its whole view and shows the others' window as a band you drag). */
+  /** Links this chart to every other chart with the same group name, so hovering, `active`, `highlight` (including search), and legend hide/solo clicks in one are mirrored in the rest, and a value gets the same categorical color in every chart. Rows match across charts by the value of `by` (a data key or accessor), which defaults to the chart's own id. A string is shorthand for `{group}`; set `hover`, `active`, `highlight`, `legend`, or `color` to `false` to stop sharing that behavior. Plots also share their zoom: zooming or panning one shows the same window of dates or values on the others (set `zoom: false` to keep a chart's zoom its own, or `zoom: "overview"` to make it the group's overview, which keeps its whole view and shows the others' window as a band you drag, with `rangeSelector` buttons at its top-right). */
   link?: LinkOption;
   /**
       Network, Rings, ArcDiagram, and Geomap: each link's thickness, as a
@@ -2950,20 +2950,19 @@ export interface D3plusConfig {
   */
   reducedMotion?: "auto" | boolean;
   /**
-      Plot: choices that zoom a time axis to a recent window of the data,
-      ending at its last date. `true` offers "1M", "6M", "YTD", "1Y", and
-      "All"; a list picks them, each a short form (a count and `D`, `W`,
-      `M`, or `Y`, such as `"3M"`, or `"YTD"` or `"All"`) or an object
-      `{step, count, label}`, where `step` is `"day"`, `"week"`, `"month"`,
-      `"year"`, `"ytd"`, or `"all"`. They sit in the Zoom section of the
-      zoom panel's "More Controls" (⋯) menu, below Brush Zoom, and the menu
-      shows for them even with `zoomControls: false`; the one showing the
-      current window reads as checked. A choice whose window takes in all the data is hidden, and the
-      selector hides when only "All" would be left. Unless `zoomAxes` says
-      otherwise, the zoom then runs along the time axis alone, and the other
-      axis fits the data in view. Small multiples with independent scales
-      apply a choice to each panel's own data. Needs `zoom` and a time axis.
-      Defaults to `false`.
+      Plot: buttons on an overview chart (`link: {group, zoom: "overview"}`)
+      that move its band, and so its link group's window, to a recent window
+      of the data, ending at its last date. They sit in a row at the
+      overview's top-right, in place of the zoom buttons (which move into
+      the "More Controls" menu), and the one showing the current window
+      reads as pressed, however the window got there. An overview on a time
+      axis shows "1M", "6M", "YTD", "1Y", and "All" by default; a list picks
+      the buttons, each a short form (a count and `D`, `W`, `M`, or `Y`, such
+      as `"3M"`, or `"YTD"` or `"All"`) or an object `{step, count, label}`,
+      where `step` is `"day"`, `"week"`, `"month"`, `"year"`, `"ytd"`, or
+      `"all"`, and `false` hides them. A button whose window takes in all the
+      data is hidden, and the row hides when only "All" would be left. Every
+      other chart ignores it. Defaults to `true`.
   */
   rangeSelector?: boolean | RangeSelectorOption[];
   /**
@@ -3765,10 +3764,9 @@ export interface D3plusConfig {
       line's nearest rows past either edge, their confidence bounds, and the
       baseline bars and areas start at. An axis with a domain you set stays
       as it is. `["x", "y"]` rescales both. `"x"`, `"y"`, and `"xy"` are
-      shorthand for the same lists. Defaults to `["x", "y"]`, or to
-      the time axis alone when `rangeSelector` shows or the chart is its
-      link group's overview. Ignored when the named axis is a list of
-      categories.
+      shorthand for the same lists. Defaults to `["x", "y"]`, or to the
+      time axis alone when the chart is its link group's overview. Ignored
+      when the named axis is a list of categories.
   */
   zoomAxes?: ZoomAxesSetting;
   /** The pixel stroke-width of the zoom brush area. */
@@ -3788,13 +3786,14 @@ export interface D3plusConfig {
   /**
       Whether the zoom controls show in the chart's top-right corner: the
       zoom in, zoom out, and reset buttons, then a "More Controls" (⋯) menu
-      with a Zoom section (Brush Zoom and a Plot's `rangeSelector`) and a
-      Select section (the Box Select and Lasso Select tools, see
-      `selectMode`). While a tool is on, the
+      with a Zoom section (Brush Zoom) and a Select section (the Box Select
+      and Lasso Select tools, see `selectMode`). An overview chart shows its
+      `rangeSelector` buttons in place of the zoom buttons, which move into
+      the menu. While a tool is on, the
       menu button shows its icon. On a chart too narrow for every zoom
       button beside the top-left controls, the ones that don't fit move into
-      the menu too. `false` hides them (leaving just the menu button when a
-      `rangeSelector` shows) and gives the room they take back to the
+      the menu too. `false` hides them (leaving an overview's
+      `rangeSelector` buttons) and gives the room they take back to the
       chart's title, legend, and other top content, while zooming stays on:
       the wheel, pinch, drag, and double-click gestures still work, and the
       chart's `zoomIn`, `zoomOut`, `zoomReset`, and `zoomBrush` methods let

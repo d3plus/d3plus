@@ -5,7 +5,7 @@
     <title>ZoomAxes · Plot</title>
     <meta
       name="description"
-      content="Zooming along one axis (zoomAxes) while the other refits to the data in view, and range-selector buttons (1M, 6M, YTD, 1Y, All) on a time axis."
+      content="Zooming along one axis (zoomAxes) while the other refits to the data in view, and an overview chart's range buttons (1M, 6M, YTD, 1Y, All) on a time axis."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -19,6 +19,12 @@
       }
       .chart {
         height: 340px;
+      }
+      .chart.main {
+        height: 220px;
+      }
+      .chart.overview {
+        height: 120px;
       }
       h3 {
         margin: 0 0 4px;
@@ -34,12 +40,13 @@
 
   <body>
     <div>
-      <h3>LinePlot with a range selector</h3>
+      <h3>LinePlot with an overview's range buttons</h3>
       <p>
-        The buttons window the dates; wheel, drag, brush and the zoom buttons
-        move along x only, and y refits to the days in view.
+        The overview's buttons window the dates above; wheel, drag, brush and
+        the zoom buttons move along x only, and y refits to the days in view.
       </p>
-      <div class="chart" id="daily"></div>
+      <div class="chart main" id="daily"></div>
+      <div class="chart overview" id="dailyOverview"></div>
     </div>
     <div>
       <h3>StackedArea, <code>zoomAxes: ["x"]</code></h3>
@@ -63,15 +70,17 @@
       <h3>Custom buttons on four months of data, in Spanish</h3>
       <p>
         "1Y" and "YTD" would show everything, so they're hidden; "2S" is a
-        custom range.
+        custom range. With <code>zoomControls: false</code>, the overview keeps
+        just its buttons.
       </p>
-      <div class="chart" id="custom"></div>
+      <div class="chart main" id="custom"></div>
+      <div class="chart overview" id="customOverview"></div>
     </div>
     <div>
-      <h3>Small multiples with a range selector</h3>
+      <h3>Small multiples with independent scales</h3>
       <p>
-        Each panel shows the button's window of its own data, with its own y
-        axis refit.
+        Zooming a panel windows its own dates, with its own y axis refit; a
+        <code>rangeSelector</code> here is ignored.
       </p>
       <div class="chart" id="facets"></div>
     </div>
@@ -84,9 +93,9 @@
       <div class="chart" id="sharedFacets"></div>
     </div>
     <div>
-      <h3>One month of data</h3>
+      <h3>An overview of one month of data</h3>
       <p>Every button but "All" would show everything, so none shows.</p>
-      <div class="chart" id="tiny"></div>
+      <div class="chart overview" id="tiny"></div>
     </div>
     <div>
       <h3>Both axes (the default) for comparison</h3>
@@ -150,7 +159,18 @@
       x: "date",
       time: "date",
       y: "value",
-      rangeSelector: true,
+      zoomAxes: ["x"],
+      link: "daily",
+    });
+
+    make("AreaPlot", "#dailyOverview", {
+      data: daily,
+      groupBy: "id",
+      x: "date",
+      time: "date",
+      y: "value",
+      yConfig: {title: false, ticks: []},
+      link: {group: "daily", zoom: "overview"},
     });
 
     make("StackedArea", "#stacked", {
@@ -190,6 +210,20 @@
       time: "date",
       y: "value",
       locale: "es-ES",
+      zoomAxes: ["x"],
+      link: "custom",
+    });
+
+    make("AreaPlot", "#customOverview", {
+      data: short,
+      groupBy: "id",
+      x: "date",
+      time: "date",
+      y: "value",
+      locale: "es-ES",
+      yConfig: {title: false, ticks: []},
+      zoomControls: false,
+      link: {group: "custom", zoom: "overview"},
       rangeSelector: [
         {step: "week", count: 2, label: "2S"},
         "1M",
@@ -218,6 +252,7 @@
       x: "date",
       time: "date",
       y: "value",
+      zoomAxes: "x",
       rangeSelector: ["1M", "3M", "6M", "All"],
     });
 
@@ -231,13 +266,14 @@
       zoomAxes: "x",
     });
 
-    make("LinePlot", "#tiny", {
+    make("AreaPlot", "#tiny", {
       data: daily.slice(0, 30),
       groupBy: "id",
       x: "date",
       time: "date",
       y: "value",
-      rangeSelector: true,
+      yConfig: {title: false, ticks: []},
+      link: {group: "tiny", zoom: "overview"},
     });
 
     make("LinePlot", "#both", {

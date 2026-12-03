@@ -21,9 +21,10 @@ import {
   syncSelectButtons,
   syncSelectTool,
   ZOOM_PANEL_STYLE,
-  zoomMenuRange,
+  zoomRange,
 } from "./zoomControlsMarkup.js";
-import {syncZoomMenuRange, zoomControlsHtml} from "./zoomControlsMenuMarkup.js";
+import {zoomControlsHtml} from "./zoomControlsMenuMarkup.js";
+import {syncRangeRow} from "./zoomRangeRow.js";
 import {refreshBottomRightPanel} from "./bottomRightControlsMarkup.js";
 import {startsOnBrush} from "./zoomGesture.js";
 import {fitBounds, spanUnzoomedDims, zoomedDims} from "./zoomFit.js";
@@ -44,10 +45,10 @@ import {zoomMenuEvents} from "./zoomControlsMenu.js";
 import {chartWidth} from "../viz/letterbox.js";
 
 /**
-    Builds the zoom panel (the zoom buttons and the "More Controls" menu of
-    tools and range choices) as an `htmlOverlay` scene-node panel, pinned to
-    the top-right corner of the whole chart (not the margin-inset chart
-    area) — top-positioned features leave room for it via
+    Builds the zoom panel (an overview's range buttons, the zoom buttons,
+    and the "More Controls" menu of tools) as an `htmlOverlay` scene-node
+    panel, pinned to the top-right corner of the whole chart (not the
+    margin-inset chart area) — top-positioned features leave room for it via
     `zoomControlsBox`. Clicks ride the declarative `events` map (the
     renderer delegates them from the host element, so they survive DOM
     churn); hover can't be delegated (mouseenter/mouseleave don't bubble), so
@@ -57,7 +58,7 @@ import {chartWidth} from "../viz/letterbox.js";
     changes swap in fresh button nodes on the next draw. The
     `data-zoom-bound` guard styles, binds, and mounts each node's custom
     icon (`zoomControlIcons`, if set) exactly once. `onUpdate` runs on every
-    paint, so it also checks the range choice in view as a zoom moves.
+    paint, so it also presses the range button in view as the window moves.
     @private
 */
 function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
@@ -89,12 +90,12 @@ function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
       ".select-lasso": {
         click: (e: Event) => toggleSelectTool(viz, "lasso", e),
       },
-      ".zoom-menu-range": {
+      ".d3plus-range-button": {
         click: (e: Event) => {
-          const item = (e.target as Element | null)?.closest<HTMLElement>(
-            ".zoom-menu-range",
+          const btn = (e.target as Element | null)?.closest<HTMLElement>(
+            ".d3plus-range-button",
           );
-          if (item) zoomMenuRange().select(viz, Number(item.dataset.range));
+          if (btn) zoomRange().select(viz, Number(btn.dataset.range));
         },
       },
       ...zoomMenuEvents(viz),
@@ -115,7 +116,8 @@ function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
         item.dataset.zoomBound = "1";
         mountCustomIcons(viz, item);
       });
-      syncZoomMenuRange(viz, host);
+      if (host.querySelector(".d3plus-range-button"))
+        syncRangeRow(viz, host, zoomRange().active(viz));
     },
   };
 }
@@ -134,9 +136,9 @@ function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
       1. Installs stateful D3 zoom + brush behaviors (`viz._zoomBehavior`,
          `viz._zoomBrush`) and wires `viz._zoomToBounds`. d3-zoom binds to
          the SVG element directly via `viz._container.call(zoomBehavior)`.
-      2. Returns the zoom panel (the in/out/reset buttons and the "More
-         Controls" menu of the brush, box, and lasso tools and the range
-         selector) as an `htmlOverlay` scene-node panel; `runVizPipeline` appends it to
+      2. Returns the zoom panel (an overview's range buttons, the
+         in/out/reset buttons, and the "More Controls" menu of the brush,
+         box, and lasso tools) as an `htmlOverlay` scene-node panel; `runVizPipeline` appends it to
          `viz._featurePanels`. `onUpdate` is the scene's interactive-HTML
          escape hook: it wires the hover handlers + applies the user's
          zoomControl style configs, once per button DOM node (guarded by a

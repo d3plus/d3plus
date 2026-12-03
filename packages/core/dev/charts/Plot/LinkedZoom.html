@@ -5,7 +5,7 @@
     <title>LinkedZoom · Plot</title>
     <meta
       name="description"
-      content="Zoom shared across a link group: Plots show the same window of dates, an overview chart drags a band that sets it, and small multiples follow per panel."
+      content="Zoom shared across a link group: Plots show the same window of dates, an overview chart's band and range buttons set it, and small multiples follow per panel."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -54,7 +54,8 @@
       overview at the bottom (<code>zoom: "overview"</code>) keeps its whole
       view: drag its band to move the window, drag an edge to resize it, drag
       elsewhere to draw a new one, or focus it with Tab and use the arrow keys,
-      Home/End, and + / −. Double-click shows everything.
+      Home/End, and + / −; its range buttons (1M … All) jump to a recent window.
+      Double-click shows everything.
     </p>
     <div class="price" id="price"></div>
     <div class="volume" id="volume"></div>
@@ -159,7 +160,7 @@
       data: days,
       y: "close",
       link: "market",
-      rangeSelector: ["1M", "3M", "6M", "1Y", "All"],
+      zoomAxes: ["x"],
     });
     make("BarChart", "#volume", {
       data: weeks,
@@ -171,6 +172,7 @@
       data: days,
       y: "close",
       link: {group: "market", zoom: "overview"},
+      rangeSelector: ["1M", "3M", "6M", "1Y", "All"],
       zoomControls: false,
       yConfig: {title: false, ticks: []},
     });

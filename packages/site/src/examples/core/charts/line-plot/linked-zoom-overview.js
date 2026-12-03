@@ -1,5 +1,6 @@
 // The whole price history as an overview: drag its band (or focus it and use
-// the arrow keys, Home/End, and + / −) to set the window the charts above show.
+// the arrow keys, Home/End, and + / −), or press a range button at its
+// top-right, to set the window the charts above show.
 const data = [];
 let close = 100;
 for (let i = 0; i < 700; i++) {
@@ -21,5 +22,6 @@ const config = {
   legend: false,
   zoomControls: false,
   yConfig: {title: false, ticks: []},
+  rangeSelector: ["1M", "3M", "6M", "1Y", "All"],
   link: {group: "line-plot-market", zoom: "overview"},
 };

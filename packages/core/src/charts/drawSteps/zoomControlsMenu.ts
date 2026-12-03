@@ -1,13 +1,13 @@
 /**
     The "More Controls" menu at the right end of the zoom panel: its Zoom
-    section holds Brush Zoom, a Plot's range selector, and, on a chart too
-    narrow for every zoom button beside the top-left controls, the ones that
-    don't fit; its Select section holds Box Select and Lasso Select (see
-    `zoomControlsHtml`). A
-    menu button, as the download button's is: a click or Enter opens it, the
-    arrow keys, Home, and End move between its items (skipping the section
-    headings, which aren't items), Escape closes it and returns focus to the
-    button, and a click outside or Tab away closes it. Picking an item runs
+    section holds the zoom buttons that don't fit beside the top-left
+    controls (or beside an overview's range buttons) and Brush Zoom; its
+    Select section holds Box Select and Lasso Select (see
+    `zoomControlsHtml`). A menu button, as the download button's is: a click
+    or Enter opens it, the arrow keys, Home, and End move between its items
+    (skipping the section headings, which aren't items), Escape closes it
+    and returns focus to the button, and a click outside or Tab away closes
+    it. Picking an item runs
     its action (the panel's own delegated handlers match the item by its
     class) and closes the menu.
 

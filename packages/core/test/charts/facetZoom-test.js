@@ -8,9 +8,8 @@ import {
 } from "../../src/charts/Plot/facetZoom.ts";
 
 /**
-    `facetZoom.ts`: which window each small-multiples panel shows, from a
-    range button (over the panel's own data) or a linked window (where it
-    reaches the panel's data).
+    `facetZoom.ts`: which window each small-multiples panel shows, from its
+    own zoom or a linked window (where it reaches the panel's data).
 */
 
 it("windowsOverlap: whether two windows share any values, edges included", () => {
@@ -36,31 +35,6 @@ it("overlappingWindows: cuts the windows to the data, dropping those that miss i
   );
   assert.strictEqual(
     overlappingWindows({x: [0, 1]}, () => undefined),
-    undefined,
-  );
-});
-
-it("panelWindows: a range button reads each panel's own data", () => {
-  const range = {
-    axis: "x",
-    index: 0,
-    button: {step: "month", count: 1},
-    utc: false,
-  };
-  const ends = [+new Date(2024, 0, 1), +new Date(2024, 5, 15)];
-  assert.deepStrictEqual(
-    panelWindows({range}, () => ends),
-    {
-      x: [+new Date(2024, 4, 15), ends[1]],
-    },
-  );
-  const all = {...range, button: {step: "all"}};
-  assert.strictEqual(
-    panelWindows({range: all}, () => ends),
-    undefined,
-  );
-  assert.strictEqual(
-    panelWindows({range}, () => undefined),
     undefined,
   );
 });

@@ -67,7 +67,7 @@ export const plotSchema = [
   {key: "pathArrows", coerce: "identity" as const, default: true},
   {key: "pathLabels", coerce: "identity" as const, default: true},
   {key: "quadrants", coerce: "identity" as const, default: false},
-  {key: "rangeSelector", coerce: "identity" as const, default: false},
+  {key: "rangeSelector", coerce: "identity" as const, default: true},
   {key: "referenceBands", coerce: "identity" as const, factory: () => []},
   {key: "referenceLines", coerce: "identity" as const, factory: () => []},
   {key: "shapeSort", coerce: "identity" as const},

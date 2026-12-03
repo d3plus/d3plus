@@ -1,21 +1,20 @@
 /**
-    A Plot's range selector (`rangeSelector`): choices in the zoom panel's
-    "More Controls" menu (`zoomControlsMenuMarkup.ts`) that zoom a time axis
-    to the last month, six months, year to date, and so on, or back out to
-    the whole span.
+    An overview chart's range selector (`rangeSelector`): a row of buttons at
+    the overview's top-right (`zoomRangeRow.ts`) that move its band, and so
+    its link group's window, to the last month, six months, year to date,
+    and so on, or back out to the whole span. Only an overview shows one
+    (see `rangeSelectorAxis`).
 
-    A choice zooms like any other zoom (the transform goes through `zoomTo`),
-    so the wheel, a drag, the zoom buttons, and the minimap all carry on from
-    the window it shows, and a choice reads as checked whenever the chart
-    shows its window, however it got there. A choice whose window would take
-    in all the data (a "1Y" on four months of data) is hidden, since it
-    would show the same as "All"; when only "All" would be left, the whole
-    selector hides. Small multiples with independent scales apply a choice
-    to each panel's own data (see `Plot/facetZoom.ts`).
+    A button moves the band like any other zoom of the overview (the
+    transform goes through `zoomTo`), so a drag of the band, its keys, a
+    linked chart's zoom, and a reset all carry on from the window it shows,
+    and a button reads as pressed whenever the overview shows its window,
+    however it got there. A button whose window would take in all the data
+    (a "1Y" on four months of data) is hidden, since it would show the same
+    as "All"; when only "All" would be left, the whole row hides.
 
     @module
 */
-import {facetDataWindow} from "../Plot/facetZoom.js";
 import {plotAxisUtc} from "../Plot/plotRangeBreaks.js";
 import {rangeSelectorAxis} from "../Plot/zoomAxes.js";
 import {
@@ -26,7 +25,6 @@ import {
 } from "../Plot/zoomWindow.js";
 import type Viz from "../viz/Viz.js";
 import type {VizInstance} from "../viz/vizTypes.js";
-import {setFacetZoom} from "./facetZoomRedraw.js";
 import {
   coversAll,
   rangeAriaLabel,
@@ -36,8 +34,7 @@ import {
   type RangeButton,
 } from "./rangeSelectorButtons.js";
 import {clampTransform, zoomTo} from "./zoomControls.js";
-import type {ZoomMenuRange, ZoomMenuRangeItem} from "./zoomControlsMarkup.js";
-import {broadcastWindows} from "./zoomLink.js";
+import type {ZoomRange, ZoomRangeItem} from "./zoomControlsMarkup.js";
 import {effectiveDuration} from "../viz/reducedMotion.js";
 
 /** A button the range selector shows, with its place in `rangeSelector`. */
@@ -56,13 +53,12 @@ const utcAxis = (viz: Viz, axis: "x" | "y"): boolean =>
   plotAxisUtc(viz as never, axis);
 
 /**
-    The extent of the chart's data along the range selector's axis: every
-    panel's, in small multiples. Undefined before the chart has drawn it.
+    The extent of the chart's data along the range selector's axis.
+    Undefined before the chart has drawn it.
     @param viz The chart.
     @param axis The axis.
 */
 export function rangeExtent(viz: Viz, axis: "x" | "y"): ZoomWindow | undefined {
-  if (viz._facetPanels) return facetDataWindow(viz as never, axis);
   return viz._plotZoomBase ? dataWindow(viz, axis) : undefined;
 }
 
@@ -131,21 +127,12 @@ function sameView(
 
 /**
     The `rangeSelector` index of the button whose window the chart shows,
-    or -1. "All" is pressed at the natural view; in small multiples, the
-    button last pressed until another window replaces it.
+    or -1. "All" is pressed at the natural view.
     @param viz The chart.
 */
 export function activeRangeButton(viz: Viz): number {
   const state = rangeSelectorState(viz);
   if (!state) return -1;
-  const all = state.buttons.find(({button}) => button.step === "all");
-  if (viz._facetPanels) {
-    const zoom = viz._facetZoom;
-    if (!zoom) return all ? all.index : -1;
-    // A panel zoomed on its own leaves no button showing every panel's window.
-    const own = Object.values(zoom.panels ?? {}).length > 0;
-    return zoom.range && !own ? zoom.range.index : -1;
-  }
   const live = liveTransform(viz);
   const shown = state.buttons.find(({button}) => {
     if (button.step === "all") return live.k === 1;
@@ -155,48 +142,26 @@ export function activeRangeButton(viz: Viz): number {
   return shown ? shown.index : -1;
 }
 
-/** Shows a button's window in each panel of small multiples, and in the charts linked with them. */
-function selectFacetRange(
-  viz: Viz,
-  axis: "x" | "y",
-  index: number,
-  button: RangeButton,
-): void {
-  const duration = effectiveDuration(viz);
-  const vi = viz as unknown as VizInstance;
-  if (button.step === "all") {
-    setFacetZoom(vi, undefined, duration);
-    return broadcastWindows(viz, null, duration);
-  }
-  const utc = utcAxis(viz, axis);
-  setFacetZoom(vi, {range: {axis, index, button, utc}}, duration);
-  const extent = rangeExtent(viz, axis);
-  const window = extent && rangeWindow(button, extent, utc);
-  if (window) broadcastWindows(viz, {[axis]: window}, duration);
-}
-
 /**
-    Zooms the chart to a button's window, as a click on it does.
-    @param viz The chart.
+    Moves the overview's window to a button's, as a click on it does.
+    @param viz The overview.
     @param index The button's index in `rangeSelector`.
 */
 export function selectRange(viz: Viz, index: number): void {
   const state = rangeSelectorState(viz);
   const shown = state?.buttons.find(b => b.index === index);
   if (!state || !shown) return;
-  if (viz._facetPanels)
-    return selectFacetRange(viz, state.axis, index, shown.button);
   const t = rangeTransform(viz, state.axis, shown.button);
   if (t) zoomTo(viz, t.k, t.x, t.y, effectiveDuration(viz));
 }
 
 /**
-    The range selector's choices for the "More Controls" menu: each shown
-    button's index, text, and spelled-out label in the chart's language, or
-    null when the selector doesn't show.
+    The range selector's buttons: each shown one's index, text, and
+    spelled-out label in the chart's language, or null when the selector
+    doesn't show.
     @param viz The chart.
 */
-export function rangeMenuItems(viz: Viz): ZoomMenuRangeItem[] | null {
+export function rangeChoices(viz: Viz): ZoomRangeItem[] | null {
   const state = rangeSelectorState(viz);
   if (!state) return null;
   const translate = viz.schema.translate;
@@ -207,9 +172,9 @@ export function rangeMenuItems(viz: Viz): ZoomMenuRangeItem[] | null {
   }));
 }
 
-/** The range selector as the "More Controls" menu reads and drives it (see `registerZoomMenuRange`). */
-export const rangeSelectorMenu: ZoomMenuRange = {
-  items: rangeMenuItems,
+/** The range selector as the zoom panel reads and drives it (see `registerZoomRange`). */
+export const rangeSelectorRange: ZoomRange = {
+  items: rangeChoices,
   active: activeRangeButton,
   select: selectRange,
 };

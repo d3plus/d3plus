@@ -23,9 +23,9 @@ export interface ZoomDims {
 
 /**
     The dimensions a Plot's zoom rescales: those `zoomAxes` lists (or names
-    with `"x"`, `"y"`, or `"xy"`), or, when it is unset (or names neither), the time axis alone for a chart
-    whose zoom runs along one (`timeAxis`: a range selector or an overview
-    chart), or both.
+    with `"x"`, `"y"`, or `"xy"`), or, when it is unset (or names neither),
+    the time axis alone for a chart whose zoom runs along one (`timeAxis`:
+    an overview chart), or both.
     @param setting The chart's `zoomAxes`.
     @param timeAxis The time axis the zoom runs along by default, if any.
 */
@@ -183,20 +183,27 @@ export function refitDomain(input: RefitInput): [number, number] | undefined {
 
 /** The parts of a chart `rangeSelectorAxis` and `defaultZoomAxis` read. */
 interface RangeAxisSource {
-  schema: {rangeSelector?: unknown; zoom?: unknown; link?: unknown};
+  schema: {
+    rangeSelector?: unknown;
+    zoom?: unknown;
+    link?: unknown;
+    facet?: unknown;
+  };
   _xTime?: boolean;
   _yTime?: boolean;
 }
 
 /**
-    The time axis a Plot's range selector windows: x when it is a time axis,
-    else y. Undefined when `rangeSelector` is off, zoom is off, or the plot
-    has no time axis.
+    The time axis an overview chart's range selector windows: x when it is a
+    time axis, else y. Only an overview (see `isOverviewChart`) shows one,
+    unless `rangeSelector` is `false` or an empty list; undefined for every
+    other chart, and for a plot with no time axis.
     @param viz The chart.
 */
 export function rangeSelectorAxis(viz: RangeAxisSource): "x" | "y" | undefined {
-  const {rangeSelector, zoom} = viz.schema ?? {};
-  if (!zoom || !rangeSelector) return undefined;
+  if (!isOverviewChart(viz)) return undefined;
+  const {rangeSelector} = viz.schema;
+  if (rangeSelector === false) return undefined;
   if (Array.isArray(rangeSelector) && !rangeSelector.length) return undefined;
   return viz._xTime ? "x" : viz._yTime ? "y" : undefined;
 }
@@ -215,14 +222,12 @@ export function isOverviewLink(link: unknown): boolean {
 }
 
 /**
-    The axis a Plot zooms along alone when `zoomAxes` is unset: the range
-    selector's axis, or an overview chart's time axis (x when it has none).
+    The axis a Plot zooms along alone when `zoomAxes` is unset: an overview
+    chart's time axis (x when it has none), and none otherwise.
     @param viz The chart.
 */
 export function defaultZoomAxis(viz: RangeAxisSource): "x" | "y" | undefined {
-  const range = rangeSelectorAxis(viz);
-  if (range || !isOverviewLink(viz.schema?.link) || !viz.schema.zoom)
-    return range;
+  if (!isOverviewLink(viz.schema?.link) || !viz.schema.zoom) return undefined;
   return viz._yTime && !viz._xTime ? "y" : "x";
 }
 

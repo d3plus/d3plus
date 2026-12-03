@@ -5,9 +5,11 @@ import {useJsdom} from "~test/jsdom.js";
 import {LinePlot, Treemap} from "../../index.ts";
 import {
   buttonHtml,
+  fitZoomPanel,
   minimapAnchor,
   moreButtonHtml,
-  registerZoomMenuRange,
+  panelZoomButtons,
+  registerZoomRange,
   showsZoomPanel,
   syncMoreButton,
   syncSelectButtons,
@@ -16,14 +18,21 @@ import {
   ZOOM_PANEL_STYLE,
   zoomButtonSpecs,
   zoomControlsBox,
-  zoomMenuRange,
+  zoomRange,
+  zoomRangeItems,
 } from "../../src/charts/drawSteps/zoomControlsMarkup.ts";
 import {
-  syncZoomMenuRange,
   zoomControlsHtml,
   zoomMenuHtml,
   zoomMenuSections,
 } from "../../src/charts/drawSteps/zoomControlsMenuMarkup.ts";
+import {
+  estimatedRangeRowWidth,
+  paintRangeButton,
+  RANGE_BUTTON_LAYOUT,
+  rangeRowHtml,
+  syncRangeRow,
+} from "../../src/charts/drawSteps/zoomRangeRow.ts";
 import {
   paintZoomMenuItem,
   styleText,
@@ -31,13 +40,13 @@ import {
   ZOOM_MENU_ITEM_ACTIVE_STYLE,
 } from "../../src/charts/drawSteps/zoomMenuStyle.ts";
 import {
-  rangeMenuItems,
-  rangeSelectorMenu,
+  rangeChoices,
+  rangeSelectorRange,
 } from "../../src/charts/drawSteps/rangeSelector.ts";
 
 useJsdom();
 
-/** A stand-in range selector with two choices, "1M" checked. */
+/** A stand-in range selector with two buttons, "1M" in view. */
 const RANGE = {
   items: () => [
     {index: 0, label: "1M", ariaLabel: "Last month"},
@@ -48,7 +57,7 @@ const RANGE = {
 };
 
 // A test that swaps in a stand-in puts the pipeline's back.
-afterEach(() => registerZoomMenuRange(rangeSelectorMenu));
+afterEach(() => registerZoomRange(rangeSelectorRange));
 
 /** Whether a button shows the three dots of `ZOOM_MORE_ICON`. */
 const dots = el =>
@@ -126,7 +135,7 @@ it("buttonHtml and moreButtonHtml — a toggle reports its state; More Controls 
   );
 });
 
-it("zoomMenuSections — Zoom (folded buttons, Brush Zoom, ranges) then Select; empty sections left out", () => {
+it("zoomMenuSections — Zoom (folded buttons, Brush Zoom) then Select; empty sections left out", () => {
   const viz = new Treemap();
   const keys = sections => sections.map(s => [s.key, s.label, s.items.length]);
   assert.deepStrictEqual(keys(zoomMenuSections(viz)), [
@@ -141,42 +150,34 @@ it("zoomMenuSections — Zoom (folded buttons, Brush Zoom, ranges) then Select; 
     ],
     "Zoom Out and Reset Zoom fold in before Brush Zoom",
   );
-  registerZoomMenuRange(RANGE);
-  assert.deepStrictEqual(
-    keys(zoomMenuSections(viz, 0)),
-    [
-      ["zoom", "Zoom", 5],
-      ["select", "Select", 2],
-    ],
-    "three zoom buttons, Brush Zoom, and the range group",
+  registerZoomRange(RANGE);
+  assert.ok(
+    !zoomMenuHtml(viz, zoomMenuSections(viz, 0)).includes("data-range"),
+    "range buttons never sit in the menu",
   );
   viz.zoomControls(false);
-  assert.deepStrictEqual(
-    keys(zoomMenuSections(viz)),
-    [["zoom", "Zoom", 1]],
-    "only the range group without the zoom controls",
-  );
+  assert.deepStrictEqual(keys(zoomMenuSections(viz)), [], "no menu");
 });
 
-it("zoomMenuHtml — labeled sections under headings that aren't items, divided, the ranges a nested group, in the chart's language", () => {
-  registerZoomMenuRange(RANGE);
+it("zoomMenuHtml — labeled sections under headings that aren't items, divided, in the chart's language", () => {
   const viz = new Treemap().locale("es-ES");
   const host = document.createElement("div");
   host.innerHTML = zoomMenuHtml(viz, zoomMenuSections(viz, 2));
   const menu = host.querySelector(".d3plus-zoom-menu");
   assert.strictEqual(menu.getAttribute("role"), "menu");
-  const groups = [...menu.children].map(el => [
-    el.getAttribute("role"),
-    el.getAttribute("aria-label"),
-  ]);
-  assert.deepStrictEqual(groups, [
-    ["group", "Zoom"],
-    ["separator", null],
-    ["group", "Selección"],
-  ]);
-  const headings = [...menu.querySelectorAll(".zoom-menu-heading")];
   assert.deepStrictEqual(
-    headings.map(h => [
+    [...menu.children].map(el => [
+      el.getAttribute("role"),
+      el.getAttribute("aria-label"),
+    ]),
+    [
+      ["group", "Zoom"],
+      ["separator", null],
+      ["group", "Selección"],
+    ],
+  );
+  assert.deepStrictEqual(
+    [...menu.querySelectorAll(".zoom-menu-heading")].map(h => [
       h.textContent,
       h.getAttribute("role"),
       h.getAttribute("aria-hidden"),
@@ -187,120 +188,131 @@ it("zoomMenuHtml — labeled sections under headings that aren't items, divided,
       ["Selección", "presentation", "true", false],
     ],
   );
-  const zoom = menu.children[0];
   assert.deepStrictEqual(
-    [...zoom.children].map(el => el.className.split(" ").slice(0, 2).join(" ")),
-    [
-      "zoom-menu-heading",
-      "zoom-menu-item zoom-reset",
-      "zoom-menu-item zoom-brush",
-      "zoom-menu-range-group",
-    ],
-    "the ranges follow Brush Zoom, with no heading or divider between",
-  );
-  const range = zoom.querySelector(".zoom-menu-range-group");
-  assert.deepStrictEqual(
-    [range.getAttribute("role"), range.getAttribute("aria-label")],
-    ["group", "Rango"],
-  );
-  assert.deepStrictEqual(
-    [...menu.querySelectorAll(".zoom-menu-item")].map(item =>
+    [...menu.querySelectorAll(".zoom-menu-item")].map(item => [
+      item.classList[1],
       item.getAttribute("role"),
-    ),
-    [
-      "menuitem",
-      "menuitemcheckbox",
-      "menuitemradio",
-      "menuitemradio",
-      "menuitemcheckbox",
-      "menuitemcheckbox",
-    ],
-    "the headings, dividers, and groups aren't items",
-  );
-});
-
-it("zoomControlsHtml — range choices are text-only radio items, unchecked until the panel syncs them", () => {
-  registerZoomMenuRange(RANGE);
-  const host = document.createElement("div");
-  host.innerHTML = zoomControlsHtml(new Treemap());
-  const items = [...host.querySelectorAll(".zoom-menu-range")];
-  assert.deepStrictEqual(
-    items.map(i => [
-      i.getAttribute("role"),
-      i.dataset.range,
-      i.textContent,
-      i.getAttribute("aria-label"),
-      i.getAttribute("aria-checked"),
-      i.querySelector("svg"),
     ]),
     [
-      ["menuitemradio", "0", "1M", "Last month", "false", null],
-      ["menuitemradio", "2", "All", "Full range", "false", null],
+      ["zoom-reset", "menuitem"],
+      ["zoom-brush", "menuitemcheckbox"],
+      ["select-box", "menuitemcheckbox"],
+      ["select-lasso", "menuitemcheckbox"],
     ],
-  );
-  const space = items[0].querySelector(".zoom-menu-icon-space");
-  assert.ok(space, "an icon-sized space keeps the text in line with labels");
-  assert.deepStrictEqual(
-    [space.style.width, space.getAttribute("aria-hidden")],
-    ["12px", "true"],
   );
 });
 
-it("zoomControlsHtml — with zoomControls: false, a range selector keeps just the More Controls button", () => {
-  registerZoomMenuRange(RANGE);
+it("zoomControlsHtml — an overview's range buttons take the zoom buttons' place, which move into the menu", () => {
+  registerZoomRange(RANGE);
   const host = document.createElement("div");
-  host.innerHTML = zoomControlsHtml(new Treemap().zoomControls(false));
+  host.innerHTML = zoomControlsHtml(new Treemap());
+  const row = host.querySelector(".d3plus-range-selector");
+  assert.strictEqual(host.firstElementChild, row, "the row comes first");
   assert.deepStrictEqual(
     [...host.querySelectorAll("button.zoom-control")].map(b => b.classList[1]),
     ["zoom-more"],
   );
-  assert.strictEqual(host.querySelectorAll(".zoom-menu-item").length, 2);
   assert.deepStrictEqual(
-    [...host.querySelectorAll(".zoom-menu-heading")].map(h => h.textContent),
-    ["Zoom"],
-    "a Zoom section of the ranges alone",
+    [...host.querySelectorAll(".zoom-menu-zoom-section .zoom-menu-item")].map(
+      i => i.classList[1],
+    ),
+    ["zoom-in", "zoom-out", "zoom-reset", "zoom-brush"],
   );
-  registerZoomMenuRange(rangeSelectorMenu);
+  assert.deepStrictEqual(
+    [...row.querySelectorAll("button")].map(b => b.textContent),
+    ["1M", "All"],
+  );
+});
+
+it("zoomControlsHtml — with zoomControls: false, an overview keeps just its range buttons", () => {
+  registerZoomRange(RANGE);
+  const host = document.createElement("div");
+  host.innerHTML = zoomControlsHtml(new Treemap().zoomControls(false));
+  assert.strictEqual(host.querySelectorAll("button.zoom-control").length, 0);
+  assert.strictEqual(host.querySelectorAll(".d3plus-range-button").length, 2);
+  registerZoomRange(rangeSelectorRange);
   host.innerHTML = zoomControlsHtml(new Treemap().zoomControls(false));
   assert.strictEqual(host.innerHTML, "", "nothing without a range");
 });
 
-it("syncZoomMenuRange — checks the choice in view, and follows it", () => {
-  let active = 2;
-  registerZoomMenuRange({...RANGE, active: () => active});
+it("rangeRowHtml — a group labeled Range of real buttons with spelled-out labels, unpressed until synced", () => {
+  const viz = new Treemap().locale("es-ES").zoomControlClassName("btn");
+  const host = document.createElement("div");
+  host.innerHTML = rangeRowHtml(viz, RANGE.items());
+  const row = host.firstElementChild;
+  assert.deepStrictEqual(
+    [row.getAttribute("role"), row.getAttribute("aria-label")],
+    ["group", "Rango"],
+  );
+  assert.deepStrictEqual(
+    [...row.children].map(b => [
+      b.tagName,
+      b.className,
+      b.dataset.range,
+      b.textContent,
+      b.getAttribute("aria-label"),
+      b.getAttribute("aria-pressed"),
+    ]),
+    [
+      ["BUTTON", "d3plus-range-button btn", "0", "1M", "Last month", "false"],
+      ["BUTTON", "d3plus-range-button btn", "2", "All", "Full range", "false"],
+    ],
+  );
+});
+
+it("paintRangeButton — the zoom buttons' style, as wide as the text, pressed in the active style", () => {
   const viz = new Treemap();
-  const panel = mount(viz);
-  syncZoomMenuRange(viz, panel);
+  const btn = document.createElement("button");
+  paintRangeButton(viz, btn);
+  assert.deepStrictEqual(
+    [btn.style.width, btn.style.minWidth, btn.style.height],
+    ["auto", RANGE_BUTTON_LAYOUT["min-width"], "20px"],
+  );
+  assert.strictEqual(btn.style.backgroundColor, "");
+  btn.classList.add("active");
+  paintRangeButton(viz, btn);
+  assert.strictEqual(btn.style.backgroundColor, "accentcolor");
+});
+
+it("syncRangeRow — presses the button in view, and follows it", () => {
+  const viz = new Treemap();
+  const host = document.createElement("div");
+  host.innerHTML = rangeRowHtml(viz, RANGE.items());
   const state = () =>
-    [...panel.querySelectorAll(".zoom-menu-range")].map(i => [
-      i.textContent,
-      i.getAttribute("aria-checked"),
-      i.classList.contains("active"),
+    [...host.querySelectorAll(".d3plus-range-button")].map(b => [
+      b.textContent,
+      b.getAttribute("aria-pressed"),
+      b.classList.contains("active"),
     ]);
+  syncRangeRow(viz, host, 2);
   assert.deepStrictEqual(state(), [
     ["1M", "false", false],
     ["All", "true", true],
   ]);
-  const all = panel.querySelector(".zoom-menu-range.active");
-  assert.strictEqual(all.style.fontWeight, "600", "in the checked style");
-  active = -1;
-  syncZoomMenuRange(viz, panel);
+  syncRangeRow(viz, host, -1);
   assert.deepStrictEqual(state(), [
     ["1M", "false", false],
     ["All", "false", false],
   ]);
-  assert.notStrictEqual(all.style.fontWeight, "600");
+  const one = host.querySelector(".d3plus-range-button");
+  one.dispatchEvent(new window.MouseEvent("mouseenter"));
+  assert.strictEqual(one.dataset.hovered, "1", "hover is bound once");
 });
 
-it("syncMoreButton — a tool that is on swaps in its icon; a checked range doesn't", () => {
-  registerZoomMenuRange(RANGE);
+it("estimatedRangeRowWidth — about 7px a character and 10px of padding, 20px at least, 2px apart", () => {
+  assert.strictEqual(estimatedRangeRowWidth([]), 0);
+  assert.strictEqual(
+    estimatedRangeRowWidth([{label: "1M"}, {label: "YTD"}, {label: "A"}]),
+    24 + 31 + 20 + 4,
+  );
+});
+
+it("syncMoreButton — a tool that is on swaps in its icon", () => {
   const viz = new Treemap();
   const panel = mount(viz);
-  syncZoomMenuRange(viz, panel);
   const more = panel.querySelector(".zoom-more");
   syncMoreButton(viz);
-  assert.ok(panel.querySelector(".zoom-menu-range.active"), "1M is checked");
-  assert.ok(dots(more), "still the dots");
+  assert.ok(dots(more), "the dots");
   assert.ok(!more.classList.contains("active"));
   viz._selectTool = "lasso";
   syncSelectButtons(viz);
@@ -311,18 +323,30 @@ it("syncMoreButton — a tool that is on swaps in its icon; a checked range does
   assert.strictEqual(lasso.style.fontWeight, "600", "in the checked style");
 });
 
-it("showsZoomPanel — the zoom controls, or with zoomControls: false, a range selector", () => {
+it("showsZoomPanel — the zoom controls, or with zoomControls: false, an overview's range buttons", () => {
   const viz = new Treemap();
   assert.strictEqual(showsZoomPanel(viz), true);
   viz.zoomControls(false);
   assert.strictEqual(showsZoomPanel(viz), false);
-  registerZoomMenuRange(RANGE);
+  registerZoomRange(RANGE);
   assert.strictEqual(showsZoomPanel(viz), true);
   viz.zoom(false);
   assert.strictEqual(showsZoomPanel(viz), false, "not without zoom");
 });
 
-it("zoomControlsBox — the zoom buttons and More Controls; just More Controls for a range alone", () => {
+it("panelZoomButtons and zoomRangeItems — three zoom buttons, or none beside range buttons", () => {
+  const viz = new Treemap();
+  assert.deepStrictEqual(zoomRangeItems(viz), []);
+  assert.strictEqual(panelZoomButtons(viz), 3);
+  registerZoomRange(RANGE);
+  assert.strictEqual(zoomRangeItems(viz).length, 2);
+  assert.strictEqual(panelZoomButtons(viz), 0);
+  registerZoomRange(rangeSelectorRange);
+  viz.zoomControls(false);
+  assert.strictEqual(panelZoomButtons(viz), 0);
+});
+
+it("zoomControlsBox — the zoom buttons and More Controls; an overview's range row in their place", () => {
   const viz = new Treemap();
   const box = zoomControlsBox(viz);
   assert.deepStrictEqual(
@@ -331,35 +355,75 @@ it("zoomControlsBox — the zoom buttons and More Controls; just More Controls f
     "three 20px buttons and More Controls, 4px apart",
   );
   assert.deepStrictEqual(minimapAnchor(viz), {width: 96, height: 24});
-  registerZoomMenuRange(RANGE);
-  viz.zoomControls(false);
-  const alone = zoomControlsBox(viz);
-  assert.deepStrictEqual([alone.width, alone.visible], [24, 0]);
-  viz._margin = {top: 40, right: 0, bottom: 0, left: 0};
+  registerZoomRange(RANGE);
+  const row = estimatedRangeRowWidth(RANGE.items());
+  const overview = zoomControlsBox(new Treemap());
   assert.deepStrictEqual(
-    minimapAnchor(viz),
-    {width: 96, height: 40},
-    "the minimap hangs below the chart area's top, clear of the button",
+    [overview.width, overview.visible],
+    [row + 4 + 20 + 4, 0],
+    "the row, then More Controls",
+  );
+  const alone = zoomControlsBox(new Treemap().zoomControls(false));
+  assert.deepStrictEqual([alone.width, alone.visible], [row + 4, 0]);
+});
+
+it("fitZoomPanel — a range row leads and never folds; no More Controls button takes no room", () => {
+  const m = {
+    lead: 50,
+    widths: [],
+    more: 20,
+    gap: 4,
+    padLeft: 0,
+    padRight: 4,
+    height: 24,
+  };
+  assert.deepStrictEqual(fitZoomPanel(m, 500), {
+    width: 78,
+    height: 24,
+    visible: 0,
+    zoomWidth: 78,
+  });
+  assert.strictEqual(fitZoomPanel({...m, more: 0}, 500).width, 54);
+  assert.strictEqual(
+    fitZoomPanel({...m, lead: 0, widths: [20, 20], more: 20}, 500).width,
+    72,
   );
 });
 
-it("zoomMenuRange and registerZoomMenuRange — the pipeline's range selector, unless swapped", () => {
-  assert.strictEqual(zoomMenuRange(), rangeSelectorMenu);
-  registerZoomMenuRange(RANGE);
-  assert.strictEqual(zoomMenuRange(), RANGE);
+it("zoomRange and registerZoomRange — the pipeline's range selector, unless swapped", () => {
+  assert.strictEqual(zoomRange(), rangeSelectorRange);
+  registerZoomRange(RANGE);
+  assert.strictEqual(zoomRange(), RANGE);
 });
 
-it("rangeMenuItems and rangeSelectorMenu — a time Plot's choices, translated", () => {
-  const chart = new LinePlot().rangeSelector(["1M", "All"]).locale("es-ES");
-  assert.strictEqual(rangeMenuItems(chart), null, "no time axis yet");
+it("rangeChoices and rangeSelectorRange — an overview's buttons by default, translated; none on other charts", () => {
+  const overview = () =>
+    new LinePlot().link({group: "g", zoom: "overview"}).locale("es-ES");
+  const chart = overview();
+  assert.strictEqual(rangeChoices(chart), null, "no time axis yet");
   chart._xTime = true;
-  assert.deepStrictEqual(rangeMenuItems(chart), [
+  assert.deepStrictEqual(
+    rangeChoices(chart).map(c => c.label),
+    ["1 m", "6 m", "En el año", "1 a", "Todo"],
+    "the defaults without asking",
+  );
+  chart.rangeSelector(["1M", "All"]);
+  assert.deepStrictEqual(rangeChoices(chart), [
     {index: 0, label: "1 m", ariaLabel: "Último mes"},
     {index: 1, label: "Todo", ariaLabel: "Rango completo"},
   ]);
-  chart.zoom(false);
-  assert.strictEqual(rangeMenuItems(chart), null, "not without zoom");
-  assert.strictEqual(rangeSelectorMenu.items, rangeMenuItems);
+  chart.rangeSelector(false);
+  assert.strictEqual(rangeChoices(chart), null, "false turns them off");
+  const lone = new LinePlot().rangeSelector(["1M", "All"]);
+  lone._xTime = true;
+  assert.strictEqual(rangeChoices(lone), null, "a lone chart ignores it");
+  const follower = new LinePlot().link("g").rangeSelector(true);
+  follower._xTime = true;
+  assert.strictEqual(rangeChoices(follower), null, "so does a follower");
+  const facets = overview().facet("id");
+  facets._xTime = true;
+  assert.strictEqual(rangeChoices(facets), null, "and small multiples");
+  assert.strictEqual(rangeSelectorRange.items, rangeChoices);
 });
 
 it("styleText and zoomMenuItemStyle — inline style text, with the checked style when checked", () => {

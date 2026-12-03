@@ -191,12 +191,14 @@ it("refitDomain: undefined with nothing in view", () => {
   );
 });
 
-it("rangeSelectorAxis: the time axis, when zoom and the range selector are on", () => {
+it("rangeSelectorAxis: an overview's time axis, unless rangeSelector is off; no other chart's", () => {
+  const link = {group: "g", zoom: "overview"};
   const viz = (schema, xTime, yTime) => ({
-    schema: {zoom: true, ...schema},
+    schema: {zoom: true, link, ...schema},
     _xTime: xTime,
     _yTime: yTime,
   });
+  assert.strictEqual(rangeSelectorAxis(viz({}, true)), "x", "on by default");
   assert.strictEqual(rangeSelectorAxis(viz({rangeSelector: true}, true)), "x");
   assert.strictEqual(
     rangeSelectorAxis(viz({rangeSelector: ["1M"]}, false, true)),
@@ -215,6 +217,21 @@ it("rangeSelectorAxis: the time axis, when zoom and the range selector are on", 
     rangeSelectorAxis(viz({rangeSelector: true, zoom: false}, true)),
     undefined,
   );
+  assert.strictEqual(
+    rangeSelectorAxis(viz({rangeSelector: true, link: "g"}, true)),
+    undefined,
+    "a linked follower ignores it",
+  );
+  assert.strictEqual(
+    rangeSelectorAxis(viz({rangeSelector: true, link: undefined}, true)),
+    undefined,
+    "so does a lone chart",
+  );
+  assert.strictEqual(
+    rangeSelectorAxis(viz({rangeSelector: true, facet: "id"}, true)),
+    undefined,
+    "and small multiples",
+  );
   assert.strictEqual(rangeSelectorAxis({}), undefined);
 });
 
@@ -225,15 +242,23 @@ it('isOverviewLink: a link whose zoom is "overview"', () => {
   assert.strictEqual(isOverviewLink(undefined), false);
 });
 
-it("defaultZoomAxis: the range selector's axis, else an overview's time axis", () => {
-  const viz = (schema, xTime) => ({
+it("defaultZoomAxis: an overview's time axis; a range selector alone sets none", () => {
+  const viz = (schema, xTime, yTime) => ({
     schema: {zoom: true, ...schema},
     _xTime: xTime,
+    _yTime: yTime,
   });
-  assert.strictEqual(defaultZoomAxis(viz({rangeSelector: true}, true)), "x");
+  assert.strictEqual(
+    defaultZoomAxis(viz({rangeSelector: true}, true)),
+    undefined,
+  );
   assert.strictEqual(
     defaultZoomAxis(viz({link: {group: "g", zoom: "overview"}}, true)),
     "x",
+  );
+  assert.strictEqual(
+    defaultZoomAxis(viz({link: {group: "g", zoom: "overview"}}, false, true)),
+    "y",
   );
   assert.strictEqual(defaultZoomAxis(viz({link: "g"}, true)), undefined);
   // An overview without a time axis zooms along x.

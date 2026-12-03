@@ -382,7 +382,6 @@ export function bindFacetGestures(
   const zoomed = Boolean(
     viz._facetZoom &&
     (viz._facetZoom.windows ||
-      viz._facetZoom.range ||
       Object.values(viz._facetZoom.panels ?? {}).some(Boolean)),
   );
   tgt.style("touch-action", zoomed ? "none" : "pan-x pan-y");
