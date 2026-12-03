@@ -22,6 +22,7 @@ import {
   paintControlButton,
 } from "./controlButtonStyle.js";
 import type {ZoomRangeItem} from "./zoomControlsMarkup.js";
+import {paintZoomMenuItem} from "./zoomMenuStyle.js";
 
 /**
     A range button's layout on top of the zoom buttons' style: as wide as
@@ -107,6 +108,23 @@ export function syncRangeRow(viz: Viz, host: ParentNode, active: number): void {
     btn.classList.toggle("active", on);
     btn.setAttribute("aria-pressed", String(on));
     paintRangeButton(viz, btn, btn.dataset.hovered === "1");
+  });
+}
+
+/**
+    Checks the range button folded into the "More Controls" menu whose
+    window the chart shows (its `.active` class, `aria-checked`, and checked
+    style) and unchecks the rest. Runs on every paint, as `syncRangeRow`
+    does for the row.
+    @param host The element holding the menu.
+    @param active The `rangeSelector` index of the button in view, or -1.
+*/
+export function syncRangeMenu(host: ParentNode, active: number): void {
+  host.querySelectorAll<HTMLElement>(".zoom-menu-range").forEach(item => {
+    const on = Number(item.dataset.range) === active;
+    item.classList.toggle("active", on);
+    item.setAttribute("aria-checked", String(on));
+    paintZoomMenuItem(item, item === item.ownerDocument.activeElement);
   });
 }
 

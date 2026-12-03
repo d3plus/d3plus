@@ -2954,7 +2954,10 @@ export interface D3plusConfig {
       that move its band, and so its link group's window, to a recent window
       of the data, ending at its last date. They sit in a row at the
       overview's top-right, left of its zoom buttons, and the one showing the
-      current window reads as pressed, however the window got there. An overview on a time
+      current window reads as pressed, however the window got there. On a
+      narrow overview the zoom buttons fold into the "More Controls" menu
+      first, then the range buttons from the end of the row ("All" first),
+      into the menu's Range section. An overview on a time
       axis shows "1M", "6M", "YTD", "1Y", and "All" by default; a list picks
       the buttons, each a short form (a count and `D`, `W`, `M`, or `Y`, such
       as `"3M"`, or `"YTD"` or `"All"`) or an object `{step, count, label}`,

@@ -24,6 +24,7 @@ import {paintZoomMenuItem} from "./zoomMenuStyle.js";
 import {
   estimatedRangeRowWidth,
   paintRangeButton,
+  RANGE_BUTTON_GAP,
   rangeRowHtml,
 } from "./zoomRangeRow.js";
 import {chartWidth} from "../viz/letterbox.js";
@@ -417,7 +418,8 @@ export function syncSelectButtons(viz: Viz): void {
 
 /**
     Shows the icon of a tool in the "More Controls" menu that is on (brush,
-    box, or lasso) on that menu's button (pressed), or three dots.
+    box, or lasso) on that menu's button (pressed), or three dots. A checked
+    range folded into the menu leaves the dots.
 */
 export function syncMoreButton(viz: Viz): void {
   const host = overlayHost(viz);
@@ -426,7 +428,7 @@ export function syncMoreButton(viz: Viz): void {
   );
   if (!host || !btn) return;
   const active = host.querySelector<HTMLElement>(
-    ".d3plus-zoom-menu .zoom-menu-item.active",
+    ".d3plus-zoom-menu .zoom-menu-item.active:not(.zoom-menu-range)",
   );
   btn.innerHTML = active
     ? [...active.childNodes]
@@ -484,26 +486,30 @@ export function showsZoomPanel(viz: Viz): boolean {
 
 /**
     The zoom panel's measured size (padding included); how many of its zoom
-    buttons show before the "More Controls" button; and the width of the
-    panel as it shows when every zoom button fits, which the minimap
-    matches.
+    buttons and of an overview's range buttons show (the rest sit in the
+    "More Controls" menu); and the width of the panel as it shows when every
+    button fits, which the minimap matches.
 */
 export interface ZoomControlsBox {
   width: number;
   height: number;
   visible: number;
+  ranges: number;
   zoomWidth: number;
 }
 
 /**
-    A measured panel: its range buttons' row (`lead`, 0 without one), its
-    zoom buttons' widths, the "More Controls" button's (0 without one), and
-    its spacing.
+    A measured panel: an overview's range buttons' widths (`ranges`, 2px
+    apart by default, see `rangeGap`), its zoom buttons' widths, the "More
+    Controls" button's, whether that button shows with nothing folded into
+    it (`menu`, true by default: it holds the tools), and its spacing.
 */
 export interface ZoomPanelMetrics {
-  lead?: number;
+  ranges?: number[];
+  rangeGap?: number;
   widths: number[];
   more: number;
+  menu?: boolean;
   gap: number;
   padLeft: number;
   padRight: number;
@@ -512,11 +518,13 @@ export interface ZoomPanelMetrics {
 
 /**
     Lays the panel out in `available` pixels: the range row (if any), every
-    zoom button, and the "More Controls" button when they all fit, else as
-    many zoom buttons as fit (in order), the menu taking the rest. The range
-    row never folds: when even it and the menu button don't fit, the panel
-    keeps them and runs past `available`, and the content around it drops
-    below. Returns the panel's size and how many zoom buttons show.
+    zoom button, and the "More Controls" button when they all fit. Else the
+    zoom buttons fold into the menu first, from the end; once they all have,
+    the range buttons that still don't fit fold too, from the end of the row
+    ("All" first), so the row keeps its leading buttons in order. The menu
+    button shows whenever anything is folded into it. When even the menu
+    button alone doesn't fit, the panel keeps it and runs past `available`.
+    Returns the panel's size and how many zoom and range buttons show.
     @param m The measured panel (see `ZoomPanelMetrics`).
     @param available The room from the chart's right edge to the top-left controls.
 */
@@ -524,50 +532,59 @@ export function fitZoomPanel(
   m: ZoomPanelMetrics,
   available: number,
 ): ZoomControlsBox {
-  const lead = m.lead ?? 0;
-  const width = (k: number): number => {
-    const items = (lead ? 1 : 0) + k + (m.more ? 1 : 0);
+  const ranges = m.ranges ?? [];
+  const rangeGap = m.rangeGap ?? 2;
+  const all = m.widths.length;
+  const sum = (list: number[]): number => list.reduce((t, w) => t + w, 0);
+  const width = (k: number, r: number): number => {
+    const row = r ? sum(ranges.slice(0, r)) + (r - 1) * rangeGap : 0;
+    const menu = m.menu !== false || k < all || r < ranges.length;
+    const items = (r ? 1 : 0) + k + (menu ? 1 : 0);
     return (
       m.padLeft +
-      lead +
-      m.widths.slice(0, k).reduce((sum, w) => sum + w, 0) +
-      m.more +
+      row +
+      sum(m.widths.slice(0, k)) +
+      (menu ? m.more : 0) +
       Math.max(0, items - 1) * m.gap +
       m.padRight
     );
   };
-  const all = m.widths.length;
-  const zoomWidth = Math.ceil(width(all) - m.padLeft);
-  let visible = all;
-  while (visible > 0 && width(visible) > available) visible--;
+  const zoomWidth = Math.ceil(width(all, ranges.length) - m.padLeft);
+  let visible = all,
+    shown = ranges.length;
+  while (visible > 0 && width(visible, shown) > available) visible--;
+  if (!visible) while (shown > 0 && width(0, shown) > available) shown--;
   return {
-    width: Math.ceil(width(visible)),
+    width: Math.ceil(width(visible, shown)),
     height: Math.ceil(m.height),
     visible,
+    ranges: shown,
     zoomWidth,
   };
 }
 
-/** The panel's contents: an overview's range buttons, the zoom buttons it can show, and whether the "More Controls" button shows. */
+/** The panel's contents: an overview's range buttons, the zoom buttons it can show, and whether the "More Controls" button shows with nothing folded into it. */
 function panelContents(viz: Viz): {
   range: ZoomRangeItem[];
   buttons: number;
-  more: boolean;
+  menu: boolean;
 } {
   return {
     range: zoomRangeItems(viz),
     buttons: panelZoomButtons(viz),
-    more: viz.schema.zoomControls !== false,
+    menu: viz.schema.zoomControls !== false,
   };
 }
 
 /** The panel's metrics before it has been measured (the default 20px buttons, 4px apart). */
 function estimatedMetrics(viz: Viz): ZoomPanelMetrics {
-  const {range, buttons, more} = panelContents(viz);
+  const {range, buttons, menu} = panelContents(viz);
   return {
-    lead: estimatedRangeRowWidth(range),
+    ranges: range.map(item => estimatedRangeRowWidth([item])),
+    rangeGap: RANGE_BUTTON_GAP,
     widths: Array(buttons).fill(20),
-    more: more ? 20 : 0,
+    more: 20,
+    menu,
     gap: 4,
     padLeft: 0,
     padRight: ZOOM_PANEL_PADDING,
@@ -578,30 +595,31 @@ function estimatedMetrics(viz: Viz): ZoomPanelMetrics {
 /**
     The zoom panel's size (padding included) as it will render in the
     chart's page, so top-positioned content can leave room for it, and how
-    many zoom buttons fit beside the top-left controls (see `fitZoomPanel`).
-    Measured by mounting a hidden copy of the panel's range row, zoom
-    buttons, and "More Controls" button beside the chart — the buttons' size
-    depends on the host page's CSS (a `zoomControlClassName`, a global
-    `button` reset) — and cached until the markup, styling, or room changes.
-    Returns null when the chart shows no panel (see `showsZoomPanel`).
+    many zoom and range buttons fit beside the top-left controls (see
+    `fitZoomPanel`). Measured by mounting a hidden copy of the panel's range
+    row, zoom buttons, and "More Controls" button beside the chart — the
+    buttons' size depends on the host page's CSS (a `zoomControlClassName`,
+    a global `button` reset) — and cached until the markup, styling, or room
+    changes. Returns null when the chart shows no panel (see
+    `showsZoomPanel`).
 */
 export function zoomControlsBox(viz: Viz): ZoomControlsBox | null {
   if (!showsZoomPanel(viz)) return null;
-  const {range, buttons, more} = panelContents(viz);
+  const {range, buttons, menu} = panelContents(viz);
   const html =
     (range.length ? rangeRowHtml(viz, range) : "") +
     zoomButtonSpecs(viz)
       .slice(0, buttons)
       .map(spec => buttonHtml(viz, spec))
       .join("") +
-    (more ? moreButtonHtml(viz) : "");
+    moreButtonHtml(viz);
   const {base} = buttonStyles(viz);
   const reserve = leftReserve(viz);
   const width = chartWidth(viz);
   const available = width
     ? width - (reserve ? reserve + ZOOM_PANEL_PADDING : 0)
     : Infinity;
-  const signature = `${html}|${JSON.stringify(base)}|${reserve}|${width}`;
+  const signature = `${html}|${menu}|${JSON.stringify(base)}|${reserve}|${width}`;
   const cached = viz._zoomControlsBox;
   if (cached && cached.signature === signature) return cached;
 
@@ -623,19 +641,20 @@ export function zoomControlsBox(viz: Viz): ZoomControlsBox | null {
     ];
     const moreEl = probe.querySelector<HTMLElement>(".zoom-more");
     const rowEl = probe.querySelector<HTMLElement>(".d3plus-range-selector");
+    const rangeEls = [
+      ...probe.querySelectorAll<HTMLElement>(".d3plus-range-button"),
+    ];
     [...zoomEls, ...(moreEl ? [moreEl] : [])].forEach(btn =>
       paintZoomButton(viz, btn),
     );
-    rowEl
-      ?.querySelectorAll<HTMLElement>(".d3plus-range-button")
-      .forEach(btn => paintRangeButton(viz, btn));
+    rangeEls.forEach(btn => paintRangeButton(viz, btn));
     host.appendChild(probe);
     const rect = probe.getBoundingClientRect();
     const parts = [rowEl, ...zoomEls, moreEl]
       .filter((el): el is HTMLElement => Boolean(el))
       .map(el => el.getBoundingClientRect());
     const zoomRects = zoomEls.map(el => el.getBoundingClientRect());
-    const row = rowEl?.getBoundingClientRect();
+    const rangeRects = rangeEls.map(el => el.getBoundingClientRect());
     const moreRect = moreEl?.getBoundingClientRect();
     host.removeChild(probe);
     if (parts.length && rect.width && rect.height) {
@@ -643,9 +662,14 @@ export function zoomControlsBox(viz: Viz): ZoomControlsBox | null {
       const last = parts[parts.length - 1];
       box = fitZoomPanel(
         {
-          lead: row?.width ?? 0,
+          ranges: rangeRects.map(r => r.width),
+          rangeGap:
+            rangeRects.length > 1
+              ? rangeRects[1].left - rangeRects[0].right
+              : RANGE_BUTTON_GAP,
           widths: zoomRects.map(r => r.width),
           more: moreRect?.width ?? 0,
+          menu,
           gap: parts.length > 1 ? parts[1].left - parts[0].right : 0,
           padLeft: first.left - rect.left,
           padRight: rect.right - last.right,

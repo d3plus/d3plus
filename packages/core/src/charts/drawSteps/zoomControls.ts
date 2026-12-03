@@ -24,7 +24,7 @@ import {
   zoomRange,
 } from "./zoomControlsMarkup.js";
 import {zoomControlsHtml} from "./zoomControlsMenuMarkup.js";
-import {syncRangeRow} from "./zoomRangeRow.js";
+import {syncRangeMenu, syncRangeRow} from "./zoomRangeRow.js";
 import {refreshBottomRightPanel} from "./bottomRightControlsMarkup.js";
 import {startsOnBrush} from "./zoomGesture.js";
 import {fitBounds, spanUnzoomedDims, zoomedDims} from "./zoomFit.js";
@@ -90,6 +90,14 @@ function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
       ".select-lasso": {
         click: (e: Event) => toggleSelectTool(viz, "lasso", e),
       },
+      ".zoom-menu-range": {
+        click: (e: Event) => {
+          const item = (e.target as Element | null)?.closest<HTMLElement>(
+            ".zoom-menu-range",
+          );
+          if (item) zoomRange().select(viz, Number(item.dataset.range));
+        },
+      },
       ".d3plus-range-button": {
         click: (e: Event) => {
           const btn = (e.target as Element | null)?.closest<HTMLElement>(
@@ -116,8 +124,11 @@ function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
         item.dataset.zoomBound = "1";
         mountCustomIcons(viz, item);
       });
-      if (host.querySelector(".d3plus-range-button"))
-        syncRangeRow(viz, host, zoomRange().active(viz));
+      if (host.querySelector(".d3plus-range-button, .zoom-menu-range")) {
+        const active = zoomRange().active(viz);
+        syncRangeRow(viz, host, active);
+        syncRangeMenu(host, active);
+      }
     },
   };
 }

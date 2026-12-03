@@ -318,7 +318,9 @@ An overview on a time axis also shows range buttons at its top-right, left
 of its zoom buttons: "1M", "6M", "YTD", "1Y", and "All" move the window to the last month, six months,
 year to date, and so on, ending at the data's last date. The button showing
 the current window reads as pressed, however the window got there, and a
-button whose window would take in all the data is hidden. `rangeSelector`
+button whose window would take in all the data is hidden. On a narrow
+overview the zoom buttons move into the More Controls menu first, then the
+range buttons from the end of the row, into the menu's Range section. `rangeSelector`
 picks the buttons, with short forms (`"3M"`, `"2W"`, `"5Y"`, `"YTD"`,
 `"All"`) or objects such as `{step: "week", count: 2, label: "2W"}`, and
 `false` turns them off; every other chart ignores it.

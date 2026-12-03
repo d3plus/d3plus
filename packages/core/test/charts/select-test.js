@@ -633,12 +633,14 @@ it("fitZoomPanel: every zoom button beside More Controls when they fit, else as 
     width: 96,
     height: 24,
     visible: 3,
+    ranges: 0,
     zoomWidth: 96,
   });
   assert.deepStrictEqual(fitZoomPanel(m, 95), {
     width: 72,
     height: 24,
     visible: 2,
+    ranges: 0,
     zoomWidth: 96,
   });
   assert.strictEqual(fitZoomPanel(m, 50).visible, 1);
@@ -649,7 +651,7 @@ it("fitZoomPanel: every zoom button beside More Controls when they fit, else as 
   );
   assert.deepStrictEqual(
     fitZoomPanel({...m, widths: []}, 500),
-    {width: 24, height: 24, visible: 0, zoomWidth: 24},
+    {width: 24, height: 24, visible: 0, ranges: 0, zoomWidth: 24},
     "a panel of More Controls alone",
   );
 });

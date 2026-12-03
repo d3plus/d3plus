@@ -31,6 +31,7 @@ import {
   paintRangeButton,
   RANGE_BUTTON_LAYOUT,
   rangeRowHtml,
+  syncRangeMenu,
   syncRangeRow,
 } from "../../src/charts/drawSteps/zoomRangeRow.ts";
 import {
@@ -374,27 +375,139 @@ it("zoomControlsBox — the zoom buttons and More Controls, after an overview's 
   assert.deepStrictEqual([alone.width, alone.visible], [row + 4, 0]);
 });
 
-it("fitZoomPanel — a range row leads and never folds; no More Controls button takes no room", () => {
+it("fitZoomPanel — the zoom buttons fold first, then the range buttons from the end of the row", () => {
+  // Five 30px range buttons 2px apart (158px), three 20px zoom buttons, and More Controls.
   const m = {
-    lead: 50,
-    widths: [],
+    ranges: [30, 30, 30, 30, 30],
+    rangeGap: 2,
+    widths: [20, 20, 20],
     more: 20,
     gap: 4,
     padLeft: 0,
     padRight: 4,
     height: 24,
   };
-  assert.deepStrictEqual(fitZoomPanel(m, 500), {
-    width: 78,
-    height: 24,
-    visible: 0,
-    zoomWidth: 78,
-  });
-  assert.strictEqual(fitZoomPanel({...m, more: 0}, 500).width, 54);
-  assert.strictEqual(
-    fitZoomPanel({...m, lead: 0, widths: [20, 20], more: 20}, 500).width,
-    72,
+  const fit = available => {
+    const box = fitZoomPanel(m, available);
+    return [box.visible, box.ranges, box.width];
+  };
+  assert.deepStrictEqual(fit(500), [3, 5, 158 + 4 + 96], "everything fits");
+  assert.strictEqual(fitZoomPanel(m, 500).zoomWidth, 258);
+  assert.deepStrictEqual(fit(250), [2, 5, 158 + 4 + 72], "a zoom button folds");
+  assert.deepStrictEqual(fit(190), [0, 5, 158 + 4 + 24], "then all of them");
+  assert.deepStrictEqual(
+    fit(160),
+    [0, 4, 126 + 4 + 24],
+    "then the last range button",
   );
+  assert.deepStrictEqual(fit(60), [0, 1, 30 + 4 + 24]);
+  assert.deepStrictEqual(fit(10), [0, 0, 24], "More Controls holds them all");
+});
+
+it("fitZoomPanel — without zoom controls, More Controls shows only once a range button folds", () => {
+  const m = {
+    ranges: [30, 30],
+    widths: [],
+    more: 20,
+    menu: false,
+    gap: 4,
+    padLeft: 0,
+    padRight: 4,
+    height: 24,
+  };
+  assert.deepStrictEqual(
+    [fitZoomPanel(m, 500).ranges, fitZoomPanel(m, 500).width],
+    [2, 66],
+    "just the row",
+  );
+  assert.deepStrictEqual(
+    [fitZoomPanel(m, 60).ranges, fitZoomPanel(m, 60).width],
+    [1, 30 + 4 + 20 + 4],
+    "the menu button appears for the folded one",
+  );
+});
+
+it("zoomControlsHtml — range buttons past the row fold into a Range section between Zoom and Select", () => {
+  registerZoomRange(RANGE);
+  const host = document.createElement("div");
+  host.innerHTML = zoomControlsHtml(new Treemap().locale("es-ES"), 0, 1);
+  assert.deepStrictEqual(
+    [...host.querySelectorAll(".d3plus-range-button")].map(b => b.textContent),
+    ["1M"],
+    "the row keeps its leading button",
+  );
+  assert.deepStrictEqual(
+    [...host.querySelectorAll(".zoom-menu-heading")].map(h => h.textContent),
+    ["Zoom", "Rango", "Selección"],
+  );
+  const section = host.querySelector(".zoom-menu-range-section");
+  assert.deepStrictEqual(
+    [section.getAttribute("role"), section.getAttribute("aria-label")],
+    ["group", "Rango"],
+  );
+  assert.deepStrictEqual(
+    [...section.querySelectorAll(".zoom-menu-item")].map(i => [
+      i.getAttribute("role"),
+      i.dataset.range,
+      i.textContent,
+      i.getAttribute("aria-label"),
+      i.getAttribute("aria-checked"),
+      Boolean(i.querySelector(".zoom-menu-icon-space")),
+    ]),
+    [["menuitemradio", "2", "All", "Full range", "false", true]],
+    "text only, in line with the icon labels",
+  );
+});
+
+it("zoomControlsHtml — with zoomControls: false, a folded range brings More Controls holding only Range", () => {
+  registerZoomRange(RANGE);
+  const host = document.createElement("div");
+  const viz = new Treemap().zoomControls(false);
+  host.innerHTML = zoomControlsHtml(viz, 0, 2);
+  assert.strictEqual(host.querySelector(".zoom-more"), null, "none unfolded");
+  host.innerHTML = zoomControlsHtml(viz, 0, 0);
+  assert.ok(host.querySelector(".zoom-more"));
+  assert.strictEqual(host.querySelector(".d3plus-range-selector"), null);
+  assert.deepStrictEqual(
+    [...host.querySelectorAll(".zoom-menu-heading")].map(h => h.textContent),
+    ["Range"],
+  );
+});
+
+it("syncRangeMenu — checks the folded range in view, and the menu button keeps its dots", () => {
+  registerZoomRange(RANGE);
+  const viz = new Treemap();
+  const host = document.createElement("div");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const panel = document.createElement("div");
+  panel.className = "d3plus-zoom-control";
+  panel.innerHTML = zoomControlsHtml(viz, 0, 0);
+  host.append(svg, panel);
+  document.body.appendChild(host);
+  viz._select = select(svg);
+  const state = () =>
+    [...panel.querySelectorAll(".zoom-menu-range")].map(i => [
+      i.textContent,
+      i.getAttribute("aria-checked"),
+      i.classList.contains("active"),
+    ]);
+  syncRangeMenu(panel, 2);
+  assert.deepStrictEqual(state(), [
+    ["1M", "false", false],
+    ["All", "true", true],
+  ]);
+  assert.strictEqual(
+    panel.querySelector(".zoom-menu-range.active").style.fontWeight,
+    "600",
+    "in the checked style",
+  );
+  syncMoreButton(viz);
+  assert.ok(dots(panel.querySelector(".zoom-more")), "a range isn't a tool");
+  syncRangeMenu(panel, -1);
+  assert.deepStrictEqual(state(), [
+    ["1M", "false", false],
+    ["All", "false", false],
+  ]);
 });
 
 it("zoomRange and registerZoomRange — the pipeline's range selector, unless swapped", () => {

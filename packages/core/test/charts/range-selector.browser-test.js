@@ -471,24 +471,42 @@ it("a link group with no overview keeps both axes zooming, and still shares its 
   ]);
 });
 
+/** The overview's panel: the zoom buttons shown, the range buttons in its row, and what its menu holds. */
+const panel = () => ({
+  zoom: [...document.querySelectorAll("#ov button.zoom-control")].map(
+    b => b.classList[1],
+  ),
+  row: buttons().map(b => b.textContent),
+  headings: [...document.querySelectorAll("#ov .zoom-menu-heading")].map(
+    h => h.textContent,
+  ),
+  foldedZoom: [
+    ...document.querySelectorAll("#ov .zoom-menu-zoom-section .zoom-menu-item"),
+  ].map(i => i.classList[1]),
+  foldedRange: [...document.querySelectorAll("#ov .zoom-menu-range")].map(
+    i => i.textContent,
+  ),
+});
+const checkedItems = () =>
+  [...document.querySelectorAll("#ov .zoom-menu-range")]
+    .filter(i => i.getAttribute("aria-checked") === "true")
+    .map(i => i.textContent);
+const labels = ["1M", "6M", "YTD", "1Y", "All"];
+
 it("on a narrow overview the zoom buttons fold into More Controls first, and the row stays", async () => {
   await draw("svg", {ovWidth: 300});
-  const order = [...document.querySelectorAll("#ov button.zoom-control")].map(
-    b => b.classList[1],
-  );
+  const p = panel();
   assert.ok(
-    order.length < 4 && order.at(-1) === "zoom-more",
-    `a zoom button folds (${order})`,
+    p.zoom.length < 4 && p.zoom.at(-1) === "zoom-more",
+    `a zoom button folds (${p.zoom})`,
   );
-  const folded = [
-    ...document.querySelectorAll("#ov .zoom-menu-zoom-section .zoom-menu-item"),
-  ].map(i => i.classList[1]);
   assert.deepStrictEqual(
-    [...order.slice(0, -1), ...folded],
+    [...p.zoom.slice(0, -1), ...p.foldedZoom],
     ["zoom-in", "zoom-out", "zoom-reset", "zoom-brush"],
     "in order, the rest ahead of Brush Zoom",
   );
-  assert.strictEqual(buttons().length, 5, "every range button stays");
+  assert.deepStrictEqual(p.row, labels, "every range button stays");
+  assert.deepStrictEqual(p.foldedRange, []);
   const host = document.querySelector("#ov").getBoundingClientRect();
   const left = [
     ...document.querySelectorAll("#ov .d3plus-top-left-controls-item button"),
@@ -500,5 +518,89 @@ it("on a narrow overview the zoom buttons fold into More Controls first, and the
   assert.ok(
     left.every(b => b.right <= row.left),
     "clear of the top-left controls",
+  );
+});
+
+for (const renderer of ["svg", "canvas"]) {
+  it(`[${renderer}] narrower still, the range buttons fold from the end of the row into a Range section, which moves the band`, async () => {
+    await draw(renderer, {ovWidth: 200});
+    const p = panel();
+    assert.deepStrictEqual(p.zoom, ["zoom-more"], "every zoom button folded");
+    assert.ok(p.foldedRange.length > 0, "and some range buttons");
+    assert.deepStrictEqual(
+      [...p.row, ...p.foldedRange],
+      labels,
+      "the row keeps its leading buttons; the menu takes the rest in order",
+    );
+    assert.deepStrictEqual(p.headings, ["Zoom", "Range", "Select"]);
+    const section = document.querySelector("#ov .zoom-menu-range-section");
+    assert.deepStrictEqual(
+      [section.getAttribute("role"), section.getAttribute("aria-label")],
+      ["group", "Range"],
+    );
+    const host = document.querySelector("#ov").getBoundingClientRect();
+    const left = [
+      ...document.querySelectorAll("#ov .d3plus-top-left-controls-item button"),
+    ].map(b => b.getBoundingClientRect());
+    const first = document
+      .querySelector("#ov .d3plus-range-selector, #ov .zoom-more")
+      .getBoundingClientRect();
+    assert.ok(
+      left.every(b => b.right <= first.left) && first.right <= host.right,
+      "clear of the top-left controls, inside the chart",
+    );
+
+    // Pick the last folded range ("All" when it folds) after a narrower one.
+    const more = document.querySelector("#ov .zoom-more");
+    const folded = () => [...document.querySelectorAll("#ov .zoom-menu-range")];
+    const target = folded()[0];
+    const label = target.textContent;
+    await commands.mouseMove(1, 700);
+    await realClick(more);
+    await realClick(target);
+    const menu = document.querySelector("#ov .d3plus-zoom-menu");
+    assert.strictEqual(getComputedStyle(menu).display, "none", "it closes");
+    assert.strictEqual(more.getAttribute("aria-expanded"), "false");
+    assert.deepStrictEqual(
+      checkedItems(),
+      [label],
+      "the item reads as checked",
+    );
+    assert.deepStrictEqual(pressed(), [], "no row button is pressed");
+    assert.ok(
+      more.querySelectorAll("circle").length === 3,
+      "the menu button keeps its dots",
+    );
+    if (label !== "All") {
+      const band = bandDates();
+      const main = xOf(window.main);
+      assert.ok(
+        Math.abs(band[0] - main[0]) < 3 * DAY &&
+          Math.abs(band[1] - main[1]) < 3 * DAY,
+        "the band and the linked chart show its window",
+      );
+      assert.ok(span(main) < span(xOf(window.ov)), "a window of the dates");
+    }
+
+    // The check follows the band.
+    document.querySelector("#ov .d3plus-overview-band").focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await frames();
+    assert.deepStrictEqual(checkedItems(), [], "moving the band unchecks it");
+  });
+}
+
+it("with zoomControls: false, a narrow overview shows More Controls holding only the folded ranges", async () => {
+  await draw("svg", {ovWidth: 170, ov: {zoomControls: false}});
+  const p = panel();
+  assert.deepStrictEqual(p.zoom, ["zoom-more"]);
+  assert.deepStrictEqual(p.headings, ["Range"]);
+  assert.ok(p.foldedRange.length > 0);
+  assert.deepStrictEqual([...p.row, ...p.foldedRange], labels);
+  await draw("svg", {ov: {zoomControls: false}});
+  assert.strictEqual(
+    document.querySelector("#ov .zoom-more"),
+    null,
+    "none when the row fits",
   );
 });
