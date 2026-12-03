@@ -124,6 +124,22 @@ export interface AxisConfig {
   */
   break?: false | [number, number] | [number, number][];
   /**
+      In a Plot, draws the axis across the plot at a value of the other
+      axis, instead of at the plot's edge: `xConfig: {crossAt: 0}` draws
+      the x axis where y is 0, and `yConfig: {crossAt}` draws the y axis
+      where x reads the value (a Date on a time axis). The axis line, its
+      ticks (drawn on both sides of the line), and its tick labels move
+      there, over the marks, while its grid lines and title stay put. A
+      value outside the other axis's domain pins the axis to the plot's
+      edge: the far edge past one end, or its own edge past the other.
+      The axis claims room at the chart's edge only for its title and for
+      labels that would reach past the plot's edge, so the plot grows into
+      the rest. A standalone Axis draws its ticks across its line.
+      @example
+      {xConfig: {crossAt: 0}}
+  */
+  crossAt?: number | Date;
+  /**
       Style of the ranges set with `break`: the same `space`, `gap`, `size`,
       `angle`, `lines`, `lineConfig`, `mask`, and mark line styles, with the
       same defaults, as `baselineBreakConfig`, plus `spaceMin`: the least

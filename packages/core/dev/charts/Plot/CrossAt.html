@@ -1,0 +1,142 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Cross At · Plot</title>
+    <meta
+      name="description"
+      content="Axes that cross the plot at a value (xConfig.crossAt, yConfig.crossAt): at zero, at a date, and pinned to an edge when out of the domain."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 10px;
+      }
+      h3 {
+        font-size: 13px;
+        font-weight: normal;
+        margin: 12px 0 0;
+      }
+      .chart {
+        height: 300px;
+        width: 620px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h3>BarChart, the x axis crosses at y = 0</h3>
+    <div class="chart" id="bars"></div>
+    <h3>LinePlot, the x axis crosses at y = 0, with a y title</h3>
+    <div class="chart" id="line"></div>
+    <h3>Scatter, both axes cross at 0</h3>
+    <div class="chart" id="scatter"></div>
+    <h3>LinePlot, the y axis crosses at a date</h3>
+    <div class="chart" id="date"></div>
+    <h3>Out of the domain: the x axis crosses at y = 500, pinned to the top</h3>
+    <div class="chart" id="pinned"></div>
+
+    <script>
+      var change = [];
+      ["2019", "2020", "2021", "2022", "2023", "2024"].forEach(
+        function (year, i) {
+          change.push({
+            year: year,
+            id: "Growth",
+            value: [4, -6, 9, 3, -2, 5][i],
+          });
+        },
+      );
+
+      new d3plus.BarChart()
+        .select("#bars")
+        .config({
+          data: change,
+          duration: 0,
+          groupBy: "id",
+          legend: false,
+          x: "year",
+          y: "value",
+          xConfig: {crossAt: 0},
+        })
+        .render();
+
+      var monthly = [];
+      for (var m = 0; m < 24; m++)
+        monthly.push({
+          id: "Balance",
+          month: m + 1,
+          balance: Math.round(40 * Math.sin(m / 3.5) + 10 - m),
+        });
+
+      new d3plus.LinePlot()
+        .select("#line")
+        .config({
+          data: monthly,
+          duration: 0,
+          groupBy: "id",
+          x: "month",
+          y: "balance",
+          xConfig: {crossAt: 0, title: "Month"},
+          yConfig: {title: "Balance"},
+        })
+        .render();
+
+      var points = [];
+      for (var i = 0; i < 40; i++)
+        points.push({
+          id: "p" + i,
+          x: ((i * 37) % 21) - 10 + (i % 3) * 0.5,
+          y: ((i * 13) % 17) - 8 + (i % 2) * 0.7,
+        });
+
+      new d3plus.Scatter()
+        .select("#scatter")
+        .config({
+          data: points,
+          duration: 0,
+          groupBy: "id",
+          x: "x",
+          y: "y",
+          xConfig: {crossAt: 0},
+          yConfig: {crossAt: 0},
+        })
+        .render();
+
+      var daily = [];
+      for (var d = 0; d < 60; d++)
+        daily.push({
+          id: "Visits",
+          date: new Date(2024, 0, 1 + d),
+          visits: Math.round(200 + 80 * Math.sin(d / 6) + ((d * 7) % 13)),
+        });
+
+      new d3plus.LinePlot()
+        .select("#date")
+        .config({
+          data: daily,
+          duration: 0,
+          groupBy: "id",
+          x: "date",
+          y: "visits",
+          yConfig: {crossAt: new Date(2024, 1, 1)},
+        })
+        .render();
+
+      new d3plus.LinePlot()
+        .select("#pinned")
+        .config({
+          data: monthly,
+          duration: 0,
+          groupBy: "id",
+          x: "month",
+          y: "balance",
+          xConfig: {crossAt: 500},
+        })
+        .render();
+    </script>
+  </body>
+</html>

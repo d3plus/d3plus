@@ -420,12 +420,20 @@ export function buildTickData(
   tickData = tickData.concat(minorTickData(axis, hBuff, tickData));
 
   if (axis.schema.shape === "Line") {
+    // A crossing axis (see `crossAt`) draws its ticks across its line.
+    const across = axis.schema.crossAt !== undefined;
     tickData = tickData.concat(
       tickData.map((d: Record<string, unknown>) => {
         const dupe = Object.assign({}, d);
         dupe[y] = (dupe[y] as number) + (d.size as number);
         return dupe;
       }),
+      across
+        ? tickData.map((d: Record<string, unknown>) => ({
+            ...d,
+            [y]: (d[y] as number) - (d.size as number),
+          }))
+        : [],
     );
   }
 

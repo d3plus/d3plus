@@ -42,6 +42,7 @@ const axisSchema: ConfigField[] = [
   {key: "baseline", coerce: "identity", default: 0},
   {key: "baselineBreak", coerce: "identity", default: false},
   {key: "break", coerce: "identity", default: false},
+  {key: "crossAt", coerce: "identity"},
   {key: "domain", coerce: "identity", default: [0, 10]},
   {key: "domainTicks", coerce: "identity", default: true},
   {key: "duration", coerce: "identity", default: 600},
@@ -139,6 +140,8 @@ export default class Axis extends BaseClass {
       `withTickUnit`).
   */
   _unitLabel?: unknown;
+  /** The room the last layout pass gave the axis's title at its edge (0 without one). */
+  _titleSpace = 0;
   /**
       How far slanted labels reach past the start and end of the range, set
       by the layout pass (see `labelRotation`). A Plot makes room for them

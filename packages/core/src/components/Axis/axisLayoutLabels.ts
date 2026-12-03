@@ -516,6 +516,7 @@ export function computeAxisBounds(
   axis._labelSpace = bounds[height];
   if (levels) levels.start = hBuff + bounds[height] - levels.room;
 
+  axis._titleSpace = margin[axis.schema.orient];
   margin[axis.schema.orient] += hBuff;
   margin[opposite] =
     axis.schema.gridSize !== undefined

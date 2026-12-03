@@ -19,6 +19,12 @@ import {
   tickRank,
 } from "./axisTooltipTargets.js";
 
+/**
+    The title nodes `axisToScene` composes, so a chart that moves an axis
+    (see `crossAt`) can keep its title at the edge.
+*/
+export const axisTitleNodes = new WeakSet<SceneNode>();
+
 /** The halo width of inline tick labels (see `tickLabelPosition: "inside"`), in pixels. */
 const INSIDE_LABEL_HALO = 3;
 
@@ -327,6 +333,7 @@ export function axisToScene(axis: Axis): GroupNode {
   ) {
     const title = (axis._titleClass as {toScene: () => GroupNode}).toScene();
     stampTitleTooltip([title], axis.schema.title, axis.schema.titleTooltip);
+    axisTitleNodes.add(title);
     children.push(title);
   }
 
