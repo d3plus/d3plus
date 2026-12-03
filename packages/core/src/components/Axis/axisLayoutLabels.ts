@@ -507,14 +507,20 @@ export function computeAxisBounds(
     [x]: rangeOuter[0],
   });
 
-  // Outer level rows (see `levels`) lie past the labels' space.
+  // Outer level rows (see `levels`) lie past the labels' space. A
+  // `fixedSize` holds them too, growing only when they don't fit in it.
   const levels = axis._levelLayout;
-  bounds[height] =
-    (typeof axis.schema.fixedSize === "number"
-      ? axis.schema.fixedSize
-      : max([axis.schema.minSize, bounds[height]])!) + (levels?.room ?? 0);
+  const room = levels?.room ?? 0;
+  const fixed = axis.schema.fixedSize;
+  const inner =
+    typeof fixed !== "number"
+      ? max([axis.schema.minSize, bounds[height]])!
+      : levels
+        ? Math.max(fixed - room, bounds[height])
+        : fixed;
+  bounds[height] = inner + room;
   axis._labelSpace = bounds[height];
-  if (levels) levels.start = hBuff + bounds[height] - levels.room;
+  if (levels) levels.start = hBuff + inner;
 
   axis._titleSpace = margin[axis.schema.orient];
   margin[axis.schema.orient] += hBuff;

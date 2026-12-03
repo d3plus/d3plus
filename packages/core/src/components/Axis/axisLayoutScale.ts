@@ -4,6 +4,8 @@
     (`_d3Scale`, `_d3ScaleNegative`, `_tickUnit`, `_availableTicks`,
     `_visibleTicks`) exactly as the original inline `Axis.render` body did.
 */
+import {axisTimeTier, timeTierFormat} from "./axisTimeLevels.js";
+import type {TimeTierUnit} from "./axisTimeLevels.js";
 import {range as d3Range, min} from "d3-array";
 import * as scales from "d3-scale";
 
@@ -108,6 +110,12 @@ function baseTickFormat(
       .replace(/^Q/g, timeLocaleObj.quarter);
   };
   const dayLabel = rangeBreakDayLabel(axis);
+  const tierFormats = new Map<string, (d: Date) => string>();
+  const tierLabel = (unit: TimeTierUnit) => {
+    let f = tierFormats.get(unit);
+    if (!f) tierFormats.set(unit, (f = timeTierFormat(axis, unit, "inner")));
+    return f;
+  };
   const format = axis.schema.tickFormat as
     ((this: Axis, d: unknown) => string) | undefined;
   // A tickFormat may read the axis it labels as `this` (such as which labels it shows).
@@ -115,6 +123,8 @@ function baseTickFormat(
     ? (d: unknown): string => format.call(axis, d)
     : (d: unknown): string => {
         if (isValidDate(d) && isCategoryAxis(axis)) {
+          const tier = axisTimeTier(axis, getLabels());
+          if (tier) return tierLabel(tier.inner)(d);
           return dateLabel((categories ??= axisDateCategories(axis)), d);
         } else if (
           isNaN(d as number) ||
@@ -122,6 +132,9 @@ function baseTickFormat(
         ) {
           return d as string;
         } else if (axis.schema.scale === "time") {
+          // Two tiers write each label in the unit its ticks step by.
+          const tier = axisTimeTier(axis, getLabels());
+          if (tier) return tierLabel(tier.inner)(d as Date);
           return dayLabel(d) ?? dateLabel(axisTimeReference(axis), d as Date);
         } else if (
           axis.schema.scale === "linear" &&

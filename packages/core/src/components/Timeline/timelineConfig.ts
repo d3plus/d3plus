@@ -118,6 +118,8 @@ export function initTimelineDefaults(tl: Timeline): void {
   };
   tl.schema.domain = [2001, 2010];
   tl.schema.gridSize = 0;
+  // A timeline labels its ticks on one tier.
+  tl.schema.timeLevels = false;
   tl.schema.handleConfig = {
     fill: () => signalColor(tl, "neutral"),
     stroke: accent(tl),

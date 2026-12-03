@@ -128,11 +128,12 @@ export default class ColorScale extends BaseClass {
     super();
     installFluent(this, colorScaleSchema);
 
-    this._axisClass = new Axis();
+    // A color scale labels its ticks on one tier.
+    this._axisClass = new Axis().timeLevels(false);
     this.schema.axisConfig = {
       gridSize: 0,
     };
-    this._axisTest = new Axis();
+    this._axisTest = new Axis().timeLevels(false);
     this.schema.bucketFormat = (
       tick: number,
       i: number,

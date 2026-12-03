@@ -203,10 +203,15 @@ export function levelNodes(axis: Axis): SceneNode[] {
   const nodes: SceneNode[] = layout.dividers.map((divider, i) => {
     const row = layout.rows[divider.row];
     const end = starts[divider.row] + row.text;
+    // A divider kept clear of the tick labels starts at its first row.
+    const from = divider.clear ? starts[0] : 0;
     return {
       type: "line",
       key: `level-divider-${i}`,
-      points: [at(divider.at, line), at(divider.at, line + sign * end)],
+      points: [
+        at(divider.at, line + sign * from),
+        at(divider.at, line + sign * end),
+      ],
       paint,
     };
   });

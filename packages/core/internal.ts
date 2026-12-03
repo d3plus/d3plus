@@ -2631,6 +2631,27 @@ export {
 } from "./src/components/Axis/axisInside.js";
 export {axisTitleNodes} from "./src/components/Axis/axisScene.js";
 export {
+  axisTimeTier,
+  drawnTimeTier,
+  layoutTimeLevels,
+  outerLevels,
+  planTimeLevels,
+  timeLevelsAllowed,
+  timePeriods,
+  timeTierFor,
+  timeTierFormat,
+  timeTierSpecifier,
+  timeTierUnit,
+} from "./src/components/Axis/axisTimeLevels.js";
+export type {
+  TimeTier,
+  TimeTierUnit,
+} from "./src/components/Axis/axisTimeLevels.js";
+export {
+  levelTextWidths,
+  measureLevelRow,
+} from "./src/components/Axis/axisLevels.js";
+export {
   axisLine,
   crossChildren,
   crossClaim,

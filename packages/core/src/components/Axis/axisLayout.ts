@@ -23,6 +23,7 @@
     pure data, no Axis class instance required (any object satisfying the
     duck-typed AxisLike shape works).
 */
+import {outerLevels} from "./axisTimeLevels.js";
 import {max} from "d3-array";
 import {timeFormatDefaultLocale} from "d3-time-format";
 
@@ -38,7 +39,6 @@ import {
   wholeLineLabels,
 } from "./axisLayoutLabels.js";
 import {labelRoom} from "./axisLabelSize.js";
-import {layoutAxisLevels} from "./axisLevels.js";
 import {strictMaxSize} from "./axisMaxSize.js";
 import type {AxisTextDatum, TickGet} from "./axisLayoutLabels.js";
 import {buildTickFormat, labelSets, setAxisScale} from "./axisLayoutScale.js";
@@ -131,7 +131,7 @@ export function layoutAxis(axis: Axis): AxisLayoutResult {
 
   const {hBuff, wBuff} = computeBuffers(axis, ticks, tickGet, height);
   // Outer level rows take room the labels can't (see `labelRoom`).
-  axis._levelLayout = layoutAxisLevels(axis, labels, hBuff);
+  axis._levelLayout = outerLevels(axis, labels, hBuff);
 
   // Labels at given values naming things (one per variable-width bar, or a
   // bucketed color scale's) wrap within their own share of the axis: along
@@ -181,7 +181,7 @@ export function layoutAxis(axis: Axis): AxisLayoutResult {
   // The title is drawn across the final range, which the label passes can
   // have changed.
   applyTitleMargin(axis, {range, p, height, margin, measured: titleRange});
-  axis._levelLayout = layoutAxisLevels(axis, labels, hBuff);
+  axis._levelLayout = outerLevels(axis, labels, hBuff);
 
   const labelHeight = max(textData, (t: AxisTextDatum) => t.height) || 0;
 

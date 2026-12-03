@@ -97,8 +97,10 @@ for (const renderer of ["svg", "canvas"]) {
       renderer,
       read,
     );
-    assert.strictEqual(utc.labels[0], "Mar 1, 2024");
-    assert.ok(utc.labels.includes("Mar 10"), `Mar 10 drawn (${utc.labels})`);
+    // Day numbers, under their UTC month.
+    assert.strictEqual(utc.labels[0], "1");
+    assert.ok(utc.labels.includes("10"), `Mar 10 drawn (${utc.labels})`);
+    assert.ok(utc.labels.includes("March 2024"), `${utc.labels}`);
     utc.ticks.forEach(t =>
       assert.strictEqual(t % 864e5, 0, `${new Date(t)} is UTC midnight`),
     );
@@ -110,7 +112,7 @@ for (const renderer of ["svg", "canvas"]) {
       read,
     );
     assert.ok(
-      !local.labels.includes("Mar 10"),
+      !local.labels.includes("10"),
       `locally the last day reads as Mar 9 (${local.labels})`,
     );
   });
@@ -150,13 +152,8 @@ for (const renderer of ["svg", "canvas"]) {
         ),
       }),
     );
-    // Four labels or fewer each carry the year.
-    assert.deepStrictEqual(out.x, [
-      "Nov 2023",
-      "Dec 2023",
-      "Jan 2024",
-      "Feb 2024",
-    ]);
+    // Months, under their UTC years.
+    assert.deepStrictEqual(out.x, ["Nov", "Dec", "Jan", "Feb", "2023", "2024"]);
     assert.ok(out.utc, "the timeline reads UTC");
     assert.deepStrictEqual(out.timeline, [
       Date.UTC(2023, 10, 1),

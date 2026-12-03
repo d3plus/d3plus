@@ -1,0 +1,161 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Time Levels · Axis</title>
+    <meta
+      name="description"
+      content="Two-tier time axes (timeLevels): days over months, months over years, hours over days, with UTC, period labels, minor ticks, range breaks, small multiples, a narrow fallback, and the opt-out."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 10px;
+      }
+      h3 {
+        font-size: 13px;
+        font-weight: normal;
+        margin: 12px 0 0;
+      }
+      .chart {
+        height: 220px;
+        width: 680px;
+      }
+      .narrow {
+        width: 220px;
+      }
+      .tall {
+        height: 360px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h3>Days over months</h3>
+    <div class="chart" id="days"></div>
+    <h3>Months over years</h3>
+    <div class="chart" id="months"></div>
+    <h3>Hours over days</h3>
+    <div class="chart" id="hours"></div>
+    <h3>Minutes over a day, in UTC</h3>
+    <div class="chart" id="minutes"></div>
+    <h3>Quarters over years, period labels and minor ticks</h3>
+    <div class="chart" id="quarters"></div>
+    <h3>Weekdays only (range breaks)</h3>
+    <div class="chart" id="breaks"></div>
+    <h3>Years: one tier</h3>
+    <div class="chart" id="years"></div>
+    <h3>Narrow: falls back to one tier</h3>
+    <div class="chart narrow" id="narrow"></div>
+    <h3>timeLevels: false</h3>
+    <div class="chart" id="off"></div>
+    <h3>Small multiples, zoomable</h3>
+    <div class="chart tall" id="facets"></div>
+
+    <script>
+      function series(count, step, start, utc) {
+        var out = [];
+        for (var i = 0; i < count; i++) {
+          var t = +start + i * step;
+          out.push({
+            id: "a",
+            date: new Date(t),
+            value: Math.round(50 + 30 * Math.sin(i / 5) + ((i * 7) % 11)),
+          });
+        }
+        return out;
+      }
+      var hour = 3600000,
+        day = 24 * hour;
+
+      function draw(id, data, config) {
+        return new d3plus.LinePlot()
+          .select("#" + id)
+          .config({
+            data: data,
+            duration: 0,
+            groupBy: "id",
+            legend: false,
+            x: "date",
+            y: "value",
+          })
+          .config(config || {})
+          .render();
+      }
+
+      draw("days", series(75, day, new Date(2024, 0, 10)));
+
+      var monthly = [];
+      for (var m = 0; m < 30; m++)
+        monthly.push({
+          id: "a",
+          date: new Date(2022, 6 + m, 1),
+          value: 40 + ((m * 13) % 17),
+        });
+      draw("months", monthly);
+
+      draw("hours", series(96, hour, new Date(2024, 2, 3, 6)));
+
+      draw("minutes", series(120, 60000, Date.UTC(2024, 4, 1, 9, 30)), {
+        xConfig: {utc: true},
+      });
+
+      var quarterly = [];
+      for (var q = 0; q < 12; q++)
+        quarterly.push({
+          id: "a",
+          date: new Date(2021, q * 3, 1),
+          value: 20 + ((q * 5) % 9),
+        });
+      draw("quarters", quarterly, {
+        xConfig: {tickLabelPosition: "period", minorTicks: true},
+      });
+
+      var weekdays = series(60, day, new Date(2024, 0, 1)).filter(function (d) {
+        var w = d.date.getDay();
+        return w !== 0 && w !== 6;
+      });
+      draw("breaks", weekdays, {
+        xConfig: {rangeBreaks: ["weekends"]},
+      });
+
+      var yearly = [];
+      for (var y = 2000; y <= 2024; y++)
+        yearly.push({id: "a", date: new Date(y, 0, 1), value: 10 + (y % 7)});
+      draw("years", yearly);
+
+      draw("narrow", series(96, hour, new Date(2024, 2, 3, 6)));
+
+      draw("off", series(75, day, new Date(2024, 0, 10)), {
+        xConfig: {timeLevels: false},
+      });
+
+      var regions = [];
+      ["North", "South", "East", "West"].forEach(function (r, k) {
+        series(75, day, new Date(2024, 0, 10)).forEach(function (d) {
+          regions.push({
+            id: r,
+            date: d.date,
+            value: d.value + k * 10,
+          });
+        });
+      });
+      new d3plus.LinePlot()
+        .select("#facets")
+        .config({
+          data: regions,
+          duration: 0,
+          facet: "id",
+          groupBy: "id",
+          legend: false,
+          x: "date",
+          y: "value",
+          zoom: true,
+        })
+        .render();
+    </script>
+  </body>
+</html>

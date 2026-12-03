@@ -86,6 +86,7 @@ const axisSchema: ConfigField[] = [
   {key: "tickSuffix", coerce: "identity", default: "normal"},
   {key: "tickUnit", coerce: "identity", default: "all"},
   {key: "tickTooltip", coerce: "identity"},
+  {key: "timeLevels", coerce: "identity", default: true},
   {key: "timeLocale", coerce: "identity", default: undefined},
   {key: "title", coerce: "identity"},
   {key: "titleTooltip", coerce: "identity"},

@@ -9,6 +9,7 @@ import basicExample from "~/examples/core/components/axis/basic-example.js?raw";
 import logScale from "~/examples/core/components/axis/log-scale.js?raw";
 import powScale from "~/examples/core/components/axis/pow-scale.js?raw";
 import timeScale from "~/examples/core/components/axis/time-scale.js?raw";
+import timeLevels from "~/examples/core/components/axis/time-levels.js?raw";
 import ordinalScale from "~/examples/core/components/axis/ordinal-scale.js?raw";
 import ticksAndFormat from "~/examples/core/components/axis/ticks-and-format.js?raw";
 import maxSize from "~/examples/core/components/axis/max-size.js?raw";
@@ -41,6 +42,12 @@ A linear `[0, 100]` domain is spread across the 600px width with auto-generated 
 `scale: "time"` takes a domain of dates and labels the ticks with the date format that suits their spacing, years here; `timeLocale` swaps in another language's month and day names.
 
 <Playground chart="Axis" code={timeScale} controls={["scale","domain","timeLocale"]} height={120} />
+
+## Two-tier time axes
+
+A horizontal time axis labels each tick with its unit alone (day numbers here) and names the period holding them once, in a row beneath, between short dividers: months over years, days over months, hours over days. Zooming re-tiers it for the window shown. When the periods' names don't fit, or the ticks are years, the axis falls back to one tier of full dates; `timeLevels: false` always draws one tier.
+
+<Playground chart="Axis" code={timeLevels} controls={["timeLevels","domain","width"]} height={150} />
 
 ## Ordinal scale
 

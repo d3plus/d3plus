@@ -65,8 +65,12 @@ export interface AxisLevelRow {
 /** The outer level rows an axis draws, as its layout pass sets them. */
 export interface AxisLevelLayout {
   rows: AxisLevelRow[];
-  /** Where each divider sits along the axis, and the outermost row it reaches. */
-  dividers: {at: number; row: number}[];
+  /**
+      Where each divider sits along the axis, the outermost row it reaches,
+      and whether it starts at the first row, clear of the tick labels
+      (a time tier's dividers sit at ticks, under their labels).
+  */
+  dividers: {at: number; row: number; clear?: boolean}[];
   /** The room every row takes together. */
   room: number;
   /** How far past the axis line the first row starts. */
@@ -320,11 +324,33 @@ function measureBoxes(
   });
 }
 
+/**
+    The single-line widths of `texts` in an axis's outer level label font
+    (see `configureLevelBox`).
+    @param axis The axis.
+    @param texts The labels.
+*/
+export function levelTextWidths(axis: Axis, texts: string[]): number[] {
+  const sizes = measureBoxes(
+    axis,
+    texts.map((text, i) => ({
+      id: `measure-${i}`,
+      text,
+      i,
+      x: 0,
+      y: 0,
+      width: 1e5,
+      height: 1e4,
+    })),
+  );
+  return sizes.map(s => Math.ceil(max(s.widths) ?? 0));
+}
+
 /** How far a vertical axis's outer level labels may reach across the chart. */
 const COLUMN_SHARE = 0.2;
 
 /** Measures one row of outer level labels. */
-function measureRow(
+export function measureLevelRow(
   axis: Axis,
   boxes: AxisLevelBox[],
   horizontal: boolean,
@@ -392,7 +418,7 @@ export function layoutAxisLevels(
   const {horizontal} = axis._position;
   const format = levelFormatter(axis);
   const rows = groups.map((row, r) =>
-    measureRow(
+    measureLevelRow(
       axis,
       row.map((group, k) => {
         const [lo, hi] = groupSpan(group, centers, step, range);
