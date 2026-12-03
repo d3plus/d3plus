@@ -33,6 +33,8 @@ import dottedLinePredictions from "~/examples/core/charts/line-plot/dotted-line-
 import forecastStart from "~/examples/core/charts/line-plot/forecast-start.js?raw";
 import referenceLinesAndBands from "~/examples/core/charts/line-plot/reference-lines-and-bands.js?raw";
 import seriesMeans from "~/examples/core/charts/line-plot/series-means.js?raw";
+import calloutPriority from "~/examples/core/charts/line-plot/callout-priority.js?raw";
+import brackets from "~/examples/core/charts/line-plot/brackets.js?raw";
 import quarterlyData from "~/examples/core/charts/line-plot/quarterly-data.js?raw";
 import axisBreak from "~/examples/core/charts/line-plot/axis-break.js?raw";
 import connectGaps from "~/examples/core/charts/line-plot/connect-gaps.js?raw";
@@ -225,6 +227,18 @@ On a time axis, `referenceLines` and `referenceBands` take dates (a Date, a year
 `perSeries: true` draws a statistic line for each series, over its own rows and in its color, labeled with its name. Callouts can select their rows the same way: here each series' `"last"` point.
 
 <Playground chart="LinePlot" code={seriesMeans} controls={["referenceLines","annotations"]} />
+
+## Callout priority
+
+A callout without `dx` or `dy` is placed for you, clear of the line and the other notes. When there is not room for every one, the ones with the lowest `priority` give way: callouts are placed highest priority first, and a callout with no room left is not drawn. Set it per callout or per row; on this narrow chart only some of the notes fit.
+
+<Playground chart="LinePlot" code={calloutPriority} controls={["annotations"]} />
+
+## Brackets
+
+A `"Bracket"` annotation marks a span of values along the plot's edge: `axis: "x"` runs along the top (`side: "bottom"` for the bottom), `axis: "y"` along the right side (`side: "left"` for the left), from `from` to `to`, with its label between it and the edge. A time axis takes dates (a Date, a year, or a date string), and on a bar chart's category axis a bracket spans its end categories' whole bars. An end beyond the plot is left open.
+
+<Playground chart="LinePlot" code={brackets} controls={["annotations"]} />
 
 ## Quarterly data
 
