@@ -48,7 +48,15 @@ export function marginalTooltipRows(
   ];
   const name = axisName(viz, mark.axis) || t("Value");
   if (mark.outlier) return [[name, at(mark.outlier.value)]];
-  if (mark.tick) return [[name, at(mark.tick.value)]];
+  if (mark.tick)
+    return [
+      [
+        name,
+        mark.tick.category !== undefined
+          ? axisValue(viz, mark.axis, mark.tick.category)
+          : at(mark.tick.value),
+      ],
+    ];
   if (mark.bin)
     return [[name, `${at(mark.bin.x0)} – ${at(mark.bin.x1)}`], count];
   if (mark.box) {

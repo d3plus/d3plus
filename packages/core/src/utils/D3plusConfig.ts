@@ -2649,8 +2649,10 @@ export interface D3plusConfig {
       `"box"` draws a box plot, `"density"` a kernel density curve, and
       `"rug"` a short tick for each point; `true` means `"histogram"`.
       `{x, y}` picks each strip (`false` or leaving one out draws none). A
-      rug draws along any continuous axis of any Plot (a LinePlot's values,
-      a BarChart's value axis); the other kinds only for a Plot with two
+      rug draws along any axis of any Plot (a LinePlot's values, a
+      BarChart's value axis, and on a category axis a tick for each point
+      at its category, the points sharing one spread across half its
+      step); the other kinds only for a Plot with two
       continuous axes and no `discrete` axis (Scatter, BubbleChart,
       ConnectedScatter). On a log or time axis the strip bins and smooths
       along the axis as drawn. The strips split

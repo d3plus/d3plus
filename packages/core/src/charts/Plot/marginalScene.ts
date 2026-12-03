@@ -35,10 +35,9 @@ import {
   type MarginalCurve,
   type MarginalKind,
   type MarginalObservation,
-  type MarginalScale,
 } from "./marginalStats.js";
 import type {ThresholdGenerator} from "../Histogram/binData.js";
-import {rugTicks} from "../DensityPlot/rug.js";
+import {categoryRugSpread, rugTicks} from "../DensityPlot/rug.js";
 
 /** The interaction group marginal marks are stamped with. */
 export const MARGINAL_GROUP = "marginal";
@@ -347,6 +346,38 @@ function densityNodes(
   });
 }
 
+/** A rug's tick for one observation, at `a` pixels along the strip. */
+function rugTick(
+  strip: Strip,
+  o: MarginalObservation,
+  k: number,
+  a: number,
+): SceneNode {
+  const series = strip.series.get(o.group)!;
+  const mark: MarginalMark = {
+    axis: strip.axis,
+    kind: "rug",
+    series,
+    rows: [o.row],
+    tick: o,
+  };
+  const [c0, c1] = strip.band.across;
+  const paint = paintOf(strip, mark, "line").paint;
+  mark.swatch = paint.stroke ?? series.color;
+  const node = stamp(
+    {
+      type: "line",
+      key: `marginal-${strip.axis}-rug-${series.key}-${k}`,
+      points: [xy(strip, a, c0), xy(strip, a, c1)],
+      paint,
+    } as SceneNode,
+    mark,
+  );
+  const [cx, cy] = xy(strip, a, (c0 + c1) / 2);
+  node.interactionPoints!.forEach(p => ((p.x = cx), (p.y = cy)));
+  return node;
+}
+
 /** A rug strip: a tick across the strip at each point inside the axis's domain. */
 function rugNodes(
   strip: Strip,
@@ -357,32 +388,25 @@ function rugNodes(
   const range = [strip.along(lo), strip.along(hi)] as [number, number];
   return observations.flatMap((o, k) => {
     if (!(o.value >= lo && o.value <= hi)) return [];
-    const series = strip.series.get(o.group)!;
-    const mark: MarginalMark = {
-      axis: strip.axis,
-      kind: "rug",
-      series,
-      rows: [o.row],
-      tick: o,
-    };
     const ticks = rugTicks([o.value], strip.along, strip.band.across, range);
-    if (!ticks.length) return [];
-    const [[a, c0], [, c1]] = ticks[0];
-    const paint = paintOf(strip, mark, "line").paint;
-    mark.swatch = paint.stroke ?? series.color;
-    const node = stamp(
-      {
-        type: "line",
-        key: `marginal-${strip.axis}-rug-${series.key}-${k}`,
-        points: [xy(strip, a, c0), xy(strip, a, c1)],
-        paint,
-      } as SceneNode,
-      mark,
-    );
-    const [cx, cy] = xy(strip, a, (c0 + c1) / 2);
-    node.interactionPoints!.forEach(p => ((p.x = cx), (p.y = cy)));
-    return [node];
+    return ticks.length ? [rugTick(strip, o, k, ticks[0][0][0])] : [];
   });
+}
+
+/**
+    A rug strip on a category axis: a tick for each row at its category,
+    the rows of one category spread evenly across part of its step (see
+    `categoryRugSpread`).
+*/
+function categoryRugNodes(
+  strip: Strip,
+  observations: MarginalObservation[],
+  position: (category: unknown) => number,
+): SceneNode[] {
+  const at = categoryRugSpread(observations.map(o => position(o.category)));
+  return observations.flatMap((o, k) =>
+    Number.isFinite(at[k]) ? [rugTick(strip, o, k, at[k])] : [],
+  );
 }
 
 /** The pixel position accessors and final ranges a strip lays out along. */
@@ -419,17 +443,28 @@ export function emitMarginals(
   const children: SceneNode[] = [];
   for (const axis of ["x", "y"] as const) {
     const kind = layout.axes[axis];
-    const scale = layout.scales[axis] as MarginalScale;
+    const scale = layout.scales[axis];
     if (!kind) continue;
     const position = frame[axis];
     const strip: Strip = {
       axis,
       band: bands[axis],
       size: layout.sizes?.[axis] ?? layout.size,
-      along: v => position(scale.from(v)),
+      along: v => (scale ? position(scale.from(v)) : NaN),
       series: byKey,
       config,
     };
+    // A category axis draws only a rug, its ticks at their categories.
+    if (!scale) {
+      const observations = rows.map((d, k) => ({
+        value: NaN,
+        category: d[axis],
+        group: groupOf(points[k]),
+        row: d.data,
+      }));
+      children.push(...categoryRugNodes(strip, observations, v => position(v)));
+      continue;
+    }
     const domain = domains[axis].map(scale.to) as [number, number];
     const observations = rows.map((d, k) => ({
       value: scale.to(d[axis]),

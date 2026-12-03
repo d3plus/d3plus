@@ -38,6 +38,10 @@ import {
   marginalTitle,
   marginalTooltipRows,
 } from "../../src/charts/Plot/marginalHover.ts";
+import {
+  CATEGORY_RUG_SPREAD,
+  categoryRugSpread,
+} from "../../src/charts/DensityPlot/rug.ts";
 
 /** Observations `{value, group, row}` from `[value, group]` pairs. */
 const obs = pairs =>
@@ -232,7 +236,7 @@ it("resolveMarginalLayout: room above and beside for two continuous axes", () =>
   );
 });
 
-it("allowedMarginals: a rug on any continuous axis, other kinds on two", () => {
+it("allowedMarginals: a rug on any axis, other kinds on two continuous ones", () => {
   const linear = marginalScale("linear");
   const both = {x: linear, y: linear};
   const category = {x: null, y: linear};
@@ -240,10 +244,10 @@ it("allowedMarginals: a rug on any continuous axis, other kinds on two", () => {
     x: "rug",
     y: "box",
   });
-  // A category axis or a swarm leaves only the rug on a continuous axis.
+  // A category axis or a swarm leaves only rugs, the category axis's too.
   assert.deepStrictEqual(
     allowedMarginals({x: "rug", y: "rug"}, category, true),
-    {x: false, y: "rug"},
+    {x: "rug", y: "rug"},
   );
   assert.deepStrictEqual(
     allowedMarginals({x: "box", y: "histogram"}, both, true),
@@ -751,4 +755,34 @@ it("marginalTooltipRows: a bin's range and count, a box's statistics", () => {
     }),
     [["Life", "4"]],
   );
+});
+
+it("categoryRugSpread: a category's rows spread across half its step", () => {
+  // Categories 100px apart: two rows at 100 spread over 50px, one at 200 stays.
+  assert.deepStrictEqual(
+    categoryRugSpread([100, 200, 100, 300]),
+    [75, 200, 125, 300],
+  );
+  assert.deepStrictEqual(categoryRugSpread([50, 50, 50]), [50, 50, 50]);
+  assert.deepStrictEqual(
+    categoryRugSpread([0, NaN, 100]).map(v => (Number.isNaN(v) ? "NaN" : v)),
+    [0, "NaN", 100],
+  );
+  assert.strictEqual(CATEGORY_RUG_SPREAD, 0.5);
+});
+
+it("marginalTooltipRows: a category rug tick names its category", () => {
+  const viz = {
+    schema: {translate: s => s, locale: "en-US"},
+    _plotMarginals: {scales: {x: null, y: null}},
+    _xConfig: {},
+    _xKey: "group",
+  };
+  const rows = marginalTooltipRows(viz, {
+    axis: "x",
+    kind: "rug",
+    rows: [{group: "b"}],
+    tick: {value: NaN, category: "b", group: "", row: {group: "b"}},
+  });
+  assert.strictEqual(rows[0][1], "b");
 });

@@ -2096,6 +2096,8 @@ export {
   rugSettings,
   rugTickSize,
   rugTicks,
+  CATEGORY_RUG_SPREAD,
+  categoryRugSpread,
 } from "./src/charts/DensityPlot/rug.js";
 export type {RugConfig} from "./src/charts/DensityPlot/rug.js";
 export {

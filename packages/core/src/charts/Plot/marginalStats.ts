@@ -83,6 +83,8 @@ export function marginalScale(type: string): MarginalScale | null {
 /** One plotted point on one axis, in that axis's marginal space. */
 export interface MarginalObservation {
   value: number;
+  /** On a category axis, the point's category (its `value` is NaN). */
+  category?: unknown;
   /** The key of the series it belongs to. */
   group: string;
   row: DataPoint;

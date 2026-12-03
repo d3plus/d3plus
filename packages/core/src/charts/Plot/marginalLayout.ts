@@ -62,9 +62,9 @@ export function marginalSize(
 }
 
 /**
-    The strips a chart can draw of those `asked` for: a rug on any
-    continuous axis, and the other kinds only while both axes are
-    continuous (no category axis or swarm).
+    The strips a chart can draw of those `asked` for: a rug on any axis
+    (on a category axis, its ticks at their categories), and the other
+    kinds only while both axes are continuous (no category axis or swarm).
     @param asked The strips `marginals` names.
     @param scales Each axis's marginal space, null for a category axis.
     @param discrete Whether the chart has a category axis or a swarm.
@@ -77,8 +77,9 @@ export function allowedMarginals(
   const summaries = !discrete && !!scales.x && !!scales.y;
   const allow = (axis: "x" | "y") => {
     const kind = asked[axis];
-    if (!kind || !scales[axis]) return false;
-    return kind === "rug" || summaries ? kind : false;
+    if (!kind) return false;
+    if (kind === "rug") return kind;
+    return summaries ? kind : false;
   };
   return {x: allow("x"), y: allow("y")};
 }
