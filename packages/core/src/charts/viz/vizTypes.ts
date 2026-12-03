@@ -22,6 +22,8 @@
 */
 
 import type {PlotZoomBase, ZoomState} from "../Plot/plotZoom.js";
+import type {ZoomWindows} from "../Plot/zoomWindow.js";
+import type {FacetZoom} from "../Plot/facetZoom.js";
 import type {GestureHoverState, ZoomGesture} from "../drawSteps/zoomGesture.js";
 import type {TrendFit, TrendLineType} from "../Plot/trendLines.js";
 import type {
@@ -324,6 +326,16 @@ export interface VizInstance {
   _facetStep?: "chrome" | "panel";
   /** The panels drawn this render when `facet` is set, in panel order. */
   _facetPanels?: FacetPanelState[];
+  /** The window each small-multiples panel shows (see `Plot/facetZoom.ts`). */
+  _facetZoom?: FacetZoom;
+  /** The key of the small-multiples panel drawing, while one draws. */
+  _facetPanelKey?: string;
+  /** Whether the small-multiples panels last drawn share scales. */
+  _facetShared?: boolean;
+  /** A pending small-multiples redraw for a new window, by animation frame. */
+  _facetZoomFrame?: number;
+  /** The window an overview chart's band shows, kept across redraws (see `drawSteps/overview.ts`). */
+  _overviewWindows?: ZoomWindows | null;
   /** Pending repaint that drops a Plot's zoom clip once an animated reset settles. */
   _plotUnclipTimer?: ReturnType<typeof setTimeout>;
   /**
@@ -391,6 +403,14 @@ export interface VizInstance {
   _linkGroup?: string;
   /** The value a row matches other linked charts' rows on, when it isn't the chart's id (a Dashboard's legend rows match on their entry and every chart's id). */
   _linkBy?: (d: DataPoint, i: number) => unknown;
+  /** The padding its margins take to line its plot up with its link group's (see `linkAlign.ts`). */
+  _linkAlign?: {left: number; right: number};
+  /** The padding its last draw took (see `linkAlign.ts`). */
+  _linkAlignDrawn?: {left: number; right: number};
+  /** Redraws in a row its link group has asked of it to line up (see `linkAlign.ts`). */
+  _linkAlignRuns?: number;
+  /** Whether the coming draw is one its link group asked for to line up. */
+  _linkAlignRedraw?: boolean;
   /** The categorical scale `initColorDefaults` created; linked charts still using it share their group's instead. */
   _autoColorScale?: unknown;
   /** Whether the search control's input is currently open. */

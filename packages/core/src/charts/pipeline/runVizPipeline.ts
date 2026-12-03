@@ -36,6 +36,7 @@
 import {attributionFeature, runLayout} from "../features/features.js";
 import {minimapFeature} from "../drawSteps/minimap.js";
 import {zoomFeature} from "../drawSteps/zoomControls.js";
+import {overviewFeature} from "../drawSteps/overview.js";
 import {resolveDrillMorph} from "./drillMorph.js";
 import {drawChart} from "../facet/drawFacets.js";
 import {topLeftControlsFeature} from "../drawSteps/topLeftControls.js";
@@ -44,11 +45,19 @@ import {tableViewFeature} from "../drawSteps/tableView.js";
 import type {VizInstance as Viz} from "../viz/vizTypes.js";
 import {applyOverlayColorScheme, applyVizTheme} from "../viz/vizTheme.js";
 import {labelSizeSession} from "../../components/Axis/labelSizeSession.js";
+import {registerFacetZoomPipeline} from "../drawSteps/facetZoomRedraw.js";
+import {rangeSelectorRange} from "../drawSteps/rangeSelector.js";
+import {registerZoomRange} from "../drawSteps/zoomControlsMarkup.js";
+import {alignLinkGroup} from "../viz/linkAlign.js";
 
 export function runVizPipeline(viz: Viz): void {
   // Every axis laid out in this draw shares its label measurements.
   labelSizeSession(() => runVizStages(viz));
 }
+
+registerFacetZoomPipeline(runVizPipeline);
+// The zoom panel shows an overview chart's range selector.
+registerZoomRange(rangeSelectorRange);
 
 /** `runVizPipeline` inside a label measurement session. */
 function runVizStages(viz: Viz): void {
@@ -92,6 +101,8 @@ function runVizStages(viz: Viz): void {
   viz._drawSceneToTarget();
   // The overlay host exists once the scene has painted.
   applyOverlayColorScheme(viz);
+  // Its plot now sits on the page: line it up with its link group's.
+  alignLinkGroup(viz);
 }
 
 /**
@@ -103,6 +114,7 @@ function runVizStages(viz: Viz): void {
 export function runPostDrawFeatures(viz: Viz): void {
   const post = runLayout({viz}, [
     zoomFeature,
+    overviewFeature,
     minimapFeature,
     topLeftControlsFeature,
     bottomRightControlsFeature,

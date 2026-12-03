@@ -9,8 +9,6 @@
 
 import type Viz from "../viz/Viz.js";
 import {
-  saveControlMenuItemStyleDefault,
-  saveControlMenuStyleDefault,
   zoomControlStyleActiveDefault,
   zoomControlStyleDefault,
   zoomControlStyleHoverDefault,
@@ -22,6 +20,13 @@ import {
   paintControlButton,
   type ControlButtonStyles,
 } from "./controlButtonStyle.js";
+import {paintZoomMenuItem} from "./zoomMenuStyle.js";
+import {
+  estimatedRangeRowWidth,
+  paintRangeButton,
+  RANGE_BUTTON_GAP,
+  rangeRowHtml,
+} from "./zoomRangeRow.js";
 import {chartWidth} from "../viz/letterbox.js";
 import {showsNoData} from "../viz/noData.js";
 export {kebab};
@@ -195,6 +200,9 @@ const ICON_BUTTON_CLASS: Record<ZoomControlIconKey, string> = {
 /** How far the zoom buttons sit in from the chart's top and right edges. */
 export const ZOOM_PANEL_PADDING = 4;
 
+/** How many of `zoomButtonSpecs` are buttons in the panel (zoom in, zoom out, reset); the tools after them sit in the menu. */
+export const ZOOM_PANEL_BUTTONS = 3;
+
 /**
     The panel's own layout: a right-aligned flex row. Spacing lives here, not
     on the buttons — per-button `margin` doesn't collapse between flex
@@ -233,6 +241,62 @@ export function reserveZoomControlsLeft(fn: (viz: Viz) => number): void {
   leftReserve = fn;
 }
 
+/** One button of an overview chart's range selector. */
+export interface ZoomRangeItem {
+  /** Its index in `rangeSelector`. */
+  index: number;
+  /** Its text ("6M"). */
+  label: string;
+  /** What it does, spelled out for screen readers ("Last 6 months"). */
+  ariaLabel: string;
+}
+
+/** An overview chart's range selector, as the zoom panel reads and drives it. */
+export interface ZoomRange {
+  /** The buttons the chart shows, or null when it shows none. */
+  items: (viz: Viz) => ZoomRangeItem[] | null;
+  /** The index of the button whose window the chart shows, or -1. */
+  active: (viz: Viz) => number;
+  /** Moves the chart's window to a button's. */
+  select: (viz: Viz, index: number) => void;
+}
+
+let zoomRangeSource: ZoomRange = {
+  items: () => null,
+  active: () => -1,
+  select: () => undefined,
+};
+
+/**
+    Registers the range selector the zoom panel shows on an overview chart.
+    The pipeline registers it (see `runVizPipeline.ts`): `rangeSelector.ts`
+    can't be imported here, since it imports the zoom feature, which imports
+    this.
+    @param range The range selector.
+*/
+export function registerZoomRange(range: ZoomRange): void {
+  zoomRangeSource = range;
+}
+
+/** The range selector the zoom panel shows (see `registerZoomRange`). */
+export function zoomRange(): ZoomRange {
+  return zoomRangeSource;
+}
+
+/** The range buttons a chart's zoom panel shows: an overview's, else none. */
+export function zoomRangeItems(viz: Viz): ZoomRangeItem[] {
+  return zoomRangeSource.items(viz) ?? [];
+}
+
+/**
+    How many zoom buttons (zoom in, zoom out, reset) a chart's panel can
+    show, room permitting: none with `zoomControls: false`, else all three
+    (an overview's range buttons sit to their left).
+*/
+export function panelZoomButtons(viz: Viz): number {
+  return viz.schema.zoomControls === false ? 0 : ZOOM_PANEL_BUTTONS;
+}
+
 /** One zoom-control button: its icon key, class, label, icon, and pressed state (for a toggle). */
 export interface ZoomButtonSpec {
   key: ZoomControlIconKey;
@@ -242,7 +306,7 @@ export interface ZoomButtonSpec {
   pressed?: boolean;
 }
 
-/** The six buttons, in their order: zoom in, zoom out, reset, brush, box select, lasso select. */
+/** The six controls, in their order: zoom in, zoom out, reset, then the brush, box select, and lasso select tools. */
 export function zoomButtonSpecs(viz: Viz): ZoomButtonSpec[] {
   const spec = (
     key: ZoomControlIconKey,
@@ -279,7 +343,7 @@ function extraClass(viz: Viz): string {
 }
 
 /** One button's markup (see `zoomControlsHtml`). */
-function buttonHtml(viz: Viz, spec: ZoomButtonSpec): string {
+export function buttonHtml(viz: Viz, spec: ZoomButtonSpec): string {
   const {cls, label, icon, pressed} = spec;
   return `<button type="button" style="pointer-events:auto" class="zoom-control ${cls}${pressed ? " active" : ""}${extraClass(viz)}" aria-label="${viz.schema.translate(label)}"${pressed === undefined ? "" : ` aria-pressed="${pressed}"`}>${icon}</button>`;
 }
@@ -287,104 +351,18 @@ function buttonHtml(viz: Viz, spec: ZoomButtonSpec): string {
 /** The "More Controls" button's icon: three dots in a row. */
 export const ZOOM_MORE_ICON = `<svg ${ICON_ATTRS}><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>`;
 
-/** The label of the button that opens the menu of buttons that don't fit. */
+/** The label of the button that opens the menu of the panel's other controls. */
 export const ZOOM_MORE_LABEL = "More Controls";
 
 /**
-    The "More Controls" button: it shows the icon of `active` (a tool that
-    is on while its button sits in the menu), and otherwise three dots.
+    The "More Controls" button: it shows the icon of `active` (a tool in
+    the menu that is on), and otherwise three dots.
+    @param viz The chart.
+    @param active The tool that is on, if any.
 */
-function moreButtonHtml(viz: Viz, active?: ZoomButtonSpec): string {
+export function moreButtonHtml(viz: Viz, active?: ZoomButtonSpec): string {
   const label = escapeHtml(viz.schema.translate(ZOOM_MORE_LABEL));
   return `<button type="button" style="pointer-events:auto" class="zoom-control zoom-more${active ? " active" : ""}${extraClass(viz)}" aria-label="${label}" title="${label}" aria-haspopup="menu" aria-expanded="false" aria-controls="${viz._uuid}-zoom-menu">${active ? active.icon : ZOOM_MORE_ICON}</button>`;
-}
-
-/** Inline style text from style objects. */
-function styleText(...styles: Record<string, unknown>[]): string {
-  return styles
-    .flatMap(style => Object.entries(style))
-    .filter(([, v]) => v !== undefined && v !== null && v !== false)
-    .map(([k, v]) => `${kebab(k)}:${escapeHtml(v)}`)
-    .join(";");
-}
-
-/** The menu's fixed layout while closed; the menu shows by setting `display: flex`. */
-export const ZOOM_MENU_STYLE: Record<string, string> = {
-  position: "absolute",
-  top: "100%",
-  right: "0",
-  "z-index": "1",
-  display: "none",
-  "flex-direction": "column",
-  "min-width": "max-content",
-};
-
-/** Each menu item's fixed layout: its icon beside its label. */
-export const ZOOM_MENU_ITEM_STYLE: Record<string, string> = {
-  display: "flex",
-  "align-items": "center",
-  gap: "6px",
-  width: "100%",
-  "text-align": "start",
-  "white-space": "nowrap",
-  cursor: "pointer",
-};
-
-/**
-    The "More Controls" button and its menu of the buttons that don't fit:
-    a column of the same icons, each with its label, styled like the
-    download menu. A toggle (brush, box, lasso) is a `menuitemcheckbox`.
-*/
-function moreHtml(viz: Viz, hidden: ZoomButtonSpec[]): string {
-  const t = (text: string): string => escapeHtml(viz.schema.translate(text));
-  const itemStyle = styleText(
-    saveControlMenuItemStyleDefault,
-    ZOOM_MENU_ITEM_STYLE,
-  );
-  const items = hidden
-    .map(({cls, label, icon, pressed}) => {
-      const role = pressed === undefined ? "menuitem" : "menuitemcheckbox";
-      const checked = pressed === undefined ? "" : ` aria-checked="${pressed}"`;
-      return `<button type="button" role="${role}" tabindex="-1" class="zoom-menu-item ${cls}${pressed ? " active" : ""}"${checked} style="${itemStyle}">${icon}<span class="zoom-menu-label">${t(label)}</span></button>`;
-    })
-    .join("");
-  return (
-    `<span class="zoom-more-root" style="position:relative;display:inline-flex;align-items:center;pointer-events:auto">` +
-    moreButtonHtml(
-      viz,
-      hidden.find(spec => spec.pressed),
-    ) +
-    `<span class="d3plus-zoom-menu" id="${viz._uuid}-zoom-menu" role="menu" aria-label="${t(ZOOM_MORE_LABEL)}" style="${styleText(saveControlMenuStyleDefault, ZOOM_MENU_STYLE)}">${items}</span></span>`
-  );
-}
-
-/**
-    The panel's markup: as many of the six buttons as fit beside the
-    top-left controls (`visible`, see `zoomControlsBox`), in order, and the
-    rest in a "More Controls" menu. Real <button>s (not <div>s) so a host
-    page's own button styling (Tailwind, Bootstrap, a design system's global
-    `button` reset) applies through the cascade once a
-    `zoomControlClassName` auto-disables the inline defaults.
-    `zoomControlClassName` layers a consumer's own class onto each button
-    without losing the fixed classes event delegation depends on. A toggle
-    (brush, box, lasso) carries `aria-pressed` (and the `.active` class
-    frameworks like Bootstrap style) while it is on. Each button takes the
-    pointer back from the panel (`ZOOM_PANEL_STYLE`).
-    @param viz The chart.
-    @param visible How many buttons show before the menu; all of them by default.
-*/
-export function zoomControlsHtml(
-  viz: Viz,
-  visible: number = zoomControlsBox(viz)?.visible ?? 6,
-): string {
-  const specs = zoomButtonSpecs(viz);
-  const hidden = specs.slice(visible);
-  return (
-    specs
-      .slice(0, visible)
-      .map(spec => buttonHtml(viz, spec))
-      .join("") + (hidden.length ? moreHtml(viz, hidden) : "")
-  );
 }
 
 /**
@@ -421,16 +399,17 @@ export function overlayHost(viz: Viz): HTMLElement | null {
 }
 
 /**
-    Reflects the brush mode onto the brush toggle button (its `.active`
-    class, `aria-pressed`, and active style) when the mode changes without
-    a click on the button itself — e.g. leaving brush mode after a selection.
+    Reflects the brush mode onto the Brush Zoom tool (its `.active` class,
+    `aria-checked`, and checked style) and the "More Controls" button when
+    the mode changes without a click on the tool itself — e.g. leaving brush
+    mode after a selection.
 */
 export function syncBrushButton(viz: Viz): void {
   syncToggle(viz, "zoom-brush", isBrushing(viz));
   syncMoreButton(viz);
 }
 
-/** Reflects the select tool onto the box and lasso select buttons, as `syncBrushButton` does for brush mode. */
+/** Reflects the select tool onto the Box Select and Lasso Select tools, as `syncBrushButton` does for brush mode. */
 export function syncSelectButtons(viz: Viz): void {
   syncToggle(viz, "select-box", viz._selectTool === "box");
   syncToggle(viz, "select-lasso", viz._selectTool === "lasso");
@@ -438,8 +417,9 @@ export function syncSelectButtons(viz: Viz): void {
 }
 
 /**
-    Shows the icon of a tool that is on while its button sits in the "More
-    Controls" menu on that menu's button (pressed), or three dots.
+    Shows the icon of a tool in the "More Controls" menu that is on (brush,
+    box, or lasso) on that menu's button (pressed), or three dots. A checked
+    range folded into the menu leaves the dots.
 */
 export function syncMoreButton(viz: Viz): void {
   const host = overlayHost(viz);
@@ -448,7 +428,7 @@ export function syncMoreButton(viz: Viz): void {
   );
   if (!host || !btn) return;
   const active = host.querySelector<HTMLElement>(
-    ".d3plus-zoom-menu .zoom-menu-item.active",
+    ".d3plus-zoom-menu .zoom-menu-item.active:not(.zoom-menu-range)",
   );
   btn.innerHTML = active
     ? [...active.childNodes]
@@ -471,6 +451,7 @@ function syncToggle(viz: Viz, cls: string, pressed: boolean): void {
       el.classList.toggle("active", pressed);
       if (el.classList.contains("zoom-menu-item")) {
         el.setAttribute("aria-checked", String(pressed));
+        paintZoomMenuItem(el, el === el.ownerDocument.activeElement);
         return;
       }
       el.setAttribute("aria-pressed", String(pressed));
@@ -478,7 +459,7 @@ function syncToggle(viz: Viz, cls: string, pressed: boolean): void {
     });
 }
 
-/** Whether a chart shows the zoom-control panel: it zooms, `zoomControls` isn't false, and it has data to show (see `showsNoData`). */
+/** Whether a chart shows the zoom controls (the zoom buttons, and the tools in the menu): it zooms, `zoomControls` isn't false, and it has data to show (see `showsNoData`). */
 export function showsZoomControls(viz: Viz): boolean {
   return (
     Boolean(viz.schema.zoom) &&
@@ -489,30 +470,46 @@ export function showsZoomControls(viz: Viz): boolean {
 }
 
 /**
-    The zoom-control panel's measured size (padding included); how many of
-    its six buttons show before the "More Controls" menu takes the rest; and
-    the width of its four zoom buttons alone (zoom in, zoom out, reset,
-    brush), which the minimap matches.
+    Whether a chart shows the zoom panel: its zoom controls (see
+    `showsZoomControls`), or, with `zoomControls: false`, an overview's
+    range buttons on their own.
+*/
+export function showsZoomPanel(viz: Viz): boolean {
+  if (showsZoomControls(viz)) return true;
+  return (
+    Boolean(viz.schema.zoom) &&
+    !viz._ssr &&
+    !showsNoData(viz) &&
+    zoomRangeItems(viz).length > 0
+  );
+}
+
+/**
+    The zoom panel's measured size (padding included); how many of its zoom
+    buttons and of an overview's range buttons show (the rest sit in the
+    "More Controls" menu); and the width of the panel as it shows when every
+    button fits, which the minimap matches.
 */
 export interface ZoomControlsBox {
   width: number;
   height: number;
   visible: number;
+  ranges: number;
   zoomWidth: number;
 }
 
-/** Panel size before it has been measured (the default 20px buttons). */
-const ESTIMATED_BOX: ZoomControlsBox = {
-  width: 6 * 20 + 5 * 4 + ZOOM_PANEL_PADDING,
-  height: 20 + ZOOM_PANEL_PADDING,
-  visible: 6,
-  zoomWidth: 4 * 20 + 3 * 4 + ZOOM_PANEL_PADDING,
-};
-
-/** A measured panel: its buttons' widths, the "More Controls" button's, and its spacing. */
+/**
+    A measured panel: an overview's range buttons' widths (`ranges`, 2px
+    apart by default, see `rangeGap`), its zoom buttons' widths, the "More
+    Controls" button's, whether that button shows with nothing folded into
+    it (`menu`, true by default: it holds the tools), and its spacing.
+*/
 export interface ZoomPanelMetrics {
+  ranges?: number[];
+  rangeGap?: number;
   widths: number[];
   more: number;
+  menu?: boolean;
   gap: number;
   padLeft: number;
   padRight: number;
@@ -520,9 +517,14 @@ export interface ZoomPanelMetrics {
 }
 
 /**
-    Lays the panel out in `available` pixels: every button when they all
-    fit, else as many as fit (in order) beside the "More Controls" button,
-    which takes the rest. Returns the panel's size and how many buttons show.
+    Lays the panel out in `available` pixels: the range row (if any), every
+    zoom button, and the "More Controls" button when they all fit. Else the
+    zoom buttons fold into the menu first, from the end; once they all have,
+    the range buttons that still don't fit fold too, from the end of the row
+    ("All" first), so the row keeps its leading buttons in order. The menu
+    button shows whenever anything is folded into it. When even the menu
+    button alone doesn't fit, the panel keeps it and runs past `available`.
+    Returns the panel's size and how many zoom and range buttons show.
     @param m The measured panel (see `ZoomPanelMetrics`).
     @param available The room from the chart's right edge to the top-left controls.
 */
@@ -530,49 +532,98 @@ export function fitZoomPanel(
   m: ZoomPanelMetrics,
   available: number,
 ): ZoomControlsBox {
-  const run = (k: number): number =>
-    m.widths.slice(0, k).reduce((sum, w) => sum + w, 0) +
-    Math.max(0, k - 1) * m.gap;
-  const zoomWidth = Math.ceil(run(4) + m.padRight);
-  const box = (width: number, visible: number): ZoomControlsBox => ({
-    width: Math.ceil(width),
+  const ranges = m.ranges ?? [];
+  const rangeGap = m.rangeGap ?? 2;
+  const all = m.widths.length;
+  const sum = (list: number[]): number => list.reduce((t, w) => t + w, 0);
+  const width = (k: number, r: number): number => {
+    const row = r ? sum(ranges.slice(0, r)) + (r - 1) * rangeGap : 0;
+    const menu = m.menu !== false || k < all || r < ranges.length;
+    const items = (r ? 1 : 0) + k + (menu ? 1 : 0);
+    return (
+      m.padLeft +
+      row +
+      sum(m.widths.slice(0, k)) +
+      (menu ? m.more : 0) +
+      Math.max(0, items - 1) * m.gap +
+      m.padRight
+    );
+  };
+  const zoomWidth = Math.ceil(width(all, ranges.length) - m.padLeft);
+  let visible = all,
+    shown = ranges.length;
+  while (visible > 0 && width(visible, shown) > available) visible--;
+  if (!visible) while (shown > 0 && width(0, shown) > available) shown--;
+  return {
+    width: Math.ceil(width(visible, shown)),
     height: Math.ceil(m.height),
     visible,
+    ranges: shown,
     zoomWidth,
-  });
-  const all = m.widths.length;
-  const full = m.padLeft + run(all) + m.padRight;
-  if (full <= available) return box(full, all);
-  for (let k = all - 1; k > 0; k--) {
-    const width = m.padLeft + run(k) + m.gap + m.more + m.padRight;
-    if (width <= available) return box(width, k);
-  }
-  return box(m.padLeft + m.more + m.padRight, 0);
+  };
+}
+
+/** The panel's contents: an overview's range buttons, the zoom buttons it can show, and whether the "More Controls" button shows with nothing folded into it. */
+function panelContents(viz: Viz): {
+  range: ZoomRangeItem[];
+  buttons: number;
+  menu: boolean;
+} {
+  return {
+    range: zoomRangeItems(viz),
+    buttons: panelZoomButtons(viz),
+    menu: viz.schema.zoomControls !== false,
+  };
+}
+
+/** The panel's metrics before it has been measured (the default 20px buttons, 4px apart). */
+function estimatedMetrics(viz: Viz): ZoomPanelMetrics {
+  const {range, buttons, menu} = panelContents(viz);
+  return {
+    ranges: range.map(item => estimatedRangeRowWidth([item])),
+    rangeGap: RANGE_BUTTON_GAP,
+    widths: Array(buttons).fill(20),
+    more: 20,
+    menu,
+    gap: 4,
+    padLeft: 0,
+    padRight: ZOOM_PANEL_PADDING,
+    height: 20 + ZOOM_PANEL_PADDING,
+  };
 }
 
 /**
-    The zoom-control panel's size (padding included) as it will render in the
+    The zoom panel's size (padding included) as it will render in the
     chart's page, so top-positioned content can leave room for it, and how
-    many buttons fit beside the top-left controls (see `fitZoomPanel`).
-    Measured by mounting a hidden copy of every button beside the chart — the
-    buttons' size depends on the host page's CSS (a `zoomControlClassName`, a
-    global `button` reset) — and cached until the markup, styling, or room
-    changes. Returns null when the chart shows no controls.
+    many zoom and range buttons fit beside the top-left controls (see
+    `fitZoomPanel`). Measured by mounting a hidden copy of the panel's range
+    row, zoom buttons, and "More Controls" button beside the chart — the
+    buttons' size depends on the host page's CSS (a `zoomControlClassName`,
+    a global `button` reset) — and cached until the markup, styling, or room
+    changes. Returns null when the chart shows no panel (see
+    `showsZoomPanel`).
 */
 export function zoomControlsBox(viz: Viz): ZoomControlsBox | null {
-  if (!showsZoomControls(viz)) return null;
+  if (!showsZoomPanel(viz)) return null;
+  const {range, buttons, menu} = panelContents(viz);
   const html =
+    (range.length ? rangeRowHtml(viz, range) : "") +
     zoomButtonSpecs(viz)
+      .slice(0, buttons)
       .map(spec => buttonHtml(viz, spec))
-      .join("") + moreButtonHtml(viz);
+      .join("") +
+    moreButtonHtml(viz);
   const {base} = buttonStyles(viz);
   const reserve = leftReserve(viz);
   const width = chartWidth(viz);
-  const signature = `${html}|${JSON.stringify(base)}|${reserve}|${width}`;
+  const available = width
+    ? width - (reserve ? reserve + ZOOM_PANEL_PADDING : 0)
+    : Infinity;
+  const signature = `${html}|${menu}|${JSON.stringify(base)}|${reserve}|${width}`;
   const cached = viz._zoomControlsBox;
   if (cached && cached.signature === signature) return cached;
 
-  let box = ESTIMATED_BOX;
+  let box = fitZoomPanel(estimatedMetrics(viz), available);
   const host = overlayHost(viz);
   if (host) {
     const probe = document.createElement("div");
@@ -585,24 +636,43 @@ export function zoomControlsBox(viz: Viz): ZoomControlsBox | null {
     probe.style.setProperty("visibility", "hidden");
     probe.style.setProperty("pointer-events", "none");
     probe.innerHTML = html;
-    const buttons = [...probe.querySelectorAll<HTMLElement>(".zoom-control")];
-    buttons.forEach(btn => paintZoomButton(viz, btn));
+    const zoomEls = [
+      ...probe.querySelectorAll<HTMLElement>(".zoom-control:not(.zoom-more)"),
+    ];
+    const moreEl = probe.querySelector<HTMLElement>(".zoom-more");
+    const rowEl = probe.querySelector<HTMLElement>(".d3plus-range-selector");
+    const rangeEls = [
+      ...probe.querySelectorAll<HTMLElement>(".d3plus-range-button"),
+    ];
+    [...zoomEls, ...(moreEl ? [moreEl] : [])].forEach(btn =>
+      paintZoomButton(viz, btn),
+    );
+    rangeEls.forEach(btn => paintRangeButton(viz, btn));
     host.appendChild(probe);
     const rect = probe.getBoundingClientRect();
-    const rects = buttons.map(btn => btn.getBoundingClientRect());
+    const parts = [rowEl, ...zoomEls, moreEl]
+      .filter((el): el is HTMLElement => Boolean(el))
+      .map(el => el.getBoundingClientRect());
+    const zoomRects = zoomEls.map(el => el.getBoundingClientRect());
+    const rangeRects = rangeEls.map(el => el.getBoundingClientRect());
+    const moreRect = moreEl?.getBoundingClientRect();
     host.removeChild(probe);
-    const more = rects.pop();
-    if (more && rects.length > 1 && rect.width && rect.height) {
-      const available = width
-        ? width - (reserve ? reserve + ZOOM_PANEL_PADDING : 0)
-        : Infinity;
+    if (parts.length && rect.width && rect.height) {
+      const first = parts[0];
+      const last = parts[parts.length - 1];
       box = fitZoomPanel(
         {
-          widths: rects.map(r => r.width),
-          more: more.width,
-          gap: rects[1].left - rects[0].right,
-          padLeft: rects[0].left - rect.left,
-          padRight: rect.right - more.right,
+          ranges: rangeRects.map(r => r.width),
+          rangeGap:
+            rangeRects.length > 1
+              ? rangeRects[1].left - rangeRects[0].right
+              : RANGE_BUTTON_GAP,
+          widths: zoomRects.map(r => r.width),
+          more: moreRect?.width ?? 0,
+          menu,
+          gap: parts.length > 1 ? parts[1].left - parts[0].right : 0,
+          padLeft: first.left - rect.left,
+          padRight: rect.right - last.right,
           height: rect.height,
         },
         available,
@@ -614,20 +684,24 @@ export function zoomControlsBox(viz: Viz): ZoomControlsBox | null {
 }
 
 /**
-    The box the minimap hangs beneath: as wide as the zoom-control panel's
-    four zoom buttons (it sits flush with the panel's right edge) and as tall
-    as the panel, or, with the buttons hidden (`zoomControls: false`), a
-    strip as wide as the default zoom buttons down to the chart area's top, so the minimap overlays the chart
-    area rather than the title and other top content that take the
-    buttons' room. Null when the chart doesn't zoom.
+    The box the minimap hangs beneath: as wide as the zoom panel's zoom
+    buttons and "More Controls" button (it sits flush with the panel's right
+    edge) and as tall as the panel, or, with the zoom controls hidden
+    (`zoomControls: false`), a strip as wide as the default buttons down to
+    the chart area's top, so the minimap overlays the chart area rather than
+    the title and other top content that take the buttons' room. Null when
+    the chart doesn't zoom.
 */
 export function minimapAnchor(
   viz: Viz,
 ): {width: number; height: number} | null {
-  const box = zoomControlsBox(viz);
+  const box = showsZoomControls(viz) ? zoomControlsBox(viz) : null;
   if (box) return {width: box.zoomWidth, height: box.height};
   return viz.schema.zoom && !viz._ssr
-    ? {width: ESTIMATED_BOX.zoomWidth, height: viz._margin?.top ?? 0}
+    ? {
+        width: 4 * 20 + 3 * 4 + ZOOM_PANEL_PADDING,
+        height: viz._margin?.top ?? 0,
+      }
     : null;
 }
 

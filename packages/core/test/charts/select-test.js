@@ -47,8 +47,8 @@ import {
   syncSelectTool,
   ZOOM_MORE_ICON,
   ZOOM_MORE_LABEL,
-  zoomControlsHtml,
 } from "../../src/charts/drawSteps/zoomControlsMarkup.ts";
+import {zoomControlsHtml} from "../../src/charts/drawSteps/zoomControlsMenuMarkup.ts";
 import {bareFeature} from "../../src/charts/Geomap/emit.ts";
 import {applyInteractionOpacity} from "../../src/charts/viz/interactionOpacity.ts";
 
@@ -607,22 +607,22 @@ it("syncSelectTool: resets the tool only when selectMode changes", () => {
   assert.strictEqual(viz._selectTool, null);
 });
 
-it("zoomControlsHtml: box and lasso buttons on every chart, none pressed without selectMode", () => {
+it("zoomControlsHtml: box and lasso tools in every chart's menu, none checked without selectMode", () => {
   const viz = new Treemap();
   syncSelectTool(viz);
   const host = document.createElement("div");
   host.innerHTML = zoomControlsHtml(viz);
-  const box = host.querySelector(".select-box");
-  const lasso = host.querySelector(".select-lasso");
-  assert.ok(box && lasso, "both buttons show");
-  assert.strictEqual(box.getAttribute("aria-pressed"), "false");
-  assert.strictEqual(lasso.getAttribute("aria-pressed"), "false");
+  const box = host.querySelector(".d3plus-zoom-menu .select-box");
+  const lasso = host.querySelector(".d3plus-zoom-menu .select-lasso");
+  assert.ok(box && lasso, "both tools show");
+  assert.strictEqual(box.getAttribute("aria-checked"), "false");
+  assert.strictEqual(lasso.getAttribute("aria-checked"), "false");
   assert.strictEqual(viz._selectTool, null, "the chart starts out panning");
 });
 
-it("fitZoomPanel: every button when they fit, else as many as fit beside the menu button", () => {
+it("fitZoomPanel: every zoom button beside More Controls when they fit, else as many as fit", () => {
   const m = {
-    widths: [20, 20, 20, 20, 20, 20],
+    widths: [20, 20, 20],
     more: 20,
     gap: 4,
     padLeft: 0,
@@ -630,40 +630,47 @@ it("fitZoomPanel: every button when they fit, else as many as fit beside the men
     height: 24,
   };
   assert.deepStrictEqual(fitZoomPanel(m, 500), {
-    width: 144,
+    width: 96,
     height: 24,
-    visible: 6,
+    visible: 3,
+    ranges: 0,
     zoomWidth: 96,
   });
-  assert.deepStrictEqual(fitZoomPanel(m, 143), {
-    width: 120,
+  assert.deepStrictEqual(fitZoomPanel(m, 95), {
+    width: 72,
     height: 24,
-    visible: 4,
+    visible: 2,
+    ranges: 0,
     zoomWidth: 96,
   });
-  assert.strictEqual(fitZoomPanel(m, 100).visible, 3);
+  assert.strictEqual(fitZoomPanel(m, 50).visible, 1);
   assert.deepStrictEqual(
     [fitZoomPanel(m, 10).visible, fitZoomPanel(m, 10).width],
     [0, 24],
-    "the menu button alone holds all six",
+    "More Controls alone holds all three",
+  );
+  assert.deepStrictEqual(
+    fitZoomPanel({...m, widths: []}, 500),
+    {width: 24, height: 24, visible: 0, ranges: 0, zoomWidth: 24},
+    "a panel of More Controls alone",
   );
 });
 
-it("zoomControlsHtml: buttons past the room move into a labeled More Controls menu", () => {
+it("zoomControlsHtml: zoom buttons past the room move into the Zoom section of the labeled More Controls menu, ahead of Brush Zoom", () => {
   const viz = new Treemap().selectMode("lasso");
   syncSelectTool(viz);
   const host = document.createElement("div");
-  host.innerHTML = zoomControlsHtml(viz, 3);
+  host.innerHTML = zoomControlsHtml(viz, 1);
   const shown = [...host.querySelectorAll("button.zoom-control")];
   assert.deepStrictEqual(
     shown.map(b => b.classList[1]),
-    ["zoom-in", "zoom-out", "zoom-reset", "zoom-more"],
+    ["zoom-in", "zoom-more"],
   );
   const more = host.querySelector(".zoom-more");
   assert.strictEqual(more.getAttribute("aria-label"), ZOOM_MORE_LABEL);
   assert.strictEqual(more.getAttribute("aria-haspopup"), "menu");
   assert.strictEqual(more.getAttribute("aria-expanded"), "false");
-  assert.ok(more.classList.contains("active"), "the hidden lasso is on");
+  assert.ok(more.classList.contains("active"), "the lasso is on");
   assert.ok(
     !more.innerHTML.includes("circle"),
     "showing its icon, not the dots",
@@ -674,43 +681,51 @@ it("zoomControlsHtml: buttons past the room move into a labeled More Controls me
   const items = [...menu.querySelectorAll(".zoom-menu-item")];
   assert.deepStrictEqual(
     items.map(i => [
+      i.closest("[role=group]").getAttribute("aria-label"),
       i.classList[1],
       i.getAttribute("role"),
       i.getAttribute("aria-checked"),
       i.textContent,
     ]),
     [
-      ["zoom-brush", "menuitemcheckbox", "false", "Brush Zoom"],
-      ["select-box", "menuitemcheckbox", "false", "Box Select"],
-      ["select-lasso", "menuitemcheckbox", "true", "Lasso Select"],
+      ["Zoom", "zoom-out", "menuitem", null, "Zoom Out"],
+      ["Zoom", "zoom-reset", "menuitem", null, "Reset Zoom"],
+      ["Zoom", "zoom-brush", "menuitemcheckbox", "false", "Brush Zoom"],
+      ["Select", "select-box", "menuitemcheckbox", "false", "Box Select"],
+      ["Select", "select-lasso", "menuitemcheckbox", "true", "Lasso Select"],
     ],
   );
   viz.locale("es-ES");
-  host.innerHTML = zoomControlsHtml(viz, 5);
+  host.innerHTML = zoomControlsHtml(viz, 3);
   assert.strictEqual(
     host.querySelector(".zoom-more").getAttribute("aria-label"),
     "Más Controles",
   );
   assert.strictEqual(
-    host.querySelector(".zoom-menu-item").textContent,
+    host.querySelector(".zoom-menu-item.select-lasso").textContent,
     "Selección de Lazo",
   );
-  host.innerHTML = zoomControlsHtml(viz, 6);
-  assert.strictEqual(
-    host.querySelector(".zoom-more"),
-    null,
-    "no menu when all fit",
+  assert.deepStrictEqual(
+    [...host.querySelectorAll(".zoom-menu-zoom-section .zoom-menu-item")].map(
+      i => i.classList[1],
+    ),
+    ["zoom-brush"],
+    "just Brush Zoom in the Zoom section when every zoom button fits",
+  );
+  assert.deepStrictEqual(
+    [...host.querySelectorAll(".zoom-menu-heading")].map(h => h.textContent),
+    ["Zoom", "Selección"],
   );
 });
 
-it("syncMoreButton: the menu button shows a hidden tool's icon while it is on", () => {
+it("syncMoreButton: the menu button shows a tool's icon while it is on", () => {
   const viz = new Treemap();
   syncSelectTool(viz);
   const host = document.createElement("div");
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   const panel = document.createElement("div");
   panel.className = "d3plus-zoom-control";
-  panel.innerHTML = zoomControlsHtml(viz, 4);
+  panel.innerHTML = zoomControlsHtml(viz);
   host.append(svg, panel);
   document.body.appendChild(host);
   viz._select = select(svg);
@@ -731,35 +746,28 @@ it("syncMoreButton: the menu button shows a hidden tool's icon while it is on", 
   syncMoreButton(viz);
 });
 
-it("zoomControlsHtml: box and lasso buttons pressed for the selectMode tool", () => {
+it("zoomControlsHtml: box and lasso tools checked for the selectMode tool", () => {
   const viz = new Treemap().selectMode("lasso");
   syncSelectTool(viz);
   const host = document.createElement("div");
   host.innerHTML = zoomControlsHtml(viz);
-  const buttons = [...host.querySelectorAll("button")];
+  const items = [...host.querySelectorAll(".zoom-menu-item")];
   assert.deepStrictEqual(
-    buttons.map(b => b.classList[1]),
-    [
-      "zoom-in",
-      "zoom-out",
-      "zoom-reset",
-      "zoom-brush",
-      "select-box",
-      "select-lasso",
-    ],
+    items.map(b => b.classList[1]),
+    ["zoom-brush", "select-box", "select-lasso"],
   );
-  assert.strictEqual(buttons[4].getAttribute("aria-label"), "Box Select");
-  assert.strictEqual(buttons[4].getAttribute("aria-pressed"), "false");
-  assert.strictEqual(buttons[5].getAttribute("aria-pressed"), "true");
+  assert.strictEqual(items[1].textContent, "Box Select");
+  assert.strictEqual(items[1].getAttribute("aria-checked"), "false");
+  assert.strictEqual(items[2].getAttribute("aria-checked"), "true");
   viz.locale("es-ES");
   host.innerHTML = zoomControlsHtml(viz);
   assert.strictEqual(
-    host.querySelector(".select-lasso").getAttribute("aria-label"),
+    host.querySelector(".select-lasso").textContent,
     "Selección de Lazo",
   );
 });
 
-it("syncSelectButtons: reflects the tool onto the buttons", () => {
+it("syncSelectButtons: reflects the tool onto the menu's tools", () => {
   const viz = new Treemap().selectMode("box");
   syncSelectTool(viz);
   const host = document.createElement("div");
@@ -773,11 +781,11 @@ it("syncSelectButtons: reflects the tool onto the buttons", () => {
   viz._selectTool = "lasso";
   syncSelectButtons(viz);
   assert.strictEqual(
-    panel.querySelector(".select-box").getAttribute("aria-pressed"),
+    panel.querySelector(".select-box").getAttribute("aria-checked"),
     "false",
   );
   assert.strictEqual(
-    panel.querySelector(".select-lasso").getAttribute("aria-pressed"),
+    panel.querySelector(".select-lasso").getAttribute("aria-checked"),
     "true",
   );
   assert.ok(panel.querySelector(".select-lasso").classList.contains("active"));

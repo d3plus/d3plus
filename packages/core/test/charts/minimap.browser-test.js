@@ -37,12 +37,10 @@ it("minimap is hidden at 1x and appears once zoomed in, sized to match the zoom-
 
           const after = document.querySelector("#s .d3plus-minimap");
           const afterVisible = visible(after);
-          // The four zoom buttons, which the minimap matches in width (not
-          // the box and lasso select buttons beside them).
+          // The zoom buttons and More Controls, which the minimap matches
+          // in width.
           const controls = [
-            ...document.querySelectorAll(
-              "#s .zoom-in, #s .zoom-out, #s .zoom-reset, #s .zoom-brush",
-            ),
+            ...document.querySelectorAll("#s button.zoom-control"),
           ].map(b => b.getBoundingClientRect());
           const mmRect = after.getBoundingClientRect();
           const viewport = document

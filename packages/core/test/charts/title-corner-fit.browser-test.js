@@ -15,9 +15,10 @@ import {sceneNodes} from "~test/browser/helpers.js";
 */
 
 /**
-    Renders a 396px-wide Plot titled `title`, with zoom (all six buttons),
-    table view and search showing, and returns the title's scene lines, its
-    page-space box, and the page-space boxes of the corner controls.
+    Renders a 396px-wide Plot titled `title`, with zoom (three buttons and
+    More Controls), table view and search showing, and returns the title's
+    scene lines, its page-space box, and the page-space boxes of the corner
+    controls.
 */
 const titleLayout = (title, renderer) =>
   render(
@@ -109,7 +110,7 @@ function assertClear(out, text, label) {
 
 for (const renderer of ["svg", "canvas"]) {
   it(`${renderer}: a centered title too wide for the symmetric inset insets each side by its own corner`, async function () {
-    const text = "Exports 1234567890";
+    const text = "123456789012345678901";
     const out = await titleLayout(text, renderer);
     assertClear(out, text, renderer);
     assert.ok(
@@ -119,7 +120,7 @@ for (const renderer of ["svg", "canvas"]) {
   });
 
   it(`${renderer}: a title that doesn't fit beside the corner controls drops below them`, async function () {
-    const text = "123456789012345678901";
+    const text = "12345678901234567890123456";
     const out = await titleLayout(text, renderer);
     assertClear(out, text, renderer);
     const panelsBottom = Math.max(

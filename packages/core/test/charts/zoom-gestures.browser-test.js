@@ -371,20 +371,27 @@ for (const renderer of ["svg", "canvas"]) {
     }
   });
 
-  it(`${renderer}: zoomBrush keeps the brush button in step`, async () => {
+  it(`${renderer}: zoomBrush keeps the Brush Zoom menu item and More Controls in step`, async () => {
     const {page, errors, close} = await openPage(box);
     try {
       await page.evaluate(draw, ["{}", renderer]);
       const pressed = () =>
-        page.evaluate(() =>
+        page.evaluate(() => [
           document
             .querySelector("#viz .zoom-brush")
-            .getAttribute("aria-pressed"),
-        );
+            .getAttribute("aria-checked"),
+          document
+            .querySelector("#viz .zoom-more")
+            .classList.contains("active"),
+        ]);
       await page.evaluate(() => window.__viz.zoomBrush(true));
-      assert.strictEqual(await pressed(), "true", "the button reports it on");
+      assert.deepStrictEqual(
+        await pressed(),
+        ["true", true],
+        "the item reports it on, and More Controls shows it",
+      );
       await page.evaluate(() => window.__viz.zoomBrush(false));
-      assert.strictEqual(await pressed(), "false", "and off");
+      assert.deepStrictEqual(await pressed(), ["false", false], "and off");
       assert.deepStrictEqual(errors, [], "no page errors");
     } finally {
       await close();

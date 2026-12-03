@@ -44,6 +44,7 @@ import type {SceneNode} from "@d3plus/render";
 
 import type {VizInstance as Viz} from "../viz/vizTypes.js";
 import {chartWidth} from "../viz/letterbox.js";
+import {linkAlignPad} from "../viz/linkAlign.js";
 
 export interface VizDrawResult {
   marginDelta: {top: number; bottom: number; left: number; right: number};
@@ -212,6 +213,12 @@ export function vizDraw(viz: Viz): VizDrawResult {
   );
   out.marginDelta.top += topShortfall;
   running.top += topShortfall;
+
+  // A chart sharing zoom pads its sides to line its plot up with its link
+  // group's (see `linkAlign.ts`).
+  const align = linkAlignPad(viz);
+  out.marginDelta.left += align.left;
+  out.marginDelta.right += align.right;
 
   const d = out.marginDelta;
   viz._margin = {

@@ -324,6 +324,18 @@ To stop mirroring one interaction, set it to `false`:
 highlights. See the
 [linked charts example](/core/charts/viz/#linked-charts).
 
+Plots in a group share their zoom too: zooming or panning one shows the same
+window of dates (or numbers) on the others, even when their data covers
+different spans; a chart the window doesn't reach keeps its view, and small
+multiples show the window in each panel. Set `link: {group: "dashboard",
+zoom: false}` to keep a chart's zoom its own, or `zoom: "overview"` to make
+it the group's overview, which keeps its whole view and shows the others'
+window as a band you drag. Plots that share zoom and sit one above another
+line up their plots, so the same date sits at the same x in each: the widest
+margins win and each chart pads its own (charts side by side are left alone;
+`align: false` opts a chart out). See the
+[linked zoom example](/core/charts/line-plot/#linked-zoom).
+
 ## Timeline
 
 Adding a `time` accessor enables a timeline beneath the chart. Viewers can scrub
@@ -358,15 +370,17 @@ trails** by default, and `trailPersist` can keep the whole path visible. See
 ## Zoom & pan
 
 Charts zoom and pan their content by default, with controls in the
-chart's top-right corner (zoom in, zoom out, reset, a drag-to-zoom brush
-that ends after one selection, and the box and lasso select tools — see
-[Box and lasso selection](#box-and-lasso-selection)), wheel zoom,
-drag-to-pan, and double-click to zoom in. On a chart too narrow to fit them
-all beside the top-left controls, the buttons that don't fit (from the end of
-that order) move into a **More Controls** ("⋯") menu, which lists each with
-its label. A click or <kbd>Enter</kbd> opens it, the arrow keys move between
-its items, and <kbd>Escape</kbd> or a click outside closes it. While a tool
-in the menu is on, the menu button shows that tool's icon.
+chart's top-right corner, wheel zoom, drag-to-pan, and double-click to zoom
+in. The controls are zoom in, zoom out, and reset buttons, then a **More
+Controls** ("⋯") menu at the right end. Its **Zoom** section holds a
+drag-to-zoom brush (**Brush Zoom**, which ends after one selection); its
+**Select** section holds the box and lasso select tools (see
+[Box and lasso selection](#box-and-lasso-selection)). On a chart too narrow
+to fit every zoom button beside the top-left controls, the ones that don't
+fit move to the top of the Zoom section. A click or <kbd>Enter</kbd> opens
+the menu, the arrow keys move between its items (skipping the section
+headings), and <kbd>Escape</kbd> or a click outside closes it. While a tool in the menu is on, the menu button
+shows that tool's icon.
 
 Charts leave page scrolling alone: Ctrl/⌘ + wheel (or a trackpad pinch)
 zooms, a plain wheel scrolls the page, and on touch screens one finger
@@ -424,6 +438,16 @@ box fills the plot along the axes that zoom, so a LinePlot brushed across its
 width shows exactly the brushed y range, and a scatter plot shows the box's
 range on its tighter axis with the box centered on the other.
 
+`zoomAxes` picks which axes a Plot's zoom rescales: `["x"]` zooms and pans
+the x axis alone and `["y"]` the y axis alone, while the other axis refits
+to the data in view (the default, `["x", "y"]`, zooms both). See the
+[LinePlot zoom examples](/core/charts/line-plot/#zooming-along-the-time-axis).
+An [overview chart](/core/charts/line-plot/#linked-zoom) shows range buttons
+("1M", "6M", "YTD", "1Y", "All") at its top-right, left of its zoom buttons,
+which move its window, and so its linked charts', to a recent stretch of
+dates; `rangeSelector` picks them or turns them off. Charts that share zoom
+with an overview zoom their dates alone unless `zoomAxes` says otherwise.
+
 How far you can zoom in adapts to what's drawn:
 by default, the limit is the scale at which the chart's smallest shape fills
 the chart area (a line or area series counts each segment between points), so
@@ -479,10 +503,11 @@ document.querySelector("#brush").onclick = () =>
 
 ## Box and lasso selection
 
-The zoom controls of every chart that shows them include a **Box Select** and
-a **Lasso Select** button, which let viewers pick out marks by drawing around
-them. Pressing one turns its tool on; pressing it again goes back to panning,
-and the brush-zoom button turns selection off too. `selectMode: "box"` or
+The More Controls ("⋯") menu of every chart that shows zoom controls
+includes **Box Select** and **Lasso Select** in its **Select** section, which let viewers pick out
+marks by drawing around them. Picking one turns its tool on, and the menu
+button shows its icon; picking it again goes back to panning, and **Brush
+Zoom** turns selection off too. `selectMode: "box"` or
 `"lasso"` starts a chart with that tool on (`false`, the default, starts out
 panning), and changing it later resets the tool. The tools work the same on
 a chart whose zoom controls are hidden (`zoomControls: false`) or off
