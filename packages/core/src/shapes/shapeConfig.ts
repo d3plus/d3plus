@@ -115,7 +115,10 @@ export interface BaseShapeConfig {
       isn't stacked, or a Histogram) fill their whole slot by default, from
       one edge of the plot to the other, so a short bar is as easy to hover
       as a tall one; `shapeConfig: {Bar: {hitArea: false}}` limits them to
-      the bars themselves.
+      the bars themselves. A Waffle (and Parliament) draws one behind each
+      category's cells, covering the gaps between them, so the pointer
+      stays on a category as it crosses from cell to cell;
+      `shapeConfig: {hitArea: false}` turns them off.
   */
   hitArea?:
     | ((
