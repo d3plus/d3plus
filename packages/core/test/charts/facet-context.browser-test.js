@@ -138,3 +138,88 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(independent.leaves.length, 0);
   });
 }
+
+/** Each panel's own line path and the copies of it the other panels draw as context, after `zoom` runs. */
+const zoomed = ({renderer, zoom, bars}) =>
+  new Promise(resolve => {
+    const data = [];
+    ["A", "B", "C"].forEach((region, k) => {
+      for (let year = 2010; year <= 2024; year++)
+        data.push({region, year, sales: 20 + k * 15 + ((year * (k + 3)) % 7)});
+    });
+    const viz = new window.d3plus[bars ? "BarChart" : "LinePlot"]()
+      .data(data)
+      .groupBy("region")
+      .x("year")
+      .y("sales")
+      .facet("region")
+      .facetConfig({context: true})
+      .zoom(true)
+      .legend(false)
+      .renderer(renderer)
+      .duration(0)
+      .select("#viz");
+    viz.render(async () => {
+      const frames = () =>
+        new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      if (zoom) {
+        for (let i = 0; i < zoom; i++)
+          document.querySelector("#viz .zoom-in").click();
+        await frames();
+      }
+      const own = {},
+        copies = [];
+      const walk = (n, inContext) => {
+        const key = String(n.key);
+        const context = inContext || /\/facet-context$/.test(key);
+        if (n.type === "path" && n.d) {
+          const m = key.match(/^(facet-[^/]+)\/(?:.*\/)?([^/]+)$/);
+          // A panel's own line, keyed by its series.
+          if (!context && m && m[1] === `facet-${m[2]}`) own[m[1]] = n.d;
+          if (context) {
+            const from = key.match(/facet-context\/(facet-[^/]+)\//);
+            if (from) copies.push({from: from[1], d: n.d, key});
+          }
+        }
+        if (n.type === "rect" && context)
+          copies.push({rect: true, paint: n.paint});
+        (n.children || []).forEach(c => walk(c, context));
+      };
+      walk(viz.toScene().root, false);
+      resolve({
+        own,
+        copies,
+        domain: viz._facetPanels?.map(p => p.key) ?? [],
+      });
+    });
+  });
+
+for (const renderer of ["svg", "canvas"]) {
+  it(`context lines stay on the other panels' own lines when zoomed (${renderer})`, async () => {
+    const views = [];
+    for (const zoom of [0, 2]) {
+      const out = await render(page, zoomed, {renderer, zoom});
+      views.push(out.own["facet-A"]);
+      const lines = out.copies.filter(c => c.d);
+      assert.ok(lines.length >= 6, `${zoom}: ${lines.length} copies`);
+      for (const copy of lines)
+        assert.strictEqual(
+          copy.d,
+          out.own[copy.from],
+          `${zoom}: ${copy.key} matches ${copy.from}'s own line`,
+        );
+    }
+    assert.notStrictEqual(views[0], views[1], "the zoom redrew the panels");
+  });
+
+  it(`context bars draw as thin outlines (${renderer})`, async () => {
+    const out = await render(page, zoomed, {renderer, bars: true});
+    const rects = out.copies.filter(c => c.rect);
+    assert.ok(rects.length >= 10, `${rects.length} bars`);
+    for (const {paint} of rects) {
+      assert.strictEqual(paint.fill, "none");
+      assert.strictEqual(paint.strokeWidth, 1);
+      assert.strictEqual(paint.opacity, undefined);
+    }
+  });
+}

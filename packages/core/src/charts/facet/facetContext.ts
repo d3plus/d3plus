@@ -1,19 +1,24 @@
 /**
     Small multiples' faded context (`facetConfig.context`): each panel draws
     the other panels' data marks behind its own, in one neutral color at a
-    low opacity, so it reads against the whole. The faded marks are inert:
-    no hover, tooltips, keyboard focus, or labels.
+    low opacity, so it reads against the whole; bars, boxes, and areas draw
+    as thin outlines in a solid light tint, so where they overlap they never
+    build up darker. The faded marks are inert: no hover, tooltips, keyboard
+    focus, or labels.
 
     A chart opts in by leaving an empty group keyed `FACET_CONTEXT_KEY`
     where the context belongs among its nodes (see `facetContextSlot`); the
     Plot family leaves it above its grid lines and below its marks. Once
     every panel has drawn, `fillFacetContext` fills each panel's group with
     the other panels' marks, moved so their plot areas line up, for panels
-    sharing scales whose plot areas are the same size.
+    sharing scales whose plot areas are the same size and that show the
+    same axis domains (a zoom window shows in each panel alike).
 
     @module
 */
 import type {SceneNode} from "@d3plus/render";
+import {rgb} from "d3-color";
+import {interpolateRgb} from "d3-interpolate";
 
 import {themeLight} from "../../utils/theme.js";
 import type {VizInstance} from "../viz/vizTypes.js";
@@ -30,10 +35,34 @@ const MARK_TYPES = new Set(["rect", "circle", "line", "area", "path"]);
 /** Chart chrome that carries data but isn't a mark: axes, grid lines, and marginal strips. */
 const CHROME_KEY = /^(plot-(x|x2|y|y2)-axis|marginal-)/;
 
-/** The faded marks' look. */
+/** The marks that draw as outlines: their fills would build up where they overlap. */
+const OUTLINED = new Set(["Bar", "Box", "Area"]);
+
+/** The faded marks' look: lines and points in `color` at `opacity`, outlined marks in the solid `outline`. */
 interface ContextPaint {
   color: string;
   opacity: number;
+  outline?: string;
+}
+
+/**
+    The solid tint outlined context marks draw in: the context color mixed
+    into the background, as far as twice the context's opacity takes it, so
+    a thin line reads as faintly as a faded fill.
+    @param color The context color.
+    @param background The chart's background.
+    @param opacity The context's opacity.
+*/
+export function contextOutline(
+  color: string,
+  background: string,
+  opacity: number,
+): string {
+  // A see-through background mixes as the light theme's.
+  const bg = rgb(background);
+  const base =
+    bg.displayable() && bg.opacity >= 1 ? background : themeLight.background;
+  return interpolateRgb(base, color)(Math.min(1, opacity * 2));
 }
 
 /** A drawn panel, as `fillFacetContext` reads it. */
@@ -43,6 +72,8 @@ export interface ContextPanel {
   scene: SceneNode[];
   /** The panel's plot area, in its chart transform's space. */
   plotArea?: {x: number; y: number; width: number; height: number};
+  /** Chart state the panel captured: a Plot's drawn axis domains (`_plotAxisDomains`). */
+  state?: Record<string, unknown>;
 }
 
 /**
@@ -110,6 +141,18 @@ export function contextMarks(
     }
     if (!MARK_TYPES.has(node.type) || node.datum === undefined) continue;
     const p = node.paint ?? {};
+    const shape = (node as {shapeType?: string}).shapeType;
+    if (shape ? OUTLINED.has(shape) : node.type === "rect") {
+      out.push({
+        ...inert(node),
+        paint: {
+          fill: "none",
+          stroke: paint.outline ?? paint.color,
+          strokeWidth: 1,
+        },
+      } as SceneNode);
+      continue;
+    }
     out.push({
       ...inert(node),
       paint: {
@@ -142,6 +185,10 @@ const samePlot = (
 ): boolean =>
   Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1;
 
+/** The axis domains a panel drew, as text that matches when they do. */
+const domainsOf = (panel: ContextPanel): string =>
+  JSON.stringify(panel.state?._plotAxisDomains ?? null);
+
 /**
     Fills each panel's context group in the composed small-multiples scene
     with the other panels' faded marks, moved onto its plot area.
@@ -160,11 +207,15 @@ export function fillFacetContext(
   const config = viz.schema.facetConfig as FacetConfig | undefined;
   const context = resolveFacetContext(config?.context);
   if (!context || !shared) return;
+  const color = context.color ?? viz._theme?.context ?? themeLight.context;
+  const background = viz._theme?.background ?? themeLight.background;
   const paint = {
-    color: context.color ?? viz._theme?.context ?? themeLight.context,
+    color,
     opacity: context.opacity,
+    outline: contextOutline(color, background, context.opacity),
   };
   const marks = panels.map(p => contextMarks(p.scene, paint));
+  const domains = panels.map(domainsOf);
   panels.forEach((panel, i) => {
     const slot = findNode(composed, `${panel.key}/${FACET_CONTEXT_KEY}`);
     const area = panel.plotArea;
@@ -173,6 +224,8 @@ export function fillFacetContext(
       const from = other.plotArea;
       if (j === i || !marks[j].length || !from || !samePlot(area, from))
         return [];
+      // Marks drawn over other domains wouldn't line up.
+      if (domains[j] !== domains[i]) return [];
       const key = `${panel.key}/${FACET_CONTEXT_KEY}/${other.key}`;
       return [
         {

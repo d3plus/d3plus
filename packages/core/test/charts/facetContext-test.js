@@ -4,6 +4,7 @@ import {themeLight} from "../../src/utils/theme.ts";
 import {
   FACET_CONTEXT_KEY,
   contextMarks,
+  contextOutline,
   facetContextSlot,
   fillFacetContext,
 } from "../../src/charts/facet/facetContext.ts";
@@ -84,6 +85,7 @@ it("contextMarks: faded, inert marks without axes, labels, or hit areas", () => 
         {
           type: "rect",
           key: "bar",
+          shapeType: "Bar",
           datum: {id: "b"},
           paint: {fill: "#e8590c", stroke: "transparent"},
         },
@@ -93,7 +95,11 @@ it("contextMarks: faded, inert marks without axes, labels, or hit areas", () => 
     {type: "group", key: "marginal-x-rug", children: [line("rug")]},
     {type: "group", key: "empty", children: [line("x::hit")]},
   ];
-  const out = contextMarks(nodes, {color: "#999", opacity: 0.25});
+  const out = contextMarks(nodes, {
+    color: "#999",
+    opacity: 0.25,
+    outline: "#ccc",
+  });
   assert.strictEqual(out.length, 1);
   const group = out[0];
   assert.strictEqual(group.key, "plot-domain-clip-0");
@@ -114,21 +120,36 @@ it("contextMarks: faded, inert marks without axes, labels, or hit areas", () => 
     fill: "none",
     opacity: 0.2,
   });
+  // A bar draws as a thin, solid outline: overlapping, it builds up no darker.
   assert.deepStrictEqual(bar.paint, {
-    fill: "#999",
-    stroke: "transparent",
-    opacity: 0.25,
+    fill: "none",
+    stroke: "#ccc",
+    strokeWidth: 1,
   });
+  assert.strictEqual(bar.shapeType, undefined);
   // The panel's own nodes are untouched.
   assert.strictEqual(nodes[1].children[0].paint.stroke, "#4263eb");
 });
 
 it("fillFacetContext: each panel draws the others' marks on its plot area", () => {
   const area = (x, y) => ({x, y, width: 100, height: 80});
+  const shown = {_plotAxisDomains: {x: [0, 10], y: [0, 5]}};
   const panels = [
-    {key: "facet-A", scene: [line("a")], plotArea: area(30, 0)},
-    {key: "facet-B", scene: [line("b")], plotArea: area(0, 0)},
-    {key: "facet-C", scene: [line("c")], plotArea: {...area(0, 0), width: 50}},
+    {key: "facet-A", scene: [line("a")], plotArea: area(30, 0), state: shown},
+    {key: "facet-B", scene: [line("b")], plotArea: area(0, 0), state: shown},
+    {
+      key: "facet-C",
+      scene: [line("c")],
+      plotArea: {...area(0, 0), width: 50},
+      state: shown,
+    },
+    // Same size, but zoomed to other domains: its marks wouldn't line up.
+    {
+      key: "facet-D",
+      scene: [line("d")],
+      plotArea: area(0, 0),
+      state: {_plotAxisDomains: {x: [2, 6], y: [0, 5]}},
+    },
   ];
   const slot = key => ({
     type: "group",
@@ -151,7 +172,8 @@ it("fillFacetContext: each panel draws the others' marks on its plot area", () =
   const scene = composed();
   fillFacetContext(viz(true), scene, panels, true);
   const a = contextOf(scene, "facet-A");
-  // B lines up with A; C's plot is a different size, so it's left out.
+  // B lines up with A; C's plot is a different size and D shows other
+  // domains, so they're left out.
   assert.deepStrictEqual(
     a.map(g => [g.key, g.transform]),
     [[`facet-A/${FACET_CONTEXT_KEY}/facet-B`, {x: 30, y: 0}]],
@@ -194,4 +216,20 @@ it("fillFacetContext: each panel draws the others' marks on its plot area", () =
     fillFacetContext(viz(config), none, panels, shared);
     assert.strictEqual(contextOf(none, "facet-A").length, 0);
   }
+});
+
+it("contextOutline: the context color mixed into the background", () => {
+  assert.strictEqual(
+    contextOutline("#000000", "#ffffff", 0.25),
+    "rgb(128, 128, 128)",
+  );
+  assert.strictEqual(
+    contextOutline("#000000", "#ffffff", 0.75),
+    "rgb(0, 0, 0)",
+  );
+  // A see-through background mixes as the light theme's white.
+  assert.strictEqual(
+    contextOutline("#000000", "transparent", 0.25),
+    "rgb(128, 128, 128)",
+  );
 });

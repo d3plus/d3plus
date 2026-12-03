@@ -108,7 +108,7 @@ A few charts without x/y axes share scales too. By default a Bullet reads each r
 
 ## Faded context
 
-`facetConfig: {context: true}` draws the other panels' marks behind each panel's own, faded to the theme's `context` gray at a quarter opacity, so each region's line reads against all the others. `{context: {opacity, color}}` sets their opacity and color. The faded marks take no hover, tooltips, keyboard focus, or labels. Context applies to the Plot family (lines, areas, points, bars, …) when the panels share scales: with `scales: "independent"` each panel reads on its own scale, so none is drawn, and charts without x/y axes draw none either.
+`facetConfig: {context: true}` draws the other panels' marks behind each panel's own, faded to the theme's `context` gray at a quarter opacity, so each region's line reads against all the others. `{context: {opacity, color}}` sets their opacity and color. Bars, boxes and areas draw as thin outlines instead, in that color mixed into the background, so overlapping ones never build up darker; lines and points stay faded. The faded marks take no hover, tooltips, keyboard focus, or labels. Context applies to the Plot family (lines, areas, points, bars, …) when the panels share scales: with `scales: "independent"` each panel reads on its own scale, so none is drawn, and charts without x/y axes draw none either.
 
 <Playground chart="LinePlot" code={smallMultiplesContext} controls={["facetConfig"]} height={480} />
 

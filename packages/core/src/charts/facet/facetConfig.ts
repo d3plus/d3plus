@@ -73,7 +73,9 @@ export type FacetConfig = {
       panel reads against the whole: `true`, or `{opacity, color}` to set
       their opacity (0.25 by default) and color (the theme's `context`
       gray by default). The faded marks take no hover, tooltips, keyboard
-      focus, or labels. Applies to the Plot family (lines, areas, points,
+      focus, or labels. Bars, boxes and areas draw as thin solid outlines
+      in that color mixed into the background, so overlapping ones never
+      build up darker. Applies to the Plot family (lines, areas, points,
       bars, …) when panels share scales. Off by default.
   */
   context?: boolean | FacetContextConfig;
