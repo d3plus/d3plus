@@ -10,6 +10,8 @@ import {syncDashboardLegend} from "./dashboardLegend.js";
 import type {LegendHost} from "./dashboardLegend.js";
 import {linkChild} from "./dashboardLink.js";
 import {removeDashboardChart} from "./dashboardRender.js";
+import {passControlsFilter} from "../drawSteps/controlsState.js";
+import type {VizInstance} from "../viz/vizTypes.js";
 
 /**
     What every chart in a dashboard takes from it, before `chartConfig` and
@@ -57,6 +59,14 @@ export function prepareCharts(dashboard: LegendHost): void {
       shared,
     );
     linkChild(dashboard, child);
+    // The dashboard's controls filter every chart's rows.
+    if (
+      passControlsFilter(
+        dashboard as unknown as VizInstance,
+        child.chart as unknown as VizInstance,
+      )
+    )
+      child.dirty = true;
   }
 }
 

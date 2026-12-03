@@ -44,6 +44,10 @@ import type {
 } from "../charts/features/annotationTypes.js";
 import type {RangeBreakRule} from "../components/Axis/rangeBreaks.js";
 import type {RangeSelectorOption} from "../charts/drawSteps/rangeSelectorButtons.js";
+import type {
+  ChartControl,
+  ControlsConfig,
+} from "../charts/drawSteps/controlsTypes.js";
 import type {ZoomAxesSetting} from "../charts/Plot/zoomAxes.js";
 import type {
   BinValueOption,
@@ -1707,6 +1711,46 @@ export interface D3plusConfig {
   /** Waterfall: draws a thin line from the end of each bar to the start of the next. */
   connectors?: boolean;
   /**
+      Buttons, dropdowns, checkboxes, sliders, and text inputs that change the
+      chart's config. Each is `{type, label, …}`:
+
+      - `"buttons"` (a row of buttons) and `"select"` (a dropdown) take
+        `options: [{label, config}]`; choosing an option merges its `config`
+        into the chart (`{y: "gdp"}`) and redraws it. `value` names the
+        option chosen at first (its `value`, else its `label`), the first by
+        default.
+      - `"checkbox"` takes `options` too; each one's `config` applies while
+        it is checked, merged in order with the other checked ones', and a
+        key it set goes back to its earlier value once no checked option
+        sets it. `value` lists the options checked at first.
+      - `"slider"` takes `min`, `max`, `step`, and `config: value => ({…})`,
+        and shows its value beside it (`format` formats it). `value` is its
+        first value, `min` by default.
+      - `"text"` takes `config: text => ({…})` and a `placeholder`.
+
+      A `filter` in a control's config doesn't replace the chart's own
+      `filter`: it applies on top of it, so a row shows only when it passes
+      every control's filter, and a checkbox keeps the rows that any of its
+      checked options' filters keep. Controls show in the "More Controls" (⋯)
+      menu at the right end of the zoom buttons by default, in a Controls
+      section, each under its label, and the menu shows whether or not the
+      chart zooms. `position` places one elsewhere (see `controlsConfig`).
+      The controls keep showing their current choices across redraws.
+
+      On a Dashboard, a control's config merges into the Dashboard's own
+      config, so `{chartConfig: {…}}` reaches every chart, and its `filter`
+      applies to every chart's rows.
+  */
+  controls?: ChartControl<D3plusConfig>[];
+  /**
+      Where `controls` show: `position` is `"menu"` (the default: the "More
+      Controls" menu at the right end of the zoom buttons), `"top-left"`
+      (beside the Back, table view, download, and search buttons), or
+      `"top-right"` (left of the zoom buttons, moving into the menu when
+      there isn't room). A control's own `position` wins.
+  */
+  controlsConfig?: ControlsConfig;
+  /**
       The confidence interval as `[lower, upper]` bounds — each given as an
       accessor function or a static data key (e.g. `["lci", "hci"]`), or `false`
       to disable (no band or error bars, no axis widening, no tooltip bounds).
@@ -2370,6 +2414,17 @@ export interface D3plusConfig {
   */
   legendSort?: (a: DataPoint, b: DataPoint) => number;
   /** Configuration object for the legend tooltip. */
+  /**
+      A page element (or a CSS selector for one) to draw the legend in, in
+      place of inside the chart, which takes back the room the legend would
+      take. The legend is the chart's own, sized to the element's width:
+      its entries look and act as they do inside the chart (hovering one
+      highlights its marks, clicking hides or solos it, and its tooltips
+      show), drawn by the chart's renderer. `legendConfig` styles it, and
+      `legend` and `legendPosition(false)` still hide it. Defaults to
+      `false`, inside the chart.
+  */
+  legendTarget?: string | HTMLElement | false;
   legendTooltip?: TooltipConfig;
   /**
       Formats the Radar's level value labels and dot tooltip values, or the

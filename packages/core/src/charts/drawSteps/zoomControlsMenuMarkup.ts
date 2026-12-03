@@ -2,8 +2,9 @@
     The zoom panel's markup: an overview's range buttons, the zoom buttons,
     and the "More Controls" (⋯) menu at its right end, in labeled sections:
     Zoom (the zoom buttons that don't fit, and Brush Zoom), Range (an
-    overview's range buttons that don't fit), and Select (Box Select and
-    Lasso Select).
+    overview's range buttons that don't fit), Select (Box Select and
+    Lasso Select), and Controls (the chart's `controls` placed in the menu,
+    and those placed at the top-right that don't fit).
 
     @module
 */
@@ -14,6 +15,8 @@ import {escapeHtml} from "./controlButtonStyle.js";
 import {
   buttonHtml,
   moreButtonHtml,
+  panelControlsHtml,
+  showsZoomControls,
   zoomButtonSpecs,
   panelZoomButtons,
   zoomControlsBox,
@@ -24,6 +27,8 @@ import {
   type ZoomRangeItem,
 } from "./zoomControlsMarkup.js";
 import {rangeRowHtml} from "./zoomRangeRow.js";
+import {controlMenuHtml} from "./controlsMarkup.js";
+import {chartControls, placedControls} from "./controlsState.js";
 import {
   styleText,
   zoomMenuItemStyle,
@@ -34,7 +39,7 @@ import {
 
 /** A section of the "More Controls" menu: its key, its heading, and its items' markup. */
 export interface ZoomMenuSection {
-  key: "zoom" | "range" | "select";
+  key: "zoom" | "range" | "select" | "controls";
   label: string;
   items: string[];
 }
@@ -64,19 +69,23 @@ function rangeItemHtml(item: ZoomRangeItem): string {
 /**
     The menu's sections, in order, leaving out any with no items: "Zoom"
     (the zoom buttons past `visible`, and Brush Zoom), "Range" (an
-    overview's range buttons that don't fit its row), and "Select" (the box
-    and lasso tools). With `zoomControls: false`, only the range.
+    overview's range buttons that don't fit its row), "Select" (the box
+    and lasso tools), and "Controls" (the chart's `controls` in the menu,
+    each under its own label). Without the zoom controls (see
+    `showsZoomControls`), only the range and the controls.
     @param viz The chart.
     @param visible How many zoom buttons show in the panel.
     @param folded The range buttons folded into the menu.
+    @param controls The indices of the `controls` in the menu: those placed there by default.
 */
 export function zoomMenuSections(
   viz: Viz,
   visible: number = ZOOM_PANEL_BUTTONS,
   folded: ZoomRangeItem[] = [],
+  controls: number[] = placedControls(viz, "menu"),
 ): ZoomMenuSection[] {
-  const controls = viz.schema.zoomControls !== false;
-  const specs = controls ? zoomButtonSpecs(viz) : [];
+  const specs = showsZoomControls(viz) ? zoomButtonSpecs(viz) : [];
+  const all = chartControls(viz);
   const tool = (spec: ZoomButtonSpec): string => toolItemHtml(viz, spec);
   const brush = specs.filter(spec => spec.key === "zoomBrush");
   const select = specs.filter(
@@ -93,6 +102,11 @@ export function zoomMenuSections(
     },
     {key: "range", label: "Range", items: folded.map(rangeItemHtml)},
     {key: "select", label: "Select", items: select.map(tool)},
+    {
+      key: "controls",
+      label: "Controls",
+      items: controls.map(i => controlMenuHtml(all[i], i)),
+    },
   ];
   return sections.filter(section => section.items.length);
 }
@@ -125,8 +139,9 @@ export function zoomMenuHtml(
 }
 
 /**
-    The panel's markup: an overview's range buttons (see `zoomRangeRow.ts`),
-    then as many of the zoom buttons (zoom in, zoom out, reset) as fit beside
+    The panel's markup: the `controls` placed at the top-right that fit
+    (past `placed` they fold into the menu), an overview's range buttons
+    (see `zoomRangeRow.ts`), then as many of the zoom buttons (zoom in, zoom out, reset) as fit beside
     the top-left controls (`visible`, see `zoomControlsBox`), in order, then
     the "More Controls" button, whose menu holds the rest (see
     `zoomMenuSections`), the range buttons that don't fit (past `ranges`)
@@ -140,23 +155,37 @@ export function zoomMenuHtml(
     @param viz The chart.
     @param visible How many zoom buttons show before the menu; as many as fit by default.
     @param ranges How many range buttons show in the row; as many as fit by default.
+    @param placed How many top-right controls show in the panel; as many as fit by default.
 */
 export function zoomControlsHtml(
   viz: Viz,
   visible?: number,
   ranges?: number,
+  placed?: number,
 ): string {
   const range = zoomRangeItems(viz);
+  const topRight = placedControls(viz, "top-right");
   const box =
-    visible === undefined || ranges === undefined ? zoomControlsBox(viz) : null;
+    visible === undefined || ranges === undefined || placed === undefined
+      ? zoomControlsBox(viz)
+      : null;
   const shown = Math.min(
     visible ?? box?.visible ?? ZOOM_PANEL_BUTTONS,
     panelZoomButtons(viz),
   );
   const row = Math.min(ranges ?? box?.ranges ?? range.length, range.length);
+  const own = Math.min(
+    placed ?? box?.controls ?? topRight.length,
+    topRight.length,
+  );
   const specs = zoomButtonSpecs(viz);
-  const sections = zoomMenuSections(viz, shown, range.slice(row));
+  const menuControls = [
+    ...topRight.slice(own),
+    ...placedControls(viz, "menu"),
+  ].sort((a, b) => a - b);
+  const sections = zoomMenuSections(viz, shown, range.slice(row), menuControls);
   return (
+    panelControlsHtml(viz, topRight.slice(0, own)) +
     (row ? rangeRowHtml(viz, range.slice(0, row)) : "") +
     specs
       .slice(0, shown)

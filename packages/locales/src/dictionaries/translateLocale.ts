@@ -24,6 +24,7 @@ export interface TranslationStrings {
   Cluster: string;
   Comparison: string;
   Connections: string;
+  Controls: string;
   Count: string;
   "Critical path": string;
   "Cumulative Count": string;
@@ -228,6 +229,8 @@ const translateLocale: Record<string, TranslationStrings> = {
     Cluster: "\u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629",
     Comparison: "\u0627\u0644\u0645\u0642\u0627\u0631\u0646\u0629",
     Connections: "\u0627\u0644\u0627\u062a\u0635\u0627\u0644\u0627\u062a",
+    Controls:
+      "\u0639\u0646\u0627\u0635\u0631 \u0627\u0644\u062a\u062d\u0643\u0645",
     Count: "\u0627\u0644\u0639\u062f\u062f",
     "Critical path":
       "\u0627\u0644\u0645\u0633\u0627\u0631 \u0627\u0644\u062d\u0631\u062c",
@@ -467,6 +470,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Cluster: "Grupo",
     Comparison: "Comparaci\u00f3n",
     Connections: "Conexiones",
+    Controls: "Controles",
     Count: "Recuento",
     "Critical path": "Ruta cr\u00edtica",
     "Cumulative Count": "Recuento Acumulado",
@@ -659,6 +663,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Cluster: "Grupo",
     Comparison: "Compara\u00e7\u00e3o",
     Connections: "Conex\u00f5es",
+    Controls: "Controles",
     Count: "Contagem",
     "Critical path": "Caminho cr\u00edtico",
     "Cumulative Count": "Contagem Acumulada",
@@ -853,6 +858,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Cluster: "\u96c6\u7fa4",
     Comparison: "\u5bf9\u6bd4",
     Connections: "\u8fde\u63a5\u6570",
+    Controls: "\u63a7\u4ef6",
     Count: "\u8ba1\u6570",
     "Critical path": "\u5173\u952e\u8def\u5f84",
     "Cumulative Count": "\u7d2f\u8ba1\u8ba1\u6570",

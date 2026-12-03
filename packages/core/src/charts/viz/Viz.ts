@@ -49,17 +49,11 @@ import {nearestHoverSurface} from "./nearestHoverSurface.js";
 import {selectClick} from "../drawSteps/selectActions.js";
 import {chartWidth, placeCanvas, setLetterbox} from "./letterbox.js";
 import {ratioSize} from "./sizeRatio.js";
-
-/**
-    Stamps `interactionGroup` onto a component's scene subtree so the pointer
-    bridge can route its nodes to component-scoped handlers (e.g. legend) on
-    every backend — including Canvas, where there is no per-shape DOM to walk.
-*/
-function tagInteractionGroup(node: SceneNode, group: string): void {
-  (node as {interactionGroup?: string}).interactionGroup = group;
-  const kids = (node as {children?: SceneNode[]}).children;
-  if (kids) for (const child of kids) tagInteractionGroup(child, group);
-}
+import {
+  legendTargetElement,
+  paintLegendTarget,
+  tagInteractionGroup,
+} from "../features/legendTarget.js";
 
 /**
     The base class every d3plus chart extends. Owns the shared configuration surface (data, groupBy, size and color accessors, title, legend, tooltip, timeline, zoom, table view) and the render lifecycle that each chart type's definition plugs its layout into. Not used directly; see the chart classes (BarChart, Treemap, …).
@@ -152,7 +146,10 @@ export default class Viz extends VizBase {
       ["colorScale", this._colorScaleClass],
       ["timeline", this._timelineClass],
     ];
+    // A legend drawn in another element (`legendTarget`) paints there.
+    const external = legendTargetElement(viz);
     for (const [name, comp] of components) {
+      if (name === "legend" && external) continue;
       if (
         comp &&
         typeof comp.toScene === "function" &&
@@ -500,6 +497,7 @@ export default class Viz extends VizBase {
         .selectAll("g.d3plus-viz-timeline, g.d3plus-viz-brush")
         .style("pointer-events", "auto");
     if (kind === "canvas") bindCanvasZoom(this);
+    paintLegendTarget(this as unknown as VizInstance, drawDuration);
     nearestHoverSurface(this as unknown as VizInstance);
     syncKeyboardNav(this as unknown as VizInstance);
 
@@ -712,6 +710,18 @@ export default class Viz extends VizBase {
     handleSwatchLabelHover(this as unknown as VizInstance, event, axisTip);
     if (axisTip) return;
     if (event.type === "mouseleave") leaveMark(this as unknown as VizInstance);
+    this._dispatchPick(event);
+  }
+
+  /**
+      Routes an event over a mark or legend entry (or leaving one) to the
+      matching `viz.schema.on` handlers (see `_dispatchSceneEvent`). Also
+      reached directly by a legend drawn in another element (see
+      `legendTarget.ts`), whose events don't track the pointer over the
+      chart.
+      @private
+  */
+  _dispatchPick(event: SceneEvent): void {
     if (this._transitionEndsAt && Date.now() < this._transitionEndsAt) return;
     const pick = event.pick;
     // Dispatch helper shared by the live-pick path and the leave path.

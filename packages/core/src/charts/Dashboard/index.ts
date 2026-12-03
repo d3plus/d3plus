@@ -27,6 +27,7 @@ import {legendGrouping} from "./dashboardLegend.js";
 import type {LegendHost} from "./dashboardLegend.js";
 import {DASHBOARD_LINK_PREFIX} from "./dashboardLink.js";
 import {prepareDashboard} from "./dashboardPrepare.js";
+import {syncControls} from "../drawSteps/controlsState.js";
 import {
   dashboardSettled,
   dashboardState,
@@ -174,6 +175,8 @@ export default class Dashboard extends DashboardChart {
       @param callback Optional callback invoked after rendering completes.
   */
   render(callback?: () => void): this {
+    // Its controls' first values reach the charts on this render.
+    syncControls(this as unknown as VizInstance);
     prepareDashboard(this as unknown as LegendHost);
     const state = this._dashboard;
     return super.render(

@@ -43,6 +43,8 @@ import type {ZoomControlIconKey} from "../drawSteps/zoomControlsMarkup.js";
 import type {BottomRightBox} from "../drawSteps/bottomRightControlsMarkup.js";
 import type {SelectTool} from "../drawSteps/selectRegion.js";
 import type {SelectSurfaceState} from "../drawSteps/selectGesture.js";
+import type {ControlsState} from "../drawSteps/controlsState.js";
+import type {LegendTargetState} from "../features/legendTarget.js";
 import type {ZoomTransform} from "d3-zoom";
 import type {TabStopTest} from "./focusTargets.js";
 import type {KeyboardNavState} from "./keyboardNav.js";
@@ -415,6 +417,16 @@ export interface VizInstance {
   _linkAlignRedraw?: boolean;
   /** The categorical scale `initColorDefaults` created; linked charts still using it share their group's instead. */
   _autoColorScale?: unknown;
+  /** The `controls`' current values and filters (see `controlsState.ts`). */
+  _controls?: ControlsState;
+  /** The row filter the chart's `controls` add on top of its `filter`. */
+  _controlsFilter?: (d: DataPoint, i: number) => boolean;
+  /** The row filter a Dashboard's `controls` add to the charts in it. */
+  _inheritedControlsFilter?: (d: DataPoint, i: number) => boolean;
+  /** The frame a slider's or text input's redraw waits for. */
+  _controlsFrame?: number;
+  /** The legend drawn in another page element (see `legendTarget.ts`). */
+  _legendTarget?: LegendTargetState;
   /** Whether the search control's input is currently open. */
   _searchOpen?: boolean;
   /** The search control's current (lowercased) search term. */
@@ -867,6 +879,8 @@ export interface VizInstance {
   _nearestHover?: NearestHoverState;
   /** Routes a renderer pointer event (or a replayed one) to the chart's handlers. */
   _routeSceneEvent?(event: SceneEvent): void;
+  /** Routes an event over a mark or legend entry (or leaving one) to the chart's handlers, without the pointer tracking over the chart's surface. */
+  _dispatchPick?(event: SceneEvent): void;
   _scheduleSceneRepaint(): void;
   _sceneRepaintRAF?: number;
   _thresholdLegend?(legendData: DataPoint[]): DataPoint[];

@@ -34,6 +34,7 @@ import {effectiveDuration} from "../viz/reducedMotion.js";
 import {swatchOutline} from "./swatchPaint.js";
 import type {SwatchOutline} from "./swatchPaint.js";
 import {chartWidth} from "../viz/letterbox.js";
+import {legendTargetElement, legendTargetWidth} from "./legendTarget.js";
 
 /** The legend's rolled-up entries, with the key and paint accessors its render reuses. */
 export interface LegendData {
@@ -352,15 +353,47 @@ export function paintLegendInset(
 }
 
 /**
+    Lays the legend out for the `legendTarget` element (see
+    `legendTarget.ts`) at its width: a column down an element taller than
+    it is wide (a sidebar), else centered rows wrapping to its width, as
+    tall as the element (or the chart, while the element has no height).
+    `legendConfig` can still change its alignment and direction.
+*/
+function paintTargetLegend(
+  viz: VizInstance,
+  built: LegendData,
+  element: HTMLElement,
+): void {
+  const width = legendTargetWidth(element, chartWidth(viz));
+  const column = element.clientHeight > width;
+  paintLegend(viz, built, {
+    x: 0,
+    y: 0,
+    width,
+    height: element.clientHeight || viz.schema.height,
+    align: column ? "left" : "center",
+    direction: column ? "column" : "row",
+    verticalAlign: "top",
+    visible: legendVisible(viz, built),
+  });
+}
+
+/**
     Positions and renders the legend, then returns the margin claim derived
     from the outerBounds it just measured. Claims nothing while the legend
-    is being laid out for the chart's interior.
+    is being laid out for the chart's interior, or drawn in another element
+    (`legendTarget`).
 */
 function renderLegendFeature(
   viz: VizInstance,
   built: LegendData,
   layoutMargin: Required<MarginClaim>,
 ): FeatureLayout {
+  const target = legendTargetElement(viz);
+  if (target) {
+    paintTargetLegend(viz, built, target);
+    return {panel: null, margin: {}};
+  }
   if (isInsetPending(viz, "legend")) {
     paintLegendInset(
       viz,
@@ -459,6 +492,7 @@ export const legendFeature: FeatureModule = {
     "legendPadding",
     "legendPosition",
     "legendSort",
+    "legendTarget",
   ],
   layout: ({
     viz,
