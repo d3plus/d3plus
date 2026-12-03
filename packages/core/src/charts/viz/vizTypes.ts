@@ -397,6 +397,14 @@ export interface VizInstance {
   _referenceHighlight?: Set<DataPoint> | null;
   /** The `link` group this chart is registered under (see `linkGroup.ts`). */
   _linkGroup?: string;
+  /** The padding its margins take to line its plot up with its link group's (see `linkAlign.ts`). */
+  _linkAlign?: {left: number; right: number};
+  /** The padding its last draw took (see `linkAlign.ts`). */
+  _linkAlignDrawn?: {left: number; right: number};
+  /** Redraws in a row its link group has asked of it to line up (see `linkAlign.ts`). */
+  _linkAlignRuns?: number;
+  /** Whether the coming draw is one its link group asked for to line up. */
+  _linkAlignRedraw?: boolean;
   /** The categorical scale `initColorDefaults` created; linked charts still using it share their group's instead. */
   _autoColorScale?: unknown;
   /** Whether the search control's input is currently open. */

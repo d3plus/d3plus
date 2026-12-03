@@ -330,7 +330,10 @@ different spans; a chart the window doesn't reach keeps its view, and small
 multiples show the window in each panel. Set `link: {group: "dashboard",
 zoom: false}` to keep a chart's zoom its own, or `zoom: "overview"` to make
 it the group's overview, which keeps its whole view and shows the others'
-window as a band you drag. See the
+window as a band you drag. Plots that share zoom and sit one above another
+line up their plots, so the same date sits at the same x in each: the widest
+margins win and each chart pads its own (charts side by side are left alone;
+`align: false` opts a chart out). See the
 [linked zoom example](/core/charts/line-plot/#linked-zoom).
 
 ## Timeline

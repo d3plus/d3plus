@@ -54,6 +54,14 @@ export interface LinkConfig {
       window as a band you drag to move it (see `drawSteps/overview.ts`).
   */
   zoom?: boolean | "overview";
+  /**
+      Line up the plots of the charts that share zoom, so the same date or
+      value sits at the same x in each: the widest margins win, and each
+      chart pads its own. Only charts whose boxes overlap horizontally on
+      the page line up. Defaults to `true`; `false` keeps this chart's plot
+      where its own layout puts it.
+  */
+  align?: boolean;
 }
 
 /** `link` as a group name, the full object form, or `false` for unlinked. */
@@ -72,6 +80,8 @@ export interface ResolvedLink {
   zoom: boolean;
   /** The chart is the group's overview. */
   overview: boolean;
+  /** Lines its plot up with the group's (see `linkAlign.ts`). */
+  align: boolean;
 }
 
 const groups = new Map<string, Set<VizInstance>>();
@@ -110,6 +120,7 @@ export function resolveLink(viz: LinkTarget): ResolvedLink | null {
     color: cfg.color !== false,
     zoom: cfg.zoom !== false,
     overview: cfg.zoom === "overview",
+    align: cfg.align !== false,
   };
 }
 

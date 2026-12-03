@@ -48,6 +48,7 @@ import {labelSizeSession} from "../../components/Axis/labelSizeSession.js";
 import {registerFacetZoomPipeline} from "../drawSteps/facetZoomRedraw.js";
 import {rangeSelectorRange} from "../drawSteps/rangeSelector.js";
 import {registerZoomRange} from "../drawSteps/zoomControlsMarkup.js";
+import {alignLinkGroup} from "../viz/linkAlign.js";
 
 export function runVizPipeline(viz: Viz): void {
   // Every axis laid out in this draw shares its label measurements.
@@ -100,6 +101,8 @@ function runVizStages(viz: Viz): void {
   viz._drawSceneToTarget();
   // The overlay host exists once the scene has painted.
   applyOverlayColorScheme(viz);
+  // Its plot now sits on the page: line it up with its link group's.
+  alignLinkGroup(viz);
 }
 
 /**

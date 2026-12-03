@@ -304,7 +304,10 @@ Charts in the same `link` group share their zoom: zooming, panning, or a
 reset in one shows the same dates in the others (set
 `link: {group, zoom: false}` to keep a chart's zoom its own). A chart whose
 data the window only partly reaches shows that part, and one it doesn't
-reach keeps its view.
+reach keeps its view. Charts that share zoom and sit one above another line
+up their plots, so a date sits at the same x in each: the widest left and
+right margins win, and each chart pads its own to match (charts side by side
+are left alone, and `link: {group, align: false}` opts one out).
 
 The third chart is the group's overview (`link: {group, zoom: "overview"}`):
 it always shows the whole history, with the others' window as a band. Drag
