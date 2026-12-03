@@ -215,7 +215,7 @@ A function flags each row itself. `outlierConfig` styles the ring (`stroke`, `st
 
 ## Axes that cross at a value
 
-`xConfig: {crossAt: 0}` draws the x axis across the plot where y is 0, and `yConfig: {crossAt: 0}` draws the y axis where x is 0, so the plot reads in quadrants around the origin. The axis line, its ticks (drawn on both sides of the line), and its labels move there, over the marks, while the grid lines and any axis title stay at the plot's edges. On a time axis, `crossAt` takes a Date. A value outside the other axis's domain pins the axis to the plot's edge. The axis claims room at the edge only for its title and for labels that would reach past the plot, so the plot grows into the rest.
+`xConfig: {crossAt: 0}` draws the x axis across the plot where y is 0, and `yConfig: {crossAt: 0}` draws the y axis where x is 0, so the plot reads in quadrants around the origin. The axis line, its ticks (drawn on both sides of the line), its labels, and its title move there, over the marks, along with the hover badges, while the grid lines stay at the plot's edges. On a time axis, `crossAt` takes a Date. A value outside the other axis's domain pins the axis to the plot's edge. The axis claims room at the edge only for labels and a title that would reach past the plot, so the plot grows into the rest.
 
 <Playground chart="Plot" code={crossAt} controls={["xConfig","yConfig"]} />
 

@@ -52,8 +52,8 @@ import {axisLine, crossOffset, crossValue} from "../Plot/axisCross.js";
 
 /**
     A queued production-axis scene, drained after the shape loop; `gridOnly`
-    keeps just its gridlines, and `cross` moves all but its grid lines and
-    title to where it crosses the plot (see `crossAt`).
+    keeps just its gridlines, and `cross` moves all but its grid lines to
+    where it crosses the plot (see `crossAt`).
 */
 export type AxisScene = {
   key: string;
@@ -61,8 +61,6 @@ export type AxisScene = {
   axis: Axis;
   gridOnly?: boolean;
   cross?: {x: number; y: number};
-  /** How far a crossing axis's title moves back to the chart's edge. */
-  titleShift?: {x: number; y: number};
 };
 
 /** Zoom settings the chart's config doesn't set back (see `Plot/plotZoom.ts`), so an unzoomed paint draws as the chart first did. */
@@ -174,14 +172,8 @@ function renderXAxes(
   pinMaxSize(xAxis, height);
   // Labeling its ends, the axis draws only its gridlines, up from the plot's bottom edge.
   const gridOnly = Boolean(pCtx.xLabelMode && pCtx.xLabelMode !== "axis");
-  // So does a crossing axis, which moves to the crossing after, its title
-  // kept at the chart's edge.
+  // So does a crossing axis, which moves to the crossing after.
   const crossing = crossValue(viz._xConfig) !== undefined && pCtx.showY;
-  let titleShift: {x: number; y: number} | undefined;
-  if (crossing && !gridOnly) {
-    const edge = (xAxis.measure(), axisLine(xAxis));
-    titleShift = {x: 0, y: Math.min(0, edge - plotBottom)};
-  }
   if (gridOnly || crossing) alignAxisLine(xAxis, plotBottom);
   xAxis.render();
   if (showX) {
@@ -190,7 +182,6 @@ function renderXAxes(
       transform: axisRelativeTransform("x"),
       axis: xAxis,
       gridOnly,
-      titleShift,
     });
   }
 
@@ -275,16 +266,10 @@ function renderYAxes(
   // A `maxSize` function reads the width the test axis measured with.
   pinMaxSize(yAxis, width).render();
   if (showY) {
-    const transform = axisRelativeTransform("y");
     axisSceneQueue.push({
       key: "plot-y-axis",
-      transform,
+      transform: axisRelativeTransform("y"),
       axis: yAxis,
-      // A crossing axis left of the chart keeps its title at the edge.
-      titleShift:
-        crossValue(viz._yConfig) !== undefined
-          ? {x: Math.max(0, -transform.x), y: 0}
-          : undefined,
     });
   }
 
@@ -345,6 +330,7 @@ function crossAxes(
   },
 ): void {
   const {x, y, xRange, yRange, x2Height} = ctx;
+  const moved = {x: 0, y: 0};
   for (const entry of queue) {
     if (entry.gridOnly) continue;
     if (entry.key === "plot-x-axis") {
@@ -354,16 +340,17 @@ function crossAxes(
       const line = entry.transform.y + axisLine(entry.axis);
       const range = yRange.map(v => v - x2Height);
       const dy = crossOffset(line, y(value), range, "end");
-      if (dy) entry.cross = {x: 0, y: dy};
+      if (dy) entry.cross = {x: 0, y: (moved.y = dy)};
     } else if (entry.key === "plot-y-axis") {
       const value = crossValue(viz._yConfig);
       if (value === undefined || !queue.some(e => e.key === "plot-x-axis"))
         continue;
       const line = entry.transform.x + axisLine(entry.axis);
       const dx = crossOffset(line, x(value), xRange, "start");
-      if (dx) entry.cross = {x: dx, y: 0};
+      if (dx) entry.cross = {x: (moved.x = dx), y: 0};
     }
   }
+  viz._plotCross = moved.x || moved.y ? moved : undefined;
 }
 
 /** A range whose end never falls before its start: a chart too small for its axes plots in no space. */

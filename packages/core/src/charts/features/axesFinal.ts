@@ -132,16 +132,10 @@ function solveFinalYAxes(
     : undefined;
   const inset = {...pCtx, insetRight: viz._plotMarginals?.right};
   xOffsetRight = xRightInset(inset, xOffsetLeft, y2Width);
-  // A y axis crossing the plot claims only its title and overhang.
+  // A y axis crossing the plot claims only its overhang.
   const crossed =
     showY && pCtx.showX
-      ? crossRoom(
-          yTest,
-          yWidth ?? 0,
-          crossValue(viz._yConfig),
-          pCtx.xTest,
-          "start",
-        )
+      ? crossRoom(yWidth ?? 0, crossValue(viz._yConfig), pCtx.xTest, "start")
       : undefined;
   if (crossed !== undefined && crossed < (yWidth ?? 0)) {
     xOffsetLeft = leftOffset(crossed);
@@ -228,17 +222,11 @@ export function solveFinalAxes(
     fit = bottom(xHeight);
     solved = solveFinalYAxes(viz, pCtx, fit.yRange);
   }
-  // An x axis crossing the plot claims only its title and overhang.
+  // An x axis crossing the plot claims only its overhang.
   const crossed =
     frozen || !pCtx.showY || (pCtx.xLabelMode && pCtx.xLabelMode !== "axis")
       ? undefined
-      : crossRoom(
-          pCtx.xTest,
-          pCtx.xHeight,
-          crossValue(viz._xConfig),
-          pCtx.yTest,
-          "end",
-        );
+      : crossRoom(pCtx.xHeight, crossValue(viz._xConfig), pCtx.yTest, "end");
   if (crossed !== undefined && crossed < pCtx.xHeight) {
     viz._padding.bottom += crossed - pCtx.xHeight;
     pCtx = {...pCtx, xHeight: crossed};

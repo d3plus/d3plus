@@ -2630,7 +2630,6 @@ export {
   withTickUnit,
 } from "./src/components/Axis/axisInside.js";
 export type {TickUnit} from "./src/components/Axis/axisInside.js";
-export {axisTitleNodes} from "./src/components/Axis/axisScene.js";
 export {
   axisTimeTier,
   drawnTimeTier,
@@ -2656,6 +2655,7 @@ export {
   axisLine,
   crossChildren,
   crossClaim,
+  crossedEdges,
   crossFraction,
   crossOffset,
   crossRoom,

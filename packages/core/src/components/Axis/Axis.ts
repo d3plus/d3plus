@@ -140,8 +140,6 @@ export default class Axis extends BaseClass {
       `withTickUnit`).
   */
   _unitLabel?: unknown;
-  /** The room the last layout pass gave the axis's title at its edge (0 without one). */
-  _titleSpace = 0;
   /**
       How far slanted labels reach past the start and end of the range, set
       by the layout pass (see `labelRotation`). A Plot makes room for them

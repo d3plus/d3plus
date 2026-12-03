@@ -128,13 +128,13 @@ export interface AxisConfig {
       axis, instead of at the plot's edge: `xConfig: {crossAt: 0}` draws
       the x axis where y is 0, and `yConfig: {crossAt}` draws the y axis
       where x reads the value (a Date on a time axis). The axis line, its
-      ticks (drawn on both sides of the line), and its tick labels move
-      there, over the marks, while its grid lines and title stay put. A
-      value outside the other axis's domain pins the axis to the plot's
-      edge: the far edge past one end, or its own edge past the other.
-      The axis claims room at the chart's edge only for its title and for
-      labels that would reach past the plot's edge, so the plot grows into
-      the rest. A standalone Axis draws its ticks across its line.
+      ticks (drawn on both sides of the line), its tick labels, its title,
+      and its hover badges move there, over the marks, while its grid lines
+      stay put. A value outside the other axis's domain pins the axis to
+      the plot's edge: the far edge past one end, or its own edge past the
+      other. The axis claims room at the chart's edge only for labels and
+      a title that would reach past the plot's edge, so the plot grows
+      into the rest. A standalone Axis draws its ticks across its line.
       @example
       {xConfig: {crossAt: 0}}
   */

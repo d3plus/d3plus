@@ -1,16 +1,15 @@
 /**
     Axes that cross the plot at a value (`xConfig.crossAt`,
-    `yConfig.crossAt`): the x axis's line, ticks, and labels draw across
-    the plot where the y axis reads the value, and the y axis's where the x
-    axis reads it, while their grid lines and titles stay put. A value
-    outside the other axis's domain pins the axis to the nearer edge of the
-    plot. The axis claims room at the chart's edge only for its title and
-    for the labels that would reach past the plot's edge.
+    `yConfig.crossAt`): the x axis's line, ticks, labels, and title draw
+    across the plot where the y axis reads the value, and the y axis's where
+    the x axis reads it, while their grid lines stay put. A value outside
+    the other axis's domain pins the axis to the nearer edge of the plot.
+    The axis claims room at the chart's edge only for what would reach past
+    the plot's edge.
     @module
 */
 import type {SceneNode} from "@d3plus/render";
 import type Axis from "../../components/Axis/Axis.js";
-import {axisTitleNodes} from "../../components/Axis/axisScene.js";
 
 /** The value an axis config crosses the plot at (`crossAt`), or `undefined`. */
 export function crossValue(config: {crossAt?: unknown} | undefined): unknown {
@@ -42,11 +41,12 @@ export function crossFraction(
 }
 
 /**
-    The room a crossing axis's labels claim past the plot's edge: none when
-    they fit between the crossing and the edge, else what they overhang.
+    The room a crossing axis's labels and title claim past the plot's edge:
+    none when they fit between the crossing and the edge, else what they
+    overhang.
     The plot grows by what the axis gives back, which moves the crossing
     out with it, so the claim solves `f * (span - claim) + claim >= depth`.
-    @param depth The labels' depth, ticks and padding included.
+    @param depth The axis's depth past its line: ticks, labels, title.
     @param f The crossing's fraction (see `crossFraction`).
     @param span The plot's length with no room claimed for the labels.
 */
@@ -95,18 +95,15 @@ export function axisLine(axis: Axis): number {
 }
 
 /**
-    The room a crossing axis claims at the chart's edge, measured by its
-    test axis: its title's, plus what its labels overhang the plot (see
-    `crossClaim`); `undefined` when it doesn't cross or the crossing can't
-    be placed.
-    @param test The crossing axis's measured test axis.
+    The room a crossing axis claims at the chart's edge: what its labels
+    and title overhang the plot (see `crossClaim`); `undefined` when it
+    doesn't cross or the crossing can't be placed.
     @param room The room the axis claims uncrossed.
     @param value The crossing value (see `crossValue`).
     @param other The other axis, measured against its final range.
     @param edge The end of the other axis's range the axis draws at.
 */
 export function crossRoom(
-  test: Axis,
   room: number,
   value: unknown,
   other: Axis,
@@ -116,52 +113,36 @@ export function crossRoom(
   const range = other._getRange() as number[];
   const f = crossFraction(other._getPosition(value), range, edge);
   if (f === undefined) return undefined;
-  // The title keeps a padding's room between it and the plot.
-  const title = test._titleSpace
-    ? Math.min(room, test._titleSpace + (test.schema?.padding ?? 0))
-    : 0;
-  const depth = room - title;
-  const span = Math.abs(range[range.length - 1] - range[0]) + depth;
-  return title + crossClaim(depth, f, span);
+  const span = Math.abs(range[range.length - 1] - range[0]) + room;
+  return crossClaim(room, f, span);
 }
 
 /**
-    An axis scene's children with all but its titles (see `axisTitleNodes`)
-    moved to where it crosses the plot (`cross`), in a group of their own,
-    and its titles moved back to the chart's edge (`titleShift`).
+    An axis scene's children, less its grid lines, moved to where it
+    crosses the plot (`cross`) in a group of their own.
     @param children The axis scene's children, less its grid lines.
-    @param entry The axis's offsets.
+    @param cross How far the axis moves to its crossing.
     @param key The axis group's key.
 */
 export function crossChildren(
   children: SceneNode[],
-  entry: {
-    cross?: {x: number; y: number};
-    titleShift?: {x: number; y: number};
-  },
+  cross: {x: number; y: number} | undefined,
   key: string,
 ): SceneNode[] {
-  const {cross, titleShift} = entry;
-  if (!cross && !titleShift) return children;
-  const titles = children.filter(c => axisTitleNodes.has(c));
-  const rest = children.filter(c => !axisTitleNodes.has(c));
-  const group = (
-    suffix: string,
-    nodes: SceneNode[],
-    shift: {x: number; y: number} | undefined,
-  ): SceneNode[] =>
-    shift && (shift.x || shift.y) && nodes.length
-      ? [
-          {
-            type: "group",
-            key: `${key}-${suffix}`,
-            transform: shift,
-            children: nodes,
-          },
-        ]
-      : nodes;
-  return [
-    ...group("cross", rest, cross),
-    ...group("title", titles, titleShift),
-  ];
+  if (!cross || (!cross.x && !cross.y) || !children.length) return children;
+  return [{type: "group", key: `${key}-cross`, transform: cross, children}];
+}
+
+/**
+    The plot's edges with the x axis's and y axis's moved to where they
+    cross the plot (`viz._plotCross`), so hover guides and badges sit on
+    the crossed lines.
+    @param edges The plot area's edges.
+    @param cross How far the x (`y`) and y (`x`) axes moved.
+*/
+export function crossedEdges<
+  T extends {left: number; right: number; top: number; bottom: number},
+>(edges: T, cross: {x: number; y: number} | undefined): T {
+  if (!cross) return edges;
+  return {...edges, left: edges.left + cross.x, bottom: edges.bottom + cross.y};
 }

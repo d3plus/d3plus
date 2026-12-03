@@ -6,12 +6,12 @@ import {
   axisLine,
   crossChildren,
   crossClaim,
+  crossedEdges,
   crossFraction,
   crossOffset,
   crossRoom,
   crossValue,
 } from "../../src/charts/Plot/axisCross.ts";
-import {axisTitleNodes} from "../../src/components/Axis/axisScene.ts";
 import {measureAxis} from "../../src/components/Axis/axisLimit.ts";
 
 /**
@@ -84,46 +84,47 @@ it("axisLine finds each orient's line", () => {
   }
 });
 
-it("crossRoom keeps the title's room and the labels' overhang", () => {
+it("crossRoom claims what the labels and title overhang", () => {
   const other = {
     _getRange: () => [0, 300],
     _getPosition: v => 300 - v,
   };
-  const test = {_titleSpace: 10, schema: {padding: 2}};
-  assert.strictEqual(crossRoom(test, 40, undefined, other, "end"), undefined);
+  assert.strictEqual(crossRoom(40, undefined, other, "end"), undefined);
   // Crossing at the bottom edge claims it all.
-  assert.strictEqual(crossRoom(test, 40, 0, other, "end"), 40);
-  // Crossing mid-plot claims just the title.
-  assert.strictEqual(crossRoom(test, 40, 150, other, "end"), 12);
+  assert.strictEqual(crossRoom(40, 0, other, "end"), 40);
+  // Crossing mid-plot claims nothing: the title moves in with the labels.
+  assert.strictEqual(crossRoom(40, 150, other, "end"), 0);
+  // Close to the edge, what overhangs it.
+  assert.strictEqual(crossRoom(40, 20, other, "end"), 19);
   assert.strictEqual(
-    crossRoom(test, 40, 0, {...other, _getPosition: () => NaN}, "end"),
+    crossRoom(40, 0, {...other, _getPosition: () => NaN}, "end"),
     undefined,
   );
 });
 
-it("crossChildren moves all but the titles", () => {
+it("crossChildren moves everything but the grid, title included", () => {
   const title = {type: "group", key: "title", children: []};
-  axisTitleNodes.add(title);
   const tick = {type: "group", key: "ticks", children: []};
   const nodes = [tick, title];
-  assert.strictEqual(crossChildren(nodes, {}, "axis"), nodes);
-  const out = crossChildren(
-    nodes,
-    {cross: {x: 0, y: -40}, titleShift: {x: 0, y: -20}},
-    "axis",
-  );
+  assert.strictEqual(crossChildren(nodes, undefined, "axis"), nodes);
+  assert.strictEqual(crossChildren(nodes, {x: 0, y: 0}, "axis"), nodes);
+  const out = crossChildren(nodes, {x: 0, y: -40}, "axis");
   assert.deepStrictEqual(
     out.map(n => [n.key, n.transform]),
-    [
-      ["axis-cross", {x: 0, y: -40}],
-      ["axis-title", {x: 0, y: -20}],
-    ],
+    [["axis-cross", {x: 0, y: -40}]],
   );
-  assert.strictEqual(out[0].children[0], tick);
-  assert.strictEqual(out[1].children[0], title);
-  // No title shift: the title stays as it is.
-  const kept = crossChildren(nodes, {cross: {x: 5, y: 0}}, "axis");
-  assert.strictEqual(kept[1], title);
+  assert.deepStrictEqual(out[0].children, [tick, title]);
+});
+
+it("crossedEdges moves the x axis's bottom and the y axis's left edge", () => {
+  const edges = {left: 10, right: 210, top: 0, bottom: 100};
+  assert.strictEqual(crossedEdges(edges, undefined), edges);
+  assert.deepStrictEqual(crossedEdges(edges, {x: 50, y: -30}), {
+    left: 60,
+    right: 210,
+    top: 0,
+    bottom: 70,
+  });
 });
 
 it("a crossing axis draws its ticks across its line", () => {

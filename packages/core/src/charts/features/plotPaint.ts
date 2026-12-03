@@ -513,7 +513,7 @@ function collectAxisScenes(
         type: "group",
         key,
         transform,
-        children: crossChildren(restChildren, entry, key),
+        children: crossChildren(restChildren, entry.cross, key),
       };
       tagAxisGroup(r);
       rest.push(r);
