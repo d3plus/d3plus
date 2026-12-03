@@ -1,7 +1,7 @@
 /**
     The "More Controls" menu at the right end of the zoom panel: its Zoom
     section holds the zoom buttons that don't fit beside the top-left
-    controls (or beside an overview's range buttons) and Brush Zoom; its
+    controls (and an overview's range buttons) and Brush Zoom; its
     Select section holds Box Select and Lasso Select (see
     `zoomControlsHtml`). A menu button, as the download button's is: a click
     or Enter opens it, the arrow keys, Home, and End move between its items

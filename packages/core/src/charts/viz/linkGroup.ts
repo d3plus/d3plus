@@ -23,6 +23,7 @@ import {accessor} from "../../utils/index.js";
 import {themedColorDefaults} from "../../utils/theme.js";
 import {forEachSceneRow} from "./sceneRows.js";
 import type {VizInstance} from "./vizTypes.js";
+import {isOverviewChart} from "../Plot/zoomAxes.js";
 
 type Predicate = (d: DataPoint, i: number) => boolean;
 
@@ -141,6 +142,21 @@ export function unregisterLink(viz: VizInstance): void {
 /** The charts currently registered under a group name. */
 export function linkMembers(group: string): VizInstance[] {
   return Array.from(groups.get(group) ?? []);
+}
+
+/**
+    Whether a chart shares zoom with an overview chart in its link group
+    (see `isOverviewChart`), reading the group's members as they are now.
+    False for the overview itself and for a chart whose link leaves zoom
+    out.
+    @param viz The chart.
+*/
+export function followsOverview(viz: VizInstance): boolean {
+  const link = resolveLink(viz);
+  if (!link?.zoom || link.overview) return false;
+  return linkMembers(link.group).some(
+    member => member !== viz && isOverviewChart(member),
+  );
 }
 
 /**

@@ -261,6 +261,21 @@ it("defaultZoomAxis: an overview's time axis; a range selector alone sets none",
     "y",
   );
   assert.strictEqual(defaultZoomAxis(viz({link: "g"}, true)), undefined);
+  assert.strictEqual(
+    defaultZoomAxis(viz({link: "g"}, true), true),
+    "x",
+    "a chart following an overview zooms its time axis",
+  );
+  assert.strictEqual(defaultZoomAxis(viz({link: "g"}, false, true), true), "y");
+  assert.strictEqual(
+    defaultZoomAxis(viz({link: "g"}, false), true),
+    undefined,
+    "a follower with no time axis zooms both",
+  );
+  assert.strictEqual(
+    defaultZoomAxis(viz({link: "g", zoom: false}, true), true),
+    undefined,
+  );
   // An overview without a time axis zooms along x.
   assert.strictEqual(
     defaultZoomAxis(viz({link: {group: "g", zoom: "overview"}}, false)),

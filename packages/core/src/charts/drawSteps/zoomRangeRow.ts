@@ -1,6 +1,7 @@
 /**
     The row of range buttons an overview chart's zoom panel shows at its
-    top-right ("1M", "6M", "YTD", "1Y", "All"; see `rangeSelector.ts`),
+    top-right, left of the zoom buttons ("1M", "6M", "YTD", "1Y", "All"; see
+    `rangeSelector.ts`),
     styled like the zoom buttons (`zoomControlStyle`, `zoomControlClassName`)
     with room for their text. The button showing the overview's window is
     pressed.

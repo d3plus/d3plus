@@ -10,10 +10,9 @@
     The overview's own zoom transform *is* the band: setting the window
     zooms it with `zoomTo`, which `zoomPlot` turns into a broadcast to the
     group without rescaling the overview (see `Plot/plotZoom.ts`). Its range
-    buttons (`rangeSelector`, shown at its top-right in place of the zoom
-    buttons) and the zoom buttons in its "More Controls" menu move the band
-    the same way, and the band follows when another chart in the group zooms
-    or pans.
+    buttons (`rangeSelector`, at its top-right, left of the zoom buttons) and
+    its zoom buttons move the band the same way, and the band follows when
+    another chart in the group zooms or pans.
 
     @module
 */

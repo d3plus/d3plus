@@ -35,6 +35,7 @@ import {
   type ZoomWindows,
 } from "./zoomWindow.js";
 import {broadcastZoom} from "../drawSteps/zoomLink.js";
+import {followsOverview, linkMembers, resolveLink} from "../viz/linkGroup.js";
 import {panelWindows} from "./facetZoom.js";
 import {
   defaultZoomAxis,
@@ -164,7 +165,7 @@ export function paintZoomablePlot(
     zoomableAxes(pCtx),
     windows
       ? {x: Boolean(windows.x), y: Boolean(windows.y)}
-      : zoomDimensions(viz.schema.zoomAxes, defaultZoomAxis(viz)),
+      : baseZoomDims(viz),
   );
   for (const axis of [...split.rescale, ...split.refit]) {
     const axisInstance = viz[`_${axis}Axis`];
@@ -194,6 +195,8 @@ export function paintZoomablePlot(
     refit,
     baseline: plotBaseline(viz),
   };
+  // Charts that drew before this overview joined their group now follow it.
+  if (isOverviewChart(viz)) refreshLinkedZoomDims(viz);
   // A small-multiples panel shows its window (see `facetZoom.ts`); an
   // overview always shows its whole view.
   const t = panel
@@ -206,6 +209,57 @@ export function paintZoomablePlot(
     if (zoomed) return zoomed;
   }
   return nodes;
+}
+
+/**
+    The dimensions a chart's zoom rescales: its `zoomAxes`, else its default
+    (see `defaultZoomAxis`), which follows an overview in its link group as
+    the group stands now.
+    @param viz The chart.
+*/
+export function baseZoomDims(viz: Viz): {x: boolean; y: boolean} {
+  return zoomDimensions(
+    viz.schema.zoomAxes,
+    defaultZoomAxis(viz, followsOverview(viz)),
+  );
+}
+
+/**
+    Re-splits a drawn chart's zoomable axes into those its zoom rescales and
+    those that refit (see `splitZoomAxes`), when its link group has changed
+    since it drew: a chart that drew before an overview joined its group
+    then zooms its time axis alone, as it would have had the overview been
+    there first. The scales are the ones the chart drew, so nothing redraws.
+    @param viz The chart.
+*/
+export function refreshZoomDims(viz: Viz): void {
+  const base = viz._plotZoomBase;
+  if (!base || viz._facetStep === "panel") return;
+  const all = {...base.refit, ...base.scales};
+  const split = splitZoomAxes(
+    Object.keys(all) as AxisName[],
+    baseZoomDims(viz),
+  );
+  const current = Object.keys(base.scales);
+  if (
+    split.rescale.length === current.length &&
+    split.rescale.every(axis => base.scales[axis])
+  )
+    return;
+  const scales: PlotZoomBase["scales"] = {};
+  const refit: PlotZoomBase["refit"] = {};
+  for (const axis of split.rescale) scales[axis] = all[axis];
+  for (const axis of split.refit)
+    if (!userFixedDomain(viz, axis)) refit[axis] = all[axis];
+  viz._plotZoomBase = {...base, scales, refit};
+}
+
+/** Re-splits the zoomable axes of every other chart in an overview's link group (see `refreshZoomDims`). */
+function refreshLinkedZoomDims(overview: Viz): void {
+  const link = resolveLink(overview);
+  if (!link) return;
+  for (const member of linkMembers(link.group))
+    if (member !== overview) refreshZoomDims(member);
 }
 
 /** A small-multiples panel's data extent: every panel's, when they share scales. */

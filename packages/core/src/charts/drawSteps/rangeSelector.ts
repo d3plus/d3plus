@@ -1,9 +1,9 @@
 /**
-    An overview chart's range selector (`rangeSelector`): a row of buttons at
-    the overview's top-right (`zoomRangeRow.ts`) that move its band, and so
-    its link group's window, to the last month, six months, year to date,
-    and so on, or back out to the whole span. Only an overview shows one
-    (see `rangeSelectorAxis`).
+    An overview chart's range selector (`rangeSelector`): a row of buttons
+    at the overview's top-right, left of its zoom buttons
+    (`zoomRangeRow.ts`), that move its band, and so its link group's window,
+    to the last month, six months, year to date, and so on, or back out to
+    the whole span. Only an overview shows one (see `rangeSelectorAxis`).
 
     A button moves the band like any other zoom of the overview (the
     transform goes through `zoomTo`), so a drag of the band, its keys, a

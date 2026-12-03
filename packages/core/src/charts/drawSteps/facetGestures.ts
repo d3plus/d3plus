@@ -35,6 +35,7 @@ import type {FacetPanelState} from "../facet/facetConfig.js";
 import {effectiveDuration} from "../viz/reducedMotion.js";
 import type Viz from "../viz/Viz.js";
 import type {VizInstance} from "../viz/vizTypes.js";
+import {followsOverview} from "../viz/linkGroup.js";
 import {setFacetZoom} from "./facetZoomRedraw.js";
 import {fitArea, fitBounds, type Bounds} from "./zoomFit.js";
 import {startsOnBrush} from "./zoomGesture.js";
@@ -73,9 +74,10 @@ function panelView(viz: Viz, panel: FacetPanelState): PanelView | null {
   const base = panel.state._plotZoomBase as PlotZoomBase | undefined;
   if (!base) return null;
   const all = {...base.refit, ...base.scales};
+  const vi = viz as unknown as VizInstance;
   const dims = zoomDimensions(
     viz.schema.zoomAxes,
-    defaultZoomAxis(viz as unknown as VizInstance),
+    defaultZoomAxis(vi, followsOverview(vi)),
   );
   const {rescale} = splitZoomAxes(Object.keys(all) as AxisName[], dims);
   const scales: PlotZoomBase["scales"] = {};

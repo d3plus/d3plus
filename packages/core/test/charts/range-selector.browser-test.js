@@ -37,14 +37,20 @@ function series(start = new Date(2021, 0, 1), days = 1000) {
 }
 
 /**
-    Draws a main LinePlot (zooming its dates alone, so it follows the
-    overview's window) linked to an overview AreaPlot, on `window.main` and
-    `window.ov`. `config.ov` and `config.main` add to each chart's
-    config; `config.days` shortens the data.
+    Draws a main LinePlot linked to an overview AreaPlot, on `window.main`
+    and `window.ov`: the main chart first (it draws before the overview joins
+    the group), or the overview first with `config.overviewFirst`.
+    `config.ov` and `config.main` add to each chart's config; `config.days`
+    shortens the data.
 */
 function draw(renderer, config = {}) {
   return render(
-    box,
+    config.ovWidth
+      ? box.replace(
+          "id='ov' style='width:640px",
+          `id='ov' style='width:${config.ovWidth}px`,
+        )
+      : box,
     async ({renderer, config, rows}) => {
       window.rows = rows.map(r => ({...r, date: new Date(r.date)}));
       const group = "range-" + Math.random();
@@ -63,15 +69,20 @@ function draw(renderer, config = {}) {
             .renderer(renderer);
           chart.select(sel).render(() => resolve(chart));
         });
-      window.main = await make("LinePlot", "#main", {
-        link: group,
-        zoomAxes: "x",
-        ...config.main,
-      });
-      window.ov = await make("AreaPlot", "#ov", {
-        link: {group, zoom: "overview"},
-        ...config.ov,
-      });
+      const main = () =>
+        make("LinePlot", "#main", {link: group, ...config.main});
+      const ov = () =>
+        make("AreaPlot", "#ov", {
+          link: {group, zoom: "overview"},
+          ...config.ov,
+        });
+      if (config.overviewFirst) {
+        window.ov = await ov();
+        window.main = await main();
+      } else {
+        window.main = await main();
+        window.ov = await ov();
+      }
     },
     {
       renderer,
@@ -114,7 +125,7 @@ function bandDates() {
 }
 
 for (const renderer of ["svg", "canvas"]) {
-  it(`[${renderer}] an overview shows the default buttons at its top-right, in place of its zoom buttons, and a button moves the band and the linked chart`, async () => {
+  it(`[${renderer}] an overview shows the default buttons at its top-right, left of its zoom buttons, and a button moves the band and the linked chart`, async () => {
     await draw(renderer);
     const row = document.querySelector("#ov .d3plus-range-selector");
     assert.strictEqual(row.getAttribute("role"), "group");
@@ -141,25 +152,17 @@ for (const renderer of ["svg", "canvas"]) {
         all[0].top - chart.top < 10,
       "in the top-right corner, More Controls last",
     );
+    const zoomIn = document.querySelector("#ov .zoom-in");
     assert.ok(
-      all.at(-1).right <= more.getBoundingClientRect().left,
-      "left of More Controls",
+      all.at(-1).right <= zoomIn.getBoundingClientRect().left,
+      "left of the zoom buttons",
     );
     assert.deepStrictEqual(
       [...document.querySelectorAll("#ov button.zoom-control")].map(
         b => b.classList[1],
       ),
-      ["zoom-more"],
-      "no zoom buttons beside them",
-    );
-    assert.deepStrictEqual(
-      [
-        ...document.querySelectorAll(
-          "#ov .zoom-menu-zoom-section .zoom-menu-item",
-        ),
-      ].map(i => i.classList[1]),
-      ["zoom-in", "zoom-out", "zoom-reset", "zoom-brush"],
-      "they move into the menu",
+      ["zoom-in", "zoom-out", "zoom-reset", "zoom-more"],
+      "the zoom buttons stay",
     );
     assert.strictEqual(
       buttons("#main").length,
@@ -285,9 +288,9 @@ for (const renderer of ["svg", "canvas"]) {
   });
 }
 
-it("every chart but an overview ignores rangeSelector, and its zoom runs along both axes", async () => {
+it("every chart but an overview ignores rangeSelector; a lone chart's zoom runs along both axes", async () => {
   await draw("svg", {
-    main: {rangeSelector: ["1M", "All"], zoomAxes: undefined},
+    main: {rangeSelector: ["1M", "All"]},
     ov: {rangeSelector: false},
   });
   assert.strictEqual(buttons("#main").length, 0, "a linked follower");
@@ -295,11 +298,6 @@ it("every chart but an overview ignores rangeSelector, and its zoom runs along b
     buttons().length,
     0,
     "rangeSelector: false on the overview",
-  );
-  assert.deepStrictEqual(
-    Object.keys(window.main._plotZoomBase.scales).sort(),
-    ["x", "y"],
-    "the follower's zoom isn't held to the time axis",
   );
   await render(
     "<div id='lone' style='width:640px;height:300px'></div><div id='facets' style='width:640px;height:300px'></div><div id='bare' style='width:640px;height:300px'></div>",
@@ -390,5 +388,117 @@ it("labels follow the locale, a button that would show all the data is hidden, a
   assert.strictEqual(
     document.querySelector("#ov .d3plus-range-selector"),
     null,
+  );
+});
+
+for (const renderer of ["svg", "canvas"]) {
+  it(`[${renderer}] a follower with no zoomAxes zooms its dates alone and follows the overview, whichever draws first`, async () => {
+    for (const overviewFirst of [false, true]) {
+      await draw(renderer, {overviewFirst});
+      const label = overviewFirst ? "overview first" : "follower first";
+      assert.deepStrictEqual(
+        Object.keys(window.main._plotZoomBase.scales),
+        ["x"],
+        `${label}: the follower zooms its time axis`,
+      );
+      await realClick(buttons()[0]);
+      const month = xOf(window.main);
+      assert.ok(
+        span(month) > 27 * DAY && span(month) < 32 * DAY,
+        `${label}: it shows the overview's month`,
+      );
+      document.querySelector("#main .zoom-in").click();
+      await frames();
+      assert.ok(
+        span(bandDates()) < 20 * DAY,
+        `${label}: the band follows the follower's own zoom`,
+      );
+    }
+  });
+
+  it(`[${renderer}] a follower with zoomAxes: ["x", "y"] keeps its own two-axis zoom`, async () => {
+    await draw(renderer, {main: {zoomAxes: ["x", "y"]}});
+    assert.deepStrictEqual(
+      Object.keys(window.main._plotZoomBase.scales).sort(),
+      ["x", "y"],
+    );
+    const natural = xOf(window.main);
+    await realClick(buttons()[0]);
+    assert.deepStrictEqual(
+      xOf(window.main),
+      natural,
+      "a window of dates alone leaves it in place, as before",
+    );
+  });
+}
+
+it("a link group with no overview keeps both axes zooming, and still shares its zoom", async () => {
+  await render(
+    "<div id='a' style='width:640px;height:260px'></div><div id='b' style='width:640px;height:260px'></div>",
+    async rows => {
+      const data = rows.map(r => ({...r, date: new Date(r.date)}));
+      const group = "plain-" + Math.random();
+      const make = sel =>
+        new Promise(resolve => {
+          const chart = new window.d3plus.LinePlot()
+            .data(data)
+            .groupBy("id")
+            .x("date")
+            .time("date")
+            .y("value")
+            .timeline(false)
+            .legend(false)
+            .duration(0)
+            .link(group);
+          chart.select(sel).render(() => resolve(chart));
+        });
+      window.a = await make("#a");
+      window.b = await make("#b");
+    },
+    series().map(r => ({...r, date: +r.date})),
+  );
+  assert.deepStrictEqual(Object.keys(window.a._plotZoomBase.scales).sort(), [
+    "x",
+    "y",
+  ]);
+  const natural = xOf(window.b);
+  document.querySelector("#a .zoom-in").click();
+  await frames();
+  assert.ok(span(xOf(window.b)) < span(natural), "zooming one zooms the other");
+  assert.deepStrictEqual(Object.keys(window.b._plotZoomBase.scales).sort(), [
+    "x",
+    "y",
+  ]);
+});
+
+it("on a narrow overview the zoom buttons fold into More Controls first, and the row stays", async () => {
+  await draw("svg", {ovWidth: 300});
+  const order = [...document.querySelectorAll("#ov button.zoom-control")].map(
+    b => b.classList[1],
+  );
+  assert.ok(
+    order.length < 4 && order.at(-1) === "zoom-more",
+    `a zoom button folds (${order})`,
+  );
+  const folded = [
+    ...document.querySelectorAll("#ov .zoom-menu-zoom-section .zoom-menu-item"),
+  ].map(i => i.classList[1]);
+  assert.deepStrictEqual(
+    [...order.slice(0, -1), ...folded],
+    ["zoom-in", "zoom-out", "zoom-reset", "zoom-brush"],
+    "in order, the rest ahead of Brush Zoom",
+  );
+  assert.strictEqual(buttons().length, 5, "every range button stays");
+  const host = document.querySelector("#ov").getBoundingClientRect();
+  const left = [
+    ...document.querySelectorAll("#ov .d3plus-top-left-controls-item button"),
+  ].map(b => b.getBoundingClientRect());
+  const row = document
+    .querySelector("#ov .d3plus-range-selector")
+    .getBoundingClientRect();
+  assert.ok(row.right <= host.right, "inside the chart");
+  assert.ok(
+    left.every(b => b.right <= row.left),
+    "clear of the top-left controls",
   );
 });

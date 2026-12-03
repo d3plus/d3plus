@@ -289,13 +289,11 @@ export function zoomRangeItems(viz: Viz): ZoomRangeItem[] {
 
 /**
     How many zoom buttons (zoom in, zoom out, reset) a chart's panel can
-    show: none with `zoomControls: false`, or beside an overview's range
-    buttons, which take their place (they move into the "More Controls"
-    menu); else all three.
+    show, room permitting: none with `zoomControls: false`, else all three
+    (an overview's range buttons sit to their left).
 */
 export function panelZoomButtons(viz: Viz): number {
-  if (viz.schema.zoomControls === false) return 0;
-  return zoomRangeItems(viz).length ? 0 : ZOOM_PANEL_BUTTONS;
+  return viz.schema.zoomControls === false ? 0 : ZOOM_PANEL_BUTTONS;
 }
 
 /** One zoom-control button: its icon key, class, label, icon, and pressed state (for a toggle). */
@@ -515,8 +513,10 @@ export interface ZoomPanelMetrics {
 /**
     Lays the panel out in `available` pixels: the range row (if any), every
     zoom button, and the "More Controls" button when they all fit, else as
-    many zoom buttons as fit (in order), the menu taking the rest. Returns
-    the panel's size and how many zoom buttons show.
+    many zoom buttons as fit (in order), the menu taking the rest. The range
+    row never folds: when even it and the menu button don't fit, the panel
+    keeps them and runs past `available`, and the content around it drops
+    below. Returns the panel's size and how many zoom buttons show.
     @param m The measured panel (see `ZoomPanelMetrics`).
     @param available The room from the chart's right edge to the top-left controls.
 */

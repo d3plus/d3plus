@@ -107,9 +107,9 @@ export function zoomMenuHtml(
 /**
     The panel's markup: an overview's range buttons (see `zoomRangeRow.ts`),
     then as many of the zoom buttons (zoom in, zoom out, reset) as fit beside
-    the top-left controls (`visible`, see `zoomControlsBox`; none beside
-    range buttons, which take their place), in order, then the "More
-    Controls" button, whose menu holds the rest (see `zoomMenuSections`).
+    the top-left controls (`visible`, see `zoomControlsBox`), in order, then
+    the "More Controls" button, whose menu holds the rest (see
+    `zoomMenuSections`).
     Real <button>s (not <div>s) so a host page's own button styling
     (Tailwind, Bootstrap, a design system's global `button` reset) applies
     through the cascade once a `zoomControlClassName` auto-disables the

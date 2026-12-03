@@ -2953,9 +2953,8 @@ export interface D3plusConfig {
       Plot: buttons on an overview chart (`link: {group, zoom: "overview"}`)
       that move its band, and so its link group's window, to a recent window
       of the data, ending at its last date. They sit in a row at the
-      overview's top-right, in place of the zoom buttons (which move into
-      the "More Controls" menu), and the one showing the current window
-      reads as pressed, however the window got there. An overview on a time
+      overview's top-right, left of its zoom buttons, and the one showing the
+      current window reads as pressed, however the window got there. An overview on a time
       axis shows "1M", "6M", "YTD", "1Y", and "All" by default; a list picks
       the buttons, each a short form (a count and `D`, `W`, `M`, or `Y`, such
       as `"3M"`, or `"YTD"` or `"All"`) or an object `{step, count, label}`,
@@ -3765,7 +3764,8 @@ export interface D3plusConfig {
       baseline bars and areas start at. An axis with a domain you set stays
       as it is. `["x", "y"]` rescales both. `"x"`, `"y"`, and `"xy"` are
       shorthand for the same lists. Defaults to `["x", "y"]`, or to the
-      time axis alone when the chart is its link group's overview. Ignored
+      time axis alone when the chart is its link group's overview or shares
+      zoom with one (so it follows the overview's window of dates). Ignored
       when the named axis is a list of categories.
   */
   zoomAxes?: ZoomAxesSetting;
@@ -3788,8 +3788,7 @@ export interface D3plusConfig {
       zoom in, zoom out, and reset buttons, then a "More Controls" (⋯) menu
       with a Zoom section (Brush Zoom) and a Select section (the Box Select
       and Lasso Select tools, see `selectMode`). An overview chart shows its
-      `rangeSelector` buttons in place of the zoom buttons, which move into
-      the menu. While a tool is on, the
+      `rangeSelector` buttons to the left of the zoom buttons. While a tool is on, the
       menu button shows its icon. On a chart too narrow for every zoom
       button beside the top-left controls, the ones that don't fit move into
       the menu too. `false` hides them (leaving an overview's

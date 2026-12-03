@@ -223,12 +223,21 @@ export function isOverviewLink(link: unknown): boolean {
 
 /**
     The axis a Plot zooms along alone when `zoomAxes` is unset: an overview
-    chart's time axis (x when it has none), and none otherwise.
+    chart's time axis (x when it has none); for a chart that shares zoom
+    with an overview (`follower`), its own time axis, so it follows the
+    overview's window of dates; none otherwise.
     @param viz The chart.
+    @param follower Whether the chart's link group has an overview it shares zoom with.
 */
-export function defaultZoomAxis(viz: RangeAxisSource): "x" | "y" | undefined {
-  if (!isOverviewLink(viz.schema?.link) || !viz.schema.zoom) return undefined;
-  return viz._yTime && !viz._xTime ? "y" : "x";
+export function defaultZoomAxis(
+  viz: RangeAxisSource,
+  follower = false,
+): "x" | "y" | undefined {
+  if (!viz.schema?.zoom) return undefined;
+  if (isOverviewLink(viz.schema.link))
+    return viz._yTime && !viz._xTime ? "y" : "x";
+  if (!follower) return undefined;
+  return viz._xTime ? "x" : viz._yTime ? "y" : undefined;
 }
 
 /**

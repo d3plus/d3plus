@@ -202,7 +202,7 @@ it("zoomMenuHtml — labeled sections under headings that aren't items, divided,
   );
 });
 
-it("zoomControlsHtml — an overview's range buttons take the zoom buttons' place, which move into the menu", () => {
+it("zoomControlsHtml — an overview's range buttons sit left of the zoom buttons, which fold into the menu as on any chart", () => {
   registerZoomRange(RANGE);
   const host = document.createElement("div");
   host.innerHTML = zoomControlsHtml(new Treemap());
@@ -210,14 +210,21 @@ it("zoomControlsHtml — an overview's range buttons take the zoom buttons' plac
   assert.strictEqual(host.firstElementChild, row, "the row comes first");
   assert.deepStrictEqual(
     [...host.querySelectorAll("button.zoom-control")].map(b => b.classList[1]),
-    ["zoom-more"],
+    ["zoom-in", "zoom-out", "zoom-reset", "zoom-more"],
   );
   assert.deepStrictEqual(
     [...host.querySelectorAll(".zoom-menu-zoom-section .zoom-menu-item")].map(
       i => i.classList[1],
     ),
-    ["zoom-in", "zoom-out", "zoom-reset", "zoom-brush"],
+    ["zoom-brush"],
   );
+  host.innerHTML = zoomControlsHtml(new Treemap(), 1);
+  assert.deepStrictEqual(
+    [...host.querySelectorAll("button.zoom-control")].map(b => b.classList[1]),
+    ["zoom-in", "zoom-more"],
+    "on a narrow overview the zoom buttons fold first",
+  );
+  assert.ok(host.querySelector(".d3plus-range-selector"), "the row stays");
   assert.deepStrictEqual(
     [...row.querySelectorAll("button")].map(b => b.textContent),
     ["1M", "All"],
@@ -334,19 +341,19 @@ it("showsZoomPanel — the zoom controls, or with zoomControls: false, an overvi
   assert.strictEqual(showsZoomPanel(viz), false, "not without zoom");
 });
 
-it("panelZoomButtons and zoomRangeItems — three zoom buttons, or none beside range buttons", () => {
+it("panelZoomButtons and zoomRangeItems — three zoom buttons, range buttons or not; none with zoomControls: false", () => {
   const viz = new Treemap();
   assert.deepStrictEqual(zoomRangeItems(viz), []);
   assert.strictEqual(panelZoomButtons(viz), 3);
   registerZoomRange(RANGE);
   assert.strictEqual(zoomRangeItems(viz).length, 2);
-  assert.strictEqual(panelZoomButtons(viz), 0);
+  assert.strictEqual(panelZoomButtons(viz), 3);
   registerZoomRange(rangeSelectorRange);
   viz.zoomControls(false);
   assert.strictEqual(panelZoomButtons(viz), 0);
 });
 
-it("zoomControlsBox — the zoom buttons and More Controls; an overview's range row in their place", () => {
+it("zoomControlsBox — the zoom buttons and More Controls, after an overview's range row", () => {
   const viz = new Treemap();
   const box = zoomControlsBox(viz);
   assert.deepStrictEqual(
@@ -360,8 +367,8 @@ it("zoomControlsBox — the zoom buttons and More Controls; an overview's range 
   const overview = zoomControlsBox(new Treemap());
   assert.deepStrictEqual(
     [overview.width, overview.visible],
-    [row + 4 + 20 + 4, 0],
-    "the row, then More Controls",
+    [row + 4 + 96, 3],
+    "the row, then the zoom buttons and More Controls",
   );
   const alone = zoomControlsBox(new Treemap().zoomControls(false));
   assert.deepStrictEqual([alone.width, alone.visible], [row + 4, 0]);

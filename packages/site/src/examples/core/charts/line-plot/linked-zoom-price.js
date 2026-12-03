@@ -18,6 +18,5 @@ const config = {
   timeline: false,
   y: "close",
   legend: false,
-  zoomAxes: ["x"],
   link: "line-plot-market",
 };
