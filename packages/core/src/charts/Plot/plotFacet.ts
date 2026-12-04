@@ -116,19 +116,50 @@ export function sharePlotScales(
     ? formatted.map(d => viz._size!(d.data as DataPoint))
     : [];
   const size = sizes.length ? plotSizeScale(viz, sizes) : undefined;
-  return {domains, size, padded: paddedDomains(viz, formatted, domains, size)};
+  const own = ownDomains(
+    domains,
+    drawn.map(d => d.domains),
+  );
+  return {
+    domains,
+    size,
+    padded: paddedDomains(viz, formatted, {...own, ...domains}, size, own),
+  };
+}
+
+/**
+    The x and y domains the panels can't share, which each panel takes from
+    its own rows (see `computePlotInitialDomains`), as the first panel with
+    one draws it: an axis of values that span no numeric extent (text on a
+    BarChart's value axis).
+    @param shared The shared domains.
+    @param panels Each panel's own domains.
+*/
+export function ownDomains(
+  shared: Record<string, DomainValue[]>,
+  panels: Record<string, DomainValue[]>[],
+): Record<string, DomainValue[]> {
+  const out: Record<string, DomainValue[]> = {};
+  for (const axis of ["x", "y"]) {
+    if (shared[axis]) continue;
+    const domain = panels.find(d => d[axis])?.[axis];
+    if (domain) out[axis] = domain;
+  }
+  return out;
 }
 
 /**
     Runs Plot's scale stages over every panel's rows at once, from the shared
-    data domains, and reads back the padded continuous domains: the room
-    each panel's shapes need, met on every panel alike.
+    data domains (with the `own` ones the panels draw each from their own
+    rows), and reads back the padded continuous domains of the shared axes:
+    the room each panel's shapes need, met on every panel alike.
 */
 function paddedDomains(
   viz: VizInstance,
   formatted: Record<string, unknown>[],
   domains: Record<string, DomainValue[]>,
   size: D3Scale | undefined,
+  own: Record<string, DomainValue[]>,
 ): Record<string, DomainValue[]> {
   const sizeScale = viz._sizeScaleD3;
   if (size) viz._sizeScaleD3 = size;
@@ -147,7 +178,7 @@ function paddedDomains(
   if (!scales) return padded;
   for (const axis of AXES) {
     const scale = scales[axis];
-    if (scale && typeof scale.invert === "function")
+    if (scale && !own[axis] && typeof scale.invert === "function")
       padded[axis] = scale.domain() as DomainValue[];
   }
   return padded;

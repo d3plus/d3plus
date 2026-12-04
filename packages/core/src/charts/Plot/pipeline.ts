@@ -563,7 +563,7 @@ export const extendPlotOppScales: TransformStage = ({
   // Padding never moves an end of the user's domain on a value axis (a
   // discrete axis's padding makes room for the bars at its ends).
   const keep = (scale: D3Scale, axis: "x" | "y" | "x2" | "y2") =>
-    axis.charAt(0) === viz.schema.discrete
+    axis.charAt(0) === vizDiscrete(viz)
       ? scale
       : keepPinnedEnds(
           scale,

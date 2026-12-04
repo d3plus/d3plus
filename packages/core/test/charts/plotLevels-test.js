@@ -20,6 +20,7 @@ import {
 import {plotAxisConfig} from "../../src/charts/Plot/baselineBreak.ts";
 import {userAxisDomain} from "../../src/charts/Plot/baselineDomain.ts";
 import {discreteDomainCategories} from "../../src/charts/Plot/discreteDomain.ts";
+import {resolveDiscrete} from "../../src/charts/Plot/inferDiscrete.ts";
 import {axisName, axisValue} from "../../src/charts/Plot/sharedTooltip.ts";
 
 useJsdom();
@@ -254,10 +255,16 @@ it("levelDomain reads lists of level values as categories", () => {
 });
 
 it("xDomain and xConfig.domain take lists of level values", () => {
-  const viz = new BarChart().x(["year", "quarter"]).xDomain([
-    [2023, "Q1"],
-    [2024, "Q1"],
-  ]);
+  const viz = new BarChart()
+    .data([{year: 2023, quarter: "Q1", value: 1}])
+    .x(["year", "quarter"])
+    .y("value")
+    .xDomain([
+      [2023, "Q1"],
+      [2024, "Q1"],
+    ]);
+  // A draw stands the bars on the axis of level values.
+  resolveDiscrete(viz);
   const q1 = viz._x({year: 2023, quarter: "Q1"}, 0);
   const next = viz._x({year: 2024, quarter: "Q1"}, 0);
   assert.deepStrictEqual(userAxisDomain(viz, "x", undefined), [q1, next]);

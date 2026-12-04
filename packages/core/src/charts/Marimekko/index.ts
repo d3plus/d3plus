@@ -69,6 +69,8 @@ export const marimekkoDef: ChartDefinition = {
         shared scales (the default) draw a smaller panel narrower.
     */
     {key: "barWidthShare", default: "opposite"},
+    // Stands its bars on `x` unless `discrete` says otherwise, whatever the data.
+    {key: "discrete", default: "x"},
     {key: "stacked", default: true},
     // Each segment's tooltip shows its own width, value, and share.
     {key: "tooltipShared", default: false},

@@ -70,7 +70,7 @@ export function labelExpansions(
 }
 
 /** The most two sides' amounts differ by, on any side. */
-const sidesApart = (a: FacetSides, b: FacetSides): number =>
+export const sidesApart = (a: FacetSides, b: FacetSides): number =>
   Math.max(
     Math.abs(a.top - b.top),
     Math.abs(a.right - b.right),
@@ -177,6 +177,24 @@ export function alignInsets(insets: FacetSides[]): FacetSides[] {
     bottom: i.bottom - most.bottom,
     left: i.left - most.left,
   }));
+}
+
+/**
+    How far a panel's plot area sits in from its base area on each side,
+    for a panel drawn in chart area `area` whose plot is inset from it by
+    `insets` (see `FacetHooks.insets`).
+*/
+export function plotOffsets(
+  area: FacetArea,
+  base: FacetArea,
+  insets: FacetSides,
+): FacetSides {
+  return {
+    top: area.y + insets.top - base.y,
+    right: base.x + base.width - (area.x + area.width - insets.right),
+    bottom: base.y + base.height - (area.y + area.height - insets.bottom),
+    left: area.x + insets.left - base.x,
+  };
 }
 
 /** `area` grown by `sides`. */

@@ -5,6 +5,7 @@ import {
   bivariateAccessor,
   isBivariateSetting,
 } from "../features/colorScaleBivariate.js";
+import {vizDiscrete} from "./discrete.js";
 import {teardownKeyboardNav} from "./keyboardNav.js";
 import {registerLink} from "./linkGroup.js";
 import {onDataPollingIntervalSet} from "./vizDataPolling.js";
@@ -60,7 +61,7 @@ const fields = {
   detectVisible: {},
   detectVisibleInterval: {},
   detectVisibleUnload: {},
-  discrete: {},
+  discrete: {get: (viz: VizInstance) => vizDiscrete(viz)},
   duration: {},
   filter: {},
   height: {},
