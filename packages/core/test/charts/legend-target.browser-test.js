@@ -70,17 +70,14 @@ for (const renderer of ["svg", "canvas"]) {
       "<div id='viz' style='width:500px;height:300px'></div><div id='legend' style='width:120px;padding:0 10px'></div>",
       page(async ({data, renderer}) => {
         const make = target =>
-          new window.d3plus.BarChart()
-            .renderer(renderer)
-            .duration(0)
-            .config({
-              data,
-              groupBy: "id",
-              x: "year",
-              y: "value",
-              stacked: true,
-              legendTarget: target,
-            });
+          new window.d3plus.BarChart().renderer(renderer).duration(0).config({
+            data,
+            groupBy: "id",
+            x: "year",
+            y: "value",
+            stacked: true,
+            legendTarget: target,
+          });
         const viz = make("#legend").select("#viz");
         await new Promise(r => viz.render(r));
         const host = document.querySelector("#legend .d3plus-legend-target");
