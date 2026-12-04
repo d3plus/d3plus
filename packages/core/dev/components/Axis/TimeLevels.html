@@ -71,8 +71,10 @@
     <div class="chart vertical" id="vertical-bars"></div>
     <h3>Vertical, short: falls back to one tier</h3>
     <div class="chart short" id="vertical-short"></div>
-    <h3>Vertical, narrow: falls back to one tier</h3>
+    <h3>Vertical, narrow: leaves out the names that don't fit</h3>
     <div class="chart vertical thin" id="vertical-narrow"></div>
+    <h3>Vertical, narrow, no name fits: falls back to one tier</h3>
+    <div class="chart vertical thin" id="vertical-none"></div>
 
     <script>
       function series(count, step, start, utc) {
@@ -165,7 +167,8 @@
       var vertical = {discrete: "y", x: "value", y: "date"};
       draw("vertical-months", monthly, vertical);
       draw("vertical-short", monthly, vertical);
-      draw("vertical-narrow", series(40, day, new Date(2024, 0, 20)), vertical);
+      draw("vertical-narrow", series(40, day, new Date(2024, 1, 10)), vertical);
+      draw("vertical-none", series(30, day, new Date(2024, 10, 20)), vertical);
       new d3plus.BarChart()
         .select("#vertical-bars")
         .config({

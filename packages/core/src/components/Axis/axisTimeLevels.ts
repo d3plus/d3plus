@@ -6,9 +6,10 @@
     each period the axis shows, with a divider at each period's start:
     months over years, days over months, hours and minutes over days.
     Which tiers draw follows the ticks the axis labels, so they change as a
-    zoom changes the domain. An axis whose period labels don't fit (a
-    narrow or short chart, or ticks too fine for their periods) draws one
-    tier, its labels written in full.
+    zoom changes the domain. A horizontal axis whose period labels don't
+    fit (a narrow chart, or ticks too fine for their periods) draws one
+    tier, its labels written in full; a vertical one leaves out the names
+    its column can't hold, drawing one tier only when it can hold none.
 */
 import {
   timeDay,
@@ -225,9 +226,10 @@ interface TimeLevelPlan {
     Plans an axis's two tiers for the ticks it labels: the tiers, the outer
     row's labels across the periods the domain shows, and the dividers at
     each period's start; `undefined` when it draws one tier. A period the
-    axis shows only part of leaves out a label that doesn't fit; a whole
-    period whose label doesn't fit, or a row with no label shown, falls
-    back to one tier.
+    axis shows only part of leaves out a label that doesn't fit, as a
+    vertical axis does any label; on a horizontal axis a whole period whose
+    label doesn't fit falls back to one tier, as does a row with no label
+    shown.
     @param axis The axis, its scale built for this layout pass.
     @param labels The values it labels.
 */
@@ -303,8 +305,9 @@ function plan(
   for (let i = 0; i < spans.periods.length; i++) {
     const {start, lo, hi, whole} = spans.periods[i];
     const fits = fit[i];
-    // A period the axis shows whole must label it.
-    if (!fits && whole) return undefined;
+    // A horizontal axis showing a period whole must label it; a vertical
+    // one leaves out each name its column can't hold.
+    if (!fits && whole && axis._position.horizontal) return undefined;
     if (fits) shown++;
     boxes.push({
       id: `time-level-${i}`,
@@ -324,9 +327,7 @@ const COLUMN_ROOM = 2;
 /**
     Whether each period's label fits its span: along a horizontal axis, its
     width on one line; in a vertical axis's column, its lines, wrapped no
-    wider than the column may grow, within half the span's height, so a
-    short axis's cramped periods fall back to one tier. A label too wide
-    for the column at any height (a narrow chart) fits nowhere.
+    wider than the column may grow, within half the span's height.
     @param axis The axis.
     @param texts Each period's label.
     @param periods Each period's span along the axis.
@@ -336,20 +337,12 @@ function periodFits(
   texts: string[],
   periods: PeriodSpan[],
 ): boolean[] {
-  if (!axis._position.horizontal) {
-    const narrow = levelColumnFits(
+  if (!axis._position.horizontal)
+    return levelColumnFits(
       axis,
       texts,
-      texts.map(() => 1e4),
-    ).includes(false);
-    return narrow
-      ? texts.map(() => false)
-      : levelColumnFits(
-          axis,
-          texts,
-          periods.map(({lo, hi}) => (hi - lo) / COLUMN_ROOM),
-        );
-  }
+      periods.map(({lo, hi}) => (hi - lo) / COLUMN_ROOM),
+    );
   const widths = levelTextWidths(axis, texts);
   const p = axis.schema.padding as number;
   return periods.map(({lo, hi}, i) => widths[i] + p <= hi - lo);
@@ -390,7 +383,8 @@ function continuousSpans(
 /**
     The periods a category axis of Dates shows: its runs of neighboring
     categories in the same period, each across its categories' steps, and
-    the dividers between runs. The first and last runs may hold only part
+    a divider at each run's first category but the first's. The first and
+    last runs may hold only part
     of their periods; the ones between hold all of theirs that the data has.
 */
 function categorySpans(
@@ -424,9 +418,14 @@ function categorySpans(
       whole: k > 0 && k < groups.length - 1,
     };
   });
-  const dividers = groups
-    .slice(1)
-    .map(group => (centers[group.first - 1] + centers[group.first]) / 2);
+  // A divider sits at the first category in time of the later period of
+  // each two neighbors, whichever way the axis runs.
+  const dividers = groups.slice(1).map((group, k) => {
+    const before = groups[k];
+    return +(group.value as Date) > +(before.value as Date)
+      ? centers[group.first]
+      : centers[before.last];
+  });
   return {periods, dividers};
 }
 

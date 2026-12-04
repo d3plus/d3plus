@@ -204,7 +204,7 @@ it("months over years, and hours over days", () => {
   );
 });
 
-it("Date categories: month names over years, divided between categories", () => {
+it("Date categories: month names over years, divided at each year's first month", () => {
   const domain = Array.from({length: 30}, (_, i) => new Date(2023, i, 1));
   const axis = new AxisBottom()
     .scale("point")
@@ -223,14 +223,11 @@ it("Date categories: month names over years, divided between categories", () => 
     layout.rows[0].boxes.map(b => b.text),
     ["2023", "2024", "2025"],
   );
-  // Each divider falls halfway between December and January.
+  // Each divider sits at January.
   const at = d => axis._getPosition(d);
   assert.deepStrictEqual(
-    layout.dividers.map(d => Math.round(d.at)),
-    [
-      Math.round((at(domain[11]) + at(domain[12])) / 2),
-      Math.round((at(domain[23]) + at(domain[24])) / 2),
-    ],
+    layout.dividers.map(d => d.at),
+    [at(domain[12]), at(domain[24])],
   );
 });
 
@@ -350,14 +347,18 @@ it("a vertical axis names its periods in a column beside its ticks", () => {
   assert.ok(layout.dividers.every(d => d.clear));
 });
 
-it("a short or narrow vertical axis falls back to one tier", () => {
+it("a vertical axis too short or narrow for any name falls back to one tier", () => {
   const domain = [new Date(2024, 0, 10), new Date(2024, 2, 20)];
   assert.ok(verticalAxis(domain).axis._levelLayout, "two tiers at full size");
-  // Too short: the months' names need twice their height.
+  // Too short: no month's name has twice its height.
   const short = verticalAxis(domain, 500, 70);
   assert.strictEqual(short.axis._levelLayout, undefined);
-  // Too narrow: "February 2024" doesn't fit a column a fifth of 150px wide.
-  const narrow = verticalAxis(domain, 150);
+  // Too narrow: neither "November" nor "December" fits a column a fifth
+  // of 150px wide.
+  const narrow = verticalAxis(
+    [new Date(2024, 10, 10), new Date(2024, 11, 20)],
+    150,
+  );
   assert.strictEqual(narrow.axis._levelLayout, undefined);
   assert.ok(
     narrow.labels.some(t => /[A-Z][a-z]{2} \d+/.test(t)),
@@ -381,4 +382,16 @@ it("levelColumnFits: wrapped within the column, within the span", () => {
     levelColumnFits(thin, ["2024", "September 2024"], [200, 200]),
     [true, false],
   );
+});
+
+it("a vertical axis leaves out the names its column can't hold", () => {
+  // A column a fifth of 150px wide holds "March 2024" wrapped, but neither
+  // "January" nor "February" fits it.
+  const {axis} = verticalAxis(
+    [new Date(2024, 0, 10), new Date(2024, 2, 20)],
+    150,
+  );
+  const texts = axis._levelLayout.rows[0].boxes.map(b => b.text);
+  assert.deepStrictEqual(texts, ["", "", "March 2024"]);
+  assert.strictEqual(axis._levelLayout.dividers.length, 2);
 });

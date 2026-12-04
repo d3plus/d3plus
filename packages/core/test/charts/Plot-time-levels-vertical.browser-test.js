@@ -6,8 +6,8 @@ import {render} from "~test/browser/render.js";
     Two-tier time axes on a vertical time axis, on both renderers: the
     ticks name their unit alone and each period is named once in a column
     of its own beside them, split by dividers at each period's start. A
-    short or narrow chart falls back to one tier, as `timeLevels: false`
-    and a `tickFormat` do.
+    name the column can't hold is left out; a chart that holds none falls
+    back to one tier, as `timeLevels: false` and a `tickFormat` do.
 */
 
 // Page-side helpers: sample data, a render promise, and the y axis's
@@ -16,9 +16,10 @@ const PRELUDE = `
   const monthly = Array.from({length: 30}, (_, m) => ({
     id: "a", date: new Date(2022, 6 + m, 1), value: 40 + ((m * 13) % 17),
   }));
-  const daily = Array.from({length: 24}, (_, i) => ({
-    id: "a", date: new Date(2024, 0, 20 + i), value: 20 + ((i * 7) % 11),
+  const days = (count, month, day) => Array.from({length: count}, (_, i) => ({
+    id: "a", date: new Date(2024, month, day + i), value: 20 + ((i * 7) % 11),
   }));
+  const daily = days(24, 0, 20);
   const done = chart => new Promise(resolve =>
     chart.select("#viz").duration(0).legend(false).renderer(arg.renderer).render(resolve));
   // Visits each node with the offset its parents' transforms move it by.
@@ -79,7 +80,7 @@ for (const renderer of ["svg", "canvas"]) {
       `${vertical("monthly")}
       const state = axisState(chart);
       const y = d => chart._yAxis._getPosition(d);
-      state.starts = [2023, 2024].map(year => (y(new Date(year - 1, 11, 1)) + y(new Date(year, 0, 1))) / 2);
+      state.starts = [2023, 2024].map(year => y(new Date(year, 0, 1)));
       return state;`,
       {renderer},
     );
@@ -90,8 +91,7 @@ for (const renderer of ["svg", "canvas"]) {
       r.ticks.length > 2 && r.ticks.every(t => /^[A-Z][a-z]{2}$/.test(t)),
       r.ticks.join(", "),
     );
-    // The months are categories: a divider sits between each December and
-    // the January after it.
+    // The months are categories: a divider sits at each January.
     assert.strictEqual(r.at.length, 2);
     r.at.forEach(at =>
       near(Math.min(...r.starts.map(s => Math.abs(s - at))), 0, "at a year"),
@@ -139,9 +139,20 @@ for (const renderer of ["svg", "canvas"]) {
     assert.deepStrictEqual(r.dividers, []);
   });
 
-  it(`vertical: a narrow chart falls back to one tier (${renderer})`, async () => {
+  it(`vertical: a narrow chart leaves out the names its column can't hold (${renderer})`, async () => {
+    // "March 2024" wraps into the narrow column; "February" can't.
     const r = await page(
-      `${vertical("daily")} return axisState(chart);`,
+      `${vertical("days(40, 1, 10)")} return axisState(chart);`,
+      {renderer},
+      "width:220px;height:560px",
+    );
+    assert.deepStrictEqual(r.outer, ["March 2024", ""]);
+    assert.strictEqual(r.at.length, 1, "the divider stays");
+  });
+
+  it(`vertical: a narrow chart that holds no name falls back to one tier (${renderer})`, async () => {
+    const r = await page(
+      `${vertical("days(30, 10, 20)")} return axisState(chart);`,
       {renderer},
       "width:220px;height:560px",
     );
