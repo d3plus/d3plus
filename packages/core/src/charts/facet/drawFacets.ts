@@ -259,8 +259,9 @@ interface PanelPlaces {
     amount of room than the probes measured (one panel's category labels
     wrap or rotate where another's lie flat, or a narrower plot thins its
     ticks so the last label no longer overhangs its end). Panels line up
-    whenever an axis labels only the grid's outer edges, or the chart asks
-    for it (`FacetHooks.align`); returns each panel's draw and the chart
+    whenever they share scales or an axis labels only the grid's outer
+    edges; panels fitting their own scales, each labeling its own axes,
+    keep their own plot areas. Returns each panel's draw and the chart
     area it drew in.
 */
 function drawAligned(
@@ -271,7 +272,7 @@ function drawAligned(
 ): {draws: PanelDraw[]; areas: FacetArea[]} {
   const {cells, bases, labels} = places;
   const insets = plan.hooks.insets;
-  const align = !!insets && (outer.x || outer.y || !!plan.hooks.align);
+  const align = !!insets && (plan.shared || outer.x || outer.y);
   const areas = [...places.areas];
   const draws: PanelDraw[] = [];
   const offsets: (FacetSides | undefined)[] = [];

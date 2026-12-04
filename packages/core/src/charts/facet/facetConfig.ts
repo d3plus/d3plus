@@ -161,15 +161,6 @@ export interface FacetHooks {
   */
   scene?: (viz: VizInstance, nodes: SceneNode[]) => SceneNode[];
   /**
-      Whether every panel's plot area is lined up with the others' even
-      when every panel labels both its axes: for a chart whose panels
-      label different scales (a ScatterMatrix's rows), so their labels
-      take different room. Panels whose axes label only the grid's outer
-      edges are always lined up (see `drawAligned` in
-      `facet/drawFacets.ts`).
-  */
-  align?: boolean;
-  /**
       Runs after every panel has drawn; returning true draws the panels
       again, for a chart that sizes its marks to fit every panel (DotPlot's
       dots).
