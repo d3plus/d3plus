@@ -394,12 +394,11 @@ export interface AxisConfig {
       its unit alone (`5`, `Feb`, `Q2`, `3 PM`) and, in a row beneath (a
       column beside them on a vertical axis), the period holding them,
       named once ("February 2024", "2024", "Mar 4, 2024") between short
-      dividers. Defaults to `true`; a vertical axis leaves out each name
-      its column can't hold (one needs twice its height along the axis).
-      The axis falls back to one tier of full dates when the periods'
-      names don't fit (on a horizontal axis, any whole period's; on a
-      vertical one, every name), when its ticks are years, and when
-      `tickFormat` or `levels` is set. `false` always draws one tier.
+      dividers. Defaults to `true`; the axis leaves out each name that
+      doesn't fit its period (on a vertical axis, a name needs twice its
+      height along the axis). It falls back to one tier of full dates when
+      no name fits, when its ticks are years, and when `tickFormat` or
+      `levels` is set. `false` always draws one tier.
       @example
       {xConfig: {timeLevels: false}}
   */

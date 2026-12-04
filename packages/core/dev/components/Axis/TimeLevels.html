@@ -5,7 +5,7 @@
     <title>Time Levels · Axis</title>
     <meta
       name="description"
-      content="Two-tier time axes (timeLevels): days over months, months over years, hours over days, with UTC, period labels, minor ticks, range breaks, small multiples, a narrow fallback, the opt-out, and vertical time axes with their own fallbacks."
+      content="Two-tier time axes (timeLevels): days over months, months over years, hours over days, with UTC, period labels, minor ticks, range breaks, small multiples, narrow axes that leave out names or fall back, the opt-out, and vertical time axes."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -23,6 +23,9 @@
       .chart {
         height: 220px;
         width: 680px;
+      }
+      .medium {
+        width: 340px;
       }
       .narrow {
         width: 220px;
@@ -59,8 +62,10 @@
     <div class="chart" id="breaks"></div>
     <h3>Years: one tier</h3>
     <div class="chart" id="years"></div>
-    <h3>Narrow: falls back to one tier</h3>
+    <h3>Narrow, no name fits: falls back to one tier</h3>
     <div class="chart narrow" id="narrow"></div>
+    <h3>Narrow: leaves out the names that don't fit</h3>
+    <div class="chart medium" id="narrow-some"></div>
     <h3>timeLevels: false</h3>
     <div class="chart" id="off"></div>
     <h3>Small multiples, zoomable</h3>
@@ -149,6 +154,7 @@
       draw("years", yearly);
 
       draw("narrow", series(96, hour, new Date(2024, 2, 3, 6)));
+      draw("narrow-some", series(121, day, new Date(2024, 1, 1)));
 
       draw("off", series(75, day, new Date(2024, 0, 10)), {
         xConfig: {timeLevels: false},

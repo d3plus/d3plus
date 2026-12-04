@@ -46,7 +46,7 @@ A linear `[0, 100]` domain is spread across the 600px width with auto-generated 
 
 ## Two-tier time axes
 
-A time axis labels each tick with its unit alone (day numbers here) and names the period holding them once, in a row beneath, between short dividers: months over years, days over months, hours over days. A vertical time axis names its periods in a column of its own beside the tick labels, leaving out any name the column can't hold (a name needs twice its height along the axis). Zooming re-tiers it for the window shown. When the periods' names don't fit (on a horizontal axis, a whole period's; on a vertical one, every name), or the ticks are years, the axis falls back to one tier of full dates; `timeLevels: false` always draws one tier.
+A time axis labels each tick with its unit alone (day numbers here) and names the period holding them once, in a row beneath, between short dividers: months over years, days over months, hours over days. A vertical time axis names its periods in a column of its own beside the tick labels. Either way, the axis leaves out any name that doesn't fit its period (in a vertical axis's column, a name needs twice its height along the axis). Zooming re-tiers it for the window shown. When no name fits, or the ticks are years, the axis falls back to one tier of full dates; `timeLevels: false` always draws one tier.
 
 <Playground chart="Axis" code={timeLevels} controls={["timeLevels","domain","width"]} height={150} />
 

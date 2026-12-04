@@ -6,10 +6,9 @@
     each period the axis shows, with a divider at each period's start:
     months over years, days over months, hours and minutes over days.
     Which tiers draw follows the ticks the axis labels, so they change as a
-    zoom changes the domain. A horizontal axis whose period labels don't
-    fit (a narrow chart, or ticks too fine for their periods) draws one
-    tier, its labels written in full; a vertical one leaves out the names
-    its column can't hold, drawing one tier only when it can hold none.
+    zoom changes the domain. The axis leaves out each period name that
+    doesn't fit, and draws one tier, its labels written in full, only when
+    no name fits (a narrow chart, or ticks too fine for their periods).
 */
 import {
   timeDay,
@@ -225,11 +224,9 @@ interface TimeLevelPlan {
 /**
     Plans an axis's two tiers for the ticks it labels: the tiers, the outer
     row's labels across the periods the domain shows, and the dividers at
-    each period's start; `undefined` when it draws one tier. A period the
-    axis shows only part of leaves out a label that doesn't fit, as a
-    vertical axis does any label; on a horizontal axis a whole period whose
-    label doesn't fit falls back to one tier, as does a row with no label
-    shown.
+    each period's start; `undefined` when it draws one tier. A period
+    whose label doesn't fit leaves it out, and a row with no label shown
+    falls back to one tier.
     @param axis The axis, its scale built for this layout pass.
     @param labels The values it labels.
 */
@@ -266,8 +263,6 @@ interface PeriodSpan {
   start: Date;
   lo: number;
   hi: number;
-  /** Whether the axis shows all of it. */
-  whole: boolean;
 }
 
 /** `planTimeLevels` without the memo. */
@@ -303,11 +298,8 @@ function plan(
   let shown = 0;
   const boxes: AxisLevelBox[] = [];
   for (let i = 0; i < spans.periods.length; i++) {
-    const {start, lo, hi, whole} = spans.periods[i];
+    const {start, lo, hi} = spans.periods[i];
     const fits = fit[i];
-    // A horizontal axis showing a period whole must label it; a vertical
-    // one leaves out each name its column can't hold.
-    if (!fits && whole && axis._position.horizontal) return undefined;
     if (fits) shown++;
     boxes.push({
       id: `time-level-${i}`,
@@ -358,8 +350,6 @@ function continuousSpans(
   const [d0, d1] = [domain[0], domain[domain.length - 1]]
     .map(Number)
     .sort((a, b) => a - b);
-  const entry = INTERVALS[outer];
-  const interval = utc ? entry.utc : entry.local;
   const periods = timePeriods([new Date(d0), new Date(d1)], outer, utc).map(
     period => {
       const a = axis._getPosition(period.lo),
@@ -368,9 +358,6 @@ function continuousSpans(
         start: period.start,
         lo: Math.min(a, b),
         hi: Math.max(a, b),
-        whole:
-          +period.lo === +period.start &&
-          +period.hi === +interval.offset(period.start, 1),
       };
     },
   );
@@ -409,14 +396,9 @@ function categorySpans(
     else groups.push({value: new Date(key), first: i, last: i});
     previous = key;
   });
-  const periods = groups.map((group, k) => {
+  const periods = groups.map(group => {
     const [lo, hi] = groupSpan(group, centers, step, range);
-    return {
-      start: group.value as Date,
-      lo,
-      hi,
-      whole: k > 0 && k < groups.length - 1,
-    };
+    return {start: group.value as Date, lo, hi};
   });
   // A divider sits at the first category in time of the later period of
   // each two neighbors, whichever way the axis runs.

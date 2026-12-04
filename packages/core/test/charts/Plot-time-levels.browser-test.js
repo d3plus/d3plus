@@ -6,8 +6,9 @@ import {render} from "~test/browser/render.js";
     Two-tier time axes on a Plot, on both renderers: a daily LinePlot labels
     its ticks with day numbers and names each month once in a row beneath
     them, split by short dividers that stay clear of the tick labels;
-    zooming in swaps the tiers for the window it shows; a narrow chart falls
-    back to one tier; and the tiers sit alongside period labels, minor
+    zooming in swaps the tiers for the window it shows; a narrow chart
+    leaves out the names that don't fit, falling back to one tier when none
+    does; and the tiers sit alongside period labels, minor
     ticks, range breaks, and small multiples. `timeLevels: false` draws one
     tier.
 */
@@ -124,7 +125,31 @@ for (const renderer of ["svg", "canvas"]) {
     assert.ok(Math.abs(zoomRowY - rowY) < 1, `${rowY} → ${zoomRowY}`);
   });
 
-  it(`a narrow chart falls back to one tier; timeLevels: false opts out (${renderer})`, async () => {
+  it(`a narrow chart leaves out the names that don't fit (${renderer})`, async () => {
+    const r = await page(
+      `
+      document.querySelector("#viz").style.width = "300px";
+      const chart = new d3plus.LinePlot()
+        .data(series(121, DAY, new Date(2024, 1, 1)))
+        .groupBy("id").x("date").y("value");
+      await done(chart);
+      return axisState(chart);
+    `,
+      {renderer},
+    );
+    // February to May: "February 2024" can't fit its month, the shorter
+    // "May 2024" can, and the tiers stay.
+    assert.strictEqual(r.outer.length, 4, r.outer.join("|"));
+    assert.strictEqual(r.outer[0], "");
+    assert.strictEqual(r.outer[3], "May 2024");
+    assert.strictEqual(r.dividers.length, 3);
+    assert.ok(
+      r.ticks.every(t => /^\d+$/.test(t)),
+      `the ticks name their days alone: ${r.ticks}`,
+    );
+  });
+
+  it(`a chart that fits no name falls back to one tier; timeLevels: false opts out (${renderer})`, async () => {
     const r = await page(
       `
       document.querySelector("#viz").style.width = "150px";

@@ -356,7 +356,11 @@ it(
                 .y("value")
                 .legend(false)
                 .duration(0);
+              // Both counts draw one tier, so they measure the same path:
+              // at 250 dates some month names fit a second tier, at 1000
+              // none do.
               if (time) viz.time("date");
+              else viz.xConfig({timeLevels: false});
               viz.render(resolve);
             });
           } finally {

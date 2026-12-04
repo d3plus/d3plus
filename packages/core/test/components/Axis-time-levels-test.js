@@ -23,8 +23,9 @@ import {
 /**
     Two-tier time axes (`timeLevels`, on by default): a time axis labels
     its ticks with their unit alone and names the periods around them in a
-    row past the labels (a column beside them on a vertical axis), falling
-    back to one tier when the periods' names don't fit. The file runs in
+    row past the labels (a column beside them on a vertical axis), leaving
+    out the names that don't fit and falling back to one tier when none
+    does. The file runs in
     Los Angeles time.
 */
 
@@ -244,7 +245,26 @@ it("years, timeLevels: false, and a tickFormat draw one tier", () => {
   );
 });
 
-it("a narrow axis whose periods' names don't fit falls back to one tier", () => {
+it("an axis leaves out the period names that don't fit, keeping two tiers", () => {
+  // February and March are whole, but only April's and May's names fit.
+  const {axis, labels} = timeAxis(
+    [new Date(2024, 1, 1), new Date(2024, 4, 31)],
+    {},
+    280,
+  );
+  assert.ok(
+    labels.every(t => /^\d+$/.test(t)),
+    labels.join(", "),
+  );
+  const {rows, dividers} = axis._levelLayout;
+  assert.deepStrictEqual(
+    rows[0].boxes.map(b => b.text),
+    ["", "", "April 2024", "May 2024"],
+  );
+  assert.strictEqual(dividers.length, 3);
+});
+
+it("a narrow axis that fits no period's name falls back to one tier", () => {
   const {axis, labels} = timeAxis(
     [new Date(2024, 0, 10), new Date(2024, 2, 20)],
     {},
