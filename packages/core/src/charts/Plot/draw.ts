@@ -52,6 +52,7 @@ import {computePlotTrendFits} from "./trendLines.js";
 import {computePlotOutliers} from "./outlierDetect.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {chartWidth} from "../viz/letterbox.js";
+import {planBrackets} from "../features/bracketLayout.js";
 
 /** A formatted Plot data row (the PlotDatum shape produced by `formatPlotData`). */
 type Row = Record<string, unknown>;
@@ -325,6 +326,7 @@ export function drawPlot(viz: VizInstance, callback?: () => void) {
   // The axis hover's positions belong to the previous layout.
   viz._axisHoverState = null;
   viz._plotMarginals = null;
+  viz._plotBrackets = null;
   // Reference lines collect the rows they highlight as they paint (each
   // small-multiples panel its own).
   if (viz._facetStep !== "panel") viz._referenceHighlight = null;
@@ -392,6 +394,9 @@ export function drawPlot(viz: VizInstance, callback?: () => void) {
     x2,
     y2,
   });
+
+  // The brackets claim their rows outside the plot before the axes measure.
+  viz._plotBrackets = planBrackets(viz, scales, {width, height});
 
   const prep = runPlotAxisPrep(
     viz,

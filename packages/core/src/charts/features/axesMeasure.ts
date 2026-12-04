@@ -14,7 +14,7 @@ import {barLabelsNeedAxis, type BarLabelCheck} from "../Plot/barLabelFit.js";
 import {defaultMaxSize} from "../../components/Axis/axisMaxSize.js";
 import {plotAxisConfig} from "../Plot/baselineBreak.js";
 import type {VizInstance as Viz} from "../viz/vizTypes.js";
-import {xRightInset} from "./axesFinal.js";
+import {insetRight, xRightInset} from "./axesFinal.js";
 import {cornerControlsHeight} from "./features.js";
 import type {AxisBounds, YAxisMeasure} from "./axesFinal.js";
 import {
@@ -312,7 +312,7 @@ function measureXTestAxes(
       x2Exists,
       xRangeMax,
       width,
-      insetRight: viz._plotMarginals?.right,
+      insetRight: insetRight(viz),
     },
     xOffsetLeft,
     y2Width,
@@ -450,14 +450,20 @@ function provisionalTopOffset(viz: Viz, inputs: AxisMeasureInputs): number {
 /**
     The room above the plot for half of the y axis's top label: its font
     size (a constant or a function, as label config accepts) over 2, plus
-    the chart's own top inset and the room its marginal strip takes.
+    the chart's own top inset and the room its marginal strip and the
+    brackets above the plot take.
 */
 function yLabelTopOffset(viz: Viz, yTest: Axis, showY: boolean): number {
   const {fontSize} = yTest.shapeConfig().labelConfig as {
     fontSize: number | (() => number);
   };
   const half = showY ? configValue(fontSize) / 2 : 0;
-  return half + (viz._plotInsetTop ?? 0) + (viz._plotMarginals?.top ?? 0);
+  return (
+    half +
+    (viz._plotInsetTop ?? 0) +
+    (viz._plotMarginals?.top ?? 0) +
+    (viz._plotBrackets?.room.top ?? 0)
+  );
 }
 
 /** The x axis's height, from a throwaway measure ahead of the joint solve. */

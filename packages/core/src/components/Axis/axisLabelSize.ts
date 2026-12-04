@@ -15,6 +15,7 @@ import {axisLabelEllipsis, labelEllipsis} from "./axisDefaults.js";
 import {axisCrossing, slantedWrapSize} from "./axisLabelAngle.js";
 import type {AxisTextDatum} from "./axisLayoutLabels.js";
 import {axisMaxSize} from "./axisMaxSize.js";
+import {outerRoom} from "./axisLevels.js";
 
 export interface LabelLayoutCtx {
   horizontal: boolean;
@@ -131,7 +132,7 @@ export function labelRoom(
   p: number,
 ): number {
   const maxSize = axisMaxSize(axis.schema, horizontal);
-  const levels = axis._levelLayout?.room ?? 0;
+  const levels = (axis._levelLayout?.room ?? 0) + outerRoom(axis, hBuff);
   return (
     (horizontal
       ? min([maxSize, axis.schema.height])! -

@@ -22,7 +22,6 @@ import {drawWithInset} from "../pipeline/insetPlacement.js";
 import {drawWithAlongLegend} from "../Plot/alongLegend.js";
 import {warnConfigOnce} from "../../utils/configWarnings.js";
 import {chartUtc} from "../Plot/plotRangeBreaks.js";
-import {backgroundInk} from "../viz/backgroundInk.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {
   FACET_ASPECT,
@@ -34,18 +33,12 @@ import {
 import type {
   FacetCell,
   FacetConfig,
-  FacetValue,
   FacetHooks,
   FacetPanelContext,
   FacetPanelState,
   ResolvedFacetConfig,
 } from "./facetConfig.js";
-import {
-  facetFilteredData,
-  facetGroups,
-  facetTimeFilter,
-  formatFacetValue,
-} from "./facetData.js";
+import {facetFilteredData, facetGroups, facetTimeFilter} from "./facetData.js";
 import type {FacetGroup} from "./facetData.js";
 import {facetGrid} from "./facetGrid.js";
 import {
@@ -58,7 +51,10 @@ import {
 import type {FacetLayoutCell} from "./facetLayouts.js";
 import type {FacetArea, FacetGridOptions} from "./facetGrid.js";
 import {
+  addSides,
   alignInsets,
+  edgeGrowth,
+  edgeReserve,
   expandArea,
   settleExpansion,
   LABEL_COMBOS,
@@ -66,19 +62,25 @@ import {
   labelGutter,
   labelKey,
   labelOverhang,
+  NO_EDGE,
   NO_SIDES,
   panelBase,
+  panelEdgeRoom,
 } from "./facetGutter.js";
-import type {FacetLabels, FacetSides} from "./facetGutter.js";
+import type {EdgeRoom, FacetLabels, FacetSides} from "./facetGutter.js";
 import {clearPanelSlots} from "./facetPanel.js";
 import {
   facetBodyNode,
   facetPanelNode,
   facetTitleNodes,
-  measureFacetTitles,
   prefixKeys,
 } from "./facetScene.js";
-import type {FacetTitle} from "./facetScene.js";
+import {
+  facetTitleBand,
+  facetTitleStyle,
+  facetTitleTexts,
+  panelTitle,
+} from "./facetTitles.js";
 import {chartWidth} from "../viz/letterbox.js";
 
 /** A facet group with its drawable rows. */
@@ -177,52 +179,8 @@ function drawPanel(
   };
 }
 
-/** The panel titles' style: `titleConfig`, defaulting its color to contrast with the chart's background. */
-export function facetTitleStyle(
-  viz: Pick<VizInstance, "schema" | "_select">,
-  config: ResolvedFacetConfig,
-): Record<string, unknown> {
-  if (config.titleConfig.fontColor !== undefined) return config.titleConfig;
-  return {...config.titleConfig, fontColor: backgroundInk(viz)};
-}
-
-/**
-    Each panel's title text (empty when titles are off), with dates written
-    in UTC with `utc`.
-*/
-export function facetTitleTexts(
-  config: Pick<ResolvedFacetConfig, "title">,
-  panels: {value: FacetValue; data: DataPoint[]}[],
-  utc = false,
-): string[] {
-  const {title} = config;
-  const values = panels.map(p => p.value);
-  return panels.map(p =>
-    title === false
-      ? ""
-      : title
-        ? `${title(p.value, p.data)}`
-        : formatFacetValue(p.value, values, utc),
-  );
-}
-
-/** The height every panel reserves for its title: the tallest title at its cell's width. */
-export function facetTitleBand(
-  viz: Pick<VizInstance, "schema">,
-  texts: string[],
-  cells: FacetCell[],
-  style: Record<string, unknown>,
-): number {
-  const titles: FacetTitle[] = texts
-    .map((text, i) => ({
-      text,
-      x: 0,
-      y: 0,
-      width: cells[i] ? cells[i].width : 0,
-    }))
-    .filter(t => t.text && t.width > 0);
-  return measureFacetTitles(titles, style, viz.schema.locale);
-}
+/** Each panel's labeled axes and edge room. */
+type PanelContexts = Pick<FacetPanelContext, "labels" | "edgeRoom">[];
 
 /** The grid, and where each panel draws within it. */
 interface GridLayout {
@@ -234,6 +192,10 @@ interface GridLayout {
   gutter: FacetSides;
   /** Each label combination's room beyond a bare panel's (see `labelExpansions`). */
   expansions: Record<string, FacetSides>;
+  /** The room the grid keeps on its top edge and in its last column (see `edgeReserve`). */
+  edge: EdgeRoom;
+  /** Each label combination's edge room (see `FacetHooks.edgeRoom`). */
+  edges: Record<string, EdgeRoom>;
 }
 
 /**
@@ -242,7 +204,10 @@ interface GridLayout {
     draws in its base area grown by that room, where its axes can take more
     than in the base area (a narrow panel's axis drops its title to fit), so
     each combination is measured again in the area it grows to, until its
-    room settles (see `settleExpansion`).
+    room settles (see `settleExpansion`). The probes leave out the edge
+    room (see `FacetHooks.edgeRoom`); when the chart has some, each
+    combination is drawn again with it, for how much further in its plot
+    then sits (`edges`).
 */
 function measureLabels(
   viz: VizInstance,
@@ -250,15 +215,20 @@ function measureLabels(
   cell: FacetCell,
   area: FacetArea,
   outer: FacetLabels,
-): Record<string, FacetSides> {
+): {expansions: Record<string, FacetSides>; edges: Record<string, EdgeRoom>} {
   const data = plan.panels.find(p => p.data.length)?.data;
   const insets = plan.hooks.insets;
-  if (!data || !insets) return {};
-  const probe = (labels: FacetLabels, grown: FacetSides): FacetSides => {
+  if (!data || !insets) return {expansions: {}, edges: {}};
+  const probe = (
+    labels: FacetLabels,
+    grown: FacetSides,
+    edgeRoom = {top: !outer.x, right: !outer.y},
+  ): FacetSides => {
     drawPanel(viz, plan, data, expandArea(area, grown), {
       cell,
       shared: plan.shared,
       labels,
+      edgeRoom,
       scales: plan.scales,
     });
     return insets(viz);
@@ -268,6 +238,19 @@ function measureLabels(
   const combos = LABEL_COMBOS.filter(l => (outer.x || l.x) && (outer.y || l.y));
   for (const labels of combos)
     measured[labelKey(labels)] = probe(labels, NO_SIDES);
+  const held = plan.hooks.edgeRoom?.(viz) ?? NO_EDGE;
+  const top = outer.x && held.top > 0,
+    right = outer.y && held.right > 0;
+  const edges: Record<string, EdgeRoom> = {};
+  if (top || right)
+    for (const labels of combos) {
+      const key = labelKey(labels);
+      const drawn = probe(labels, NO_SIDES, {top: true, right: true});
+      edges[key] = {
+        top: top ? Math.max(0, drawn.top - measured[key].top) : 0,
+        right: right ? Math.max(0, drawn.right - measured[key].right) : 0,
+      };
+    }
   const baseline = baselineLabels(outer);
   const bare = measured[labelKey(baseline)] ?? NO_SIDES;
   const expansions = labelExpansions(measured, baseline);
@@ -277,15 +260,15 @@ function measureLabels(
       probe(labels, grown),
     );
   }
-  return expansions;
+  return {expansions, edges};
 }
 
 /**
     With one axis labeled on every panel and the other only on the grid's
     edges, each panel's own labels can take a different amount of room (one
     panel's category labels wrap or rotate where another's lie flat). Draws
-    a probe of every panel in its chart area (`areas`, with its `labels`),
-    and returns how far each area must grow (never positive) so that every
+    a probe of every panel in its chart area (`areas`, grown from its base
+    area by `grows`, with its `ctxs`), and returns how far each area must grow (never positive) so that every
     plot area comes out the same size and in the same place in its cell,
     which the edge panels' axes then hold for all. Empty unless the axes
     are split that way, or the chart asks for it (`FacetHooks.align`).
@@ -295,22 +278,22 @@ function panelAlignment(
   plan: FacetPlan,
   cells: FacetCell[],
   areas: FacetArea[],
-  labels: FacetLabels[],
-  layout: Pick<GridLayout, "outer" | "expansions">,
+  grows: FacetSides[],
+  ctxs: PanelContexts,
+  outer: FacetLabels,
 ): FacetSides[] {
   const insets = plan.hooks.insets;
-  const {outer, expansions} = layout;
   if (!insets || (outer.x === outer.y && !plan.hooks.align)) return [];
   const drawn = plan.panels.map((panel, i) => {
     if (!panel.data.length) return undefined;
     drawPanel(viz, plan, panel.data, areas[i], {
       cell: cells[i],
       shared: plan.shared,
-      labels: labels[i],
+      ...ctxs[i],
       scales: plan.scales,
     });
     // How far the plot sits in from the panel's base area.
-    const grown = expansions[labelKey(labels[i])] ?? NO_SIDES;
+    const grown = grows[i];
     const inset = insets(viz);
     return {
       top: inset.top - grown.top,
@@ -369,31 +352,32 @@ function layoutGrid(
     );
   }
   const outer = facetOuterAxes(viz, config, hooks, plan.shared);
-  const expansions =
-    outer.x || outer.y ? measureLabels(viz, plan, first, probeArea, outer) : {};
+  const {expansions, edges} =
+    outer.x || outer.y
+      ? measureLabels(viz, plan, first, probeArea, outer)
+      : {expansions: {}, edges: {}};
   const gutter = labelGutter(expansions);
-  opts.gutter = gutter;
+  const edge = edgeReserve(expansions, edges, gutter);
+  opts.gutter = {
+    left: gutter.left,
+    right: gutter.right + edge.right,
+    bottom: gutter.bottom,
+    top: edge.top,
+  };
   opts.columnPadding = config.padding + labelOverhang(expansions);
   opts.titleHeight = titleHeight + gutter.top;
   const cells = facetGrid(panels.length, area, opts);
   const columns =
     opts.grid?.columns ?? Math.max(1, ...cells.map(c => c.column + 1));
-  return {cells, columns, titleHeight, outer, gutter, expansions};
-}
-
-/** Where a panel's title goes: above its cell, across its base area. */
-export function panelTitle(
-  text: string,
-  cell: FacetCell,
-  base: FacetArea,
-  tooltip?: string,
-): FacetTitle {
   return {
-    text,
-    x: base.x,
-    y: cell.y,
-    width: base.width,
-    ...(tooltip ? {tooltip} : {}),
+    cells,
+    columns,
+    titleHeight,
+    outer,
+    gutter,
+    expansions,
+    edge,
+    edges,
   };
 }
 
@@ -408,9 +392,9 @@ function drawPanels(
     : facetTitleTexts(plan.config, plan.panels, chartUtc(viz));
   const tooltips = plan.places ? layoutTitleTooltips(texts, plan.places) : [];
   const layout = layoutGrid(viz, plan, texts, style);
-  const {cells, expansions} = layout;
+  const {cells, expansions, columns, outer, edge, edges} = layout;
   const bases = cells.map(cell =>
-    panelBase(cell, layout.titleHeight, layout.gutter, layout.columns),
+    panelBase(cell, layout.titleHeight, layout.gutter, columns, edge),
   );
   const titles = facetTitleNodes(
     cells
@@ -419,11 +403,19 @@ function drawPanels(
     style,
     viz.schema.locale,
   );
-  const labels = cells.map(cell => panelLabels(cell, layout.outer));
-  const areas = cells.map((_cell, i) =>
-    expandArea(bases[i], expansions[labelKey(labels[i])] ?? NO_SIDES),
-  );
-  const aligned = panelAlignment(viz, plan, cells, areas, labels, layout);
+  const ctxs: PanelContexts = cells.map(cell => ({
+    labels: panelLabels(cell, outer),
+    edgeRoom: panelEdgeRoom(cell, columns, outer),
+  }));
+  const grows = cells.map((cell, i) => {
+    const key = labelKey(ctxs[i].labels);
+    return addSides(
+      expansions[key] ?? NO_SIDES,
+      edgeGrowth(cell, columns, outer, edges[key] ?? NO_EDGE),
+    );
+  });
+  const areas = cells.map((_cell, i) => expandArea(bases[i], grows[i]));
+  const aligned = panelAlignment(viz, plan, cells, areas, grows, ctxs, outer);
   let t = 0;
   const states: FacetPanelState[] = [];
   const scene: SceneNode[] = [];
@@ -436,7 +428,7 @@ function drawPanels(
       cell,
       key,
       shared: plan.shared,
-      labels: labels[i],
+      ...ctxs[i],
       scales: plan.scales,
     });
     const title = texts[i] ? titles[t++] : undefined;

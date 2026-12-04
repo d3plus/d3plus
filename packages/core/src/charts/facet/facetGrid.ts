@@ -28,8 +28,8 @@ export interface FacetGridOptions {
   titleHeight: number;
   /** The panel width/height ratio the chart reads best at. */
   aspect: number;
-  /** Extra width for the left and right columns and extra height for the bottom edge (axis labels only those panels draw). */
-  gutter?: {left: number; right: number; bottom: number};
+  /** Extra width for the left and right columns and extra height for the bottom and top edges (axis labels and other room only those panels draw). */
+  gutter?: {left: number; right: number; bottom: number; top?: number};
   /** Each panel's cell on a map-shaped grid (see `FacetConfig.layout`), in place of filling rows. */
   places?: {row: number; column: number}[];
   /** The map-shaped grid's row and column counts. */
@@ -87,7 +87,11 @@ export function facetDimensions(
         (c - 1) * (opts.columnPadding ?? opts.padding)) /
       c;
     const h =
-      (area.height - gutter.bottom - (r - 1) * opts.padding) / r -
+      (area.height -
+        gutter.bottom -
+        (gutter.top ?? 0) -
+        (r - 1) * opts.padding) /
+        r -
       opts.titleHeight;
     const score = fittedArea(w, h, opts.aspect);
     const empty = c * r - count;
@@ -109,8 +113,9 @@ export function facetDimensions(
 /**
     Lays `count` panels out left-to-right, top-to-bottom in `area`. Every
     panel is the same size, except that the left and right columns are
-    widened by `gutter.left` and `gutter.right` and the panels on the bottom
-    edge (those with no panel below them) are deepened by `gutter.bottom`, so
+    widened by `gutter.left` and `gutter.right`, the panels on the bottom
+    edge (those with no panel below them) are deepened by `gutter.bottom`,
+    and the top row is deepened upward by `gutter.top`, so
     panels that draw axis labels the others skip keep the same plot area. A
     bottom-edge panel above an empty cell reaches into that cell's space.
     With `places`, lays the panels out on that map-shaped grid instead (see
@@ -132,9 +137,10 @@ export function facetGrid(
     0,
     (area.width - gutter.left - gutter.right - (columns - 1) * padX) / columns,
   );
+  const top = gutter.top ?? 0;
   const cellH = Math.max(
     0,
-    (area.height - gutter.bottom - (rows - 1) * pad) / rows,
+    (area.height - gutter.bottom - top - (rows - 1) * pad) / rows,
   );
   const cells: FacetCell[] = [];
   for (let index = 0; index < count; index++) {
@@ -142,7 +148,7 @@ export function facetGrid(
       column = index % columns;
     const below = index + columns < count;
     const x = area.x + column * (cellW + padX) + (column ? gutter.left : 0);
-    const y = area.y + row * (cellH + pad);
+    const y = area.y + row * (cellH + pad) + (row ? top : 0);
     cells.push({
       index,
       row,
@@ -153,7 +159,7 @@ export function facetGrid(
         cellW +
         (column ? 0 : gutter.left) +
         (column === columns - 1 ? gutter.right : 0),
-      height: cellH + (below ? 0 : gutter.bottom),
+      height: cellH + (below ? 0 : gutter.bottom) + (row ? 0 : top),
       edges: {
         top: row === 0,
         right: column === columns - 1 || index === count - 1,

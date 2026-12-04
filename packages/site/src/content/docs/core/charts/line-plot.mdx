@@ -33,6 +33,8 @@ import dottedLinePredictions from "~/examples/core/charts/line-plot/dotted-line-
 import forecastStart from "~/examples/core/charts/line-plot/forecast-start.js?raw";
 import referenceLinesAndBands from "~/examples/core/charts/line-plot/reference-lines-and-bands.js?raw";
 import seriesMeans from "~/examples/core/charts/line-plot/series-means.js?raw";
+import calloutPriority from "~/examples/core/charts/line-plot/callout-priority.js?raw";
+import brackets from "~/examples/core/charts/line-plot/brackets.js?raw";
 import quarterlyData from "~/examples/core/charts/line-plot/quarterly-data.js?raw";
 import axisBreak from "~/examples/core/charts/line-plot/axis-break.js?raw";
 import connectGaps from "~/examples/core/charts/line-plot/connect-gaps.js?raw";
@@ -225,6 +227,18 @@ On a time axis, `referenceLines` and `referenceBands` take dates (a Date, a year
 `perSeries: true` draws a statistic line for each series, over its own rows and in its color, labeled with its name. Callouts can select their rows the same way: here each series' `"last"` point.
 
 <Playground chart="LinePlot" code={seriesMeans} controls={["referenceLines","annotations"]} />
+
+## Callout priority
+
+A callout without `dx` or `dy` is placed for you, clear of the line and the other notes. The callouts that set no `priority` are placed first and always drawn, at the clearest spot they can find. The rest, set per callout or per row, then take what room is left, highest `priority` first, and one that finds no clear spot is not drawn. On this small chart "Always shown", with no priority, takes its spot first, and a lowest-priority note gives way.
+
+<Playground chart="LinePlot" code={calloutPriority} controls={["annotations"]} />
+
+## Brackets
+
+A `"Bracket"` annotation marks a span of values, from `from` to `to`, outside the plot: its label nearest the plot, then its line, with its ends pointing back toward the plot. An `axis: "x"` bracket sits below the x axis's labels (`side: "top"` puts it above the plot), and an `axis: "y"` one left of the y axis's labels (`side: "right"` puts it right of the plot); the plot shrinks to make room. Brackets on one side share a row unless their spans overlap or touch, or their labels would meet, when they stack outward; each bracket's line sits just past its own label. On small multiples with shared scales, brackets sit on the grid's outer edges: below the bottom row, left of the left column, above the top row, and right of the last column. A time axis takes dates (a Date, a year, or a date string), and on a bar chart's category axis a bracket spans its end categories' whole bars. An end beyond the plot, on a zoom, is left open. A screen reader reads each bracket as an image named by its label.
+
+<Playground chart="LinePlot" code={brackets} controls={["annotations"]} />
 
 ## Quarterly data
 
