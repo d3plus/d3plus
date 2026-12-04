@@ -3457,6 +3457,7 @@ export {
   plotFacetInsets,
   plotFacetPanel,
   sharePlotScales,
+  ownDomains,
   unionExtent,
 } from "./src/charts/Plot/plotFacet.js";
 export {
