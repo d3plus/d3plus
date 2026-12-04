@@ -1953,10 +1953,13 @@ export interface D3plusConfig {
   dimensions?: AlluvialDimensionInput[];
   /**
       Sets orientation of main category axis. Left unset on a Plot (Scatter,
-      BubbleChart, …), the axis whose values include text is the category
-      axis (when both do, the one with fewer distinct values, `x` on a
-      tie); numbers stored as text stay continuous. With no text on either
-      axis, a Plot drawing a Bar, Area, or Box stands it on `x`.
+      BubbleChart, BarChart, …), the axis whose values include text is the
+      category axis (when both do, the one with fewer distinct values, `x`
+      on a tie); numbers stored as text stay continuous. With no text on
+      either axis, a Plot drawing a Bar, Area, or Box stands it on `x`, so
+      a BarChart of `x: "value", y: "category"` draws horizontal bars.
+      Inferred at each draw: `discrete()` returns the setting, `undefined`
+      while unset, not the axis a draw inferred.
   */
   discrete?: "x" | "y" | "radius" | "angle";
   /**

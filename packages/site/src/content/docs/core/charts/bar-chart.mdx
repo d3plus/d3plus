@@ -72,7 +72,7 @@ Set `stacked: true` to stack the series into one bar per `x` position rather tha
 
 ## Horizontal bars
 
-Run the bars horizontally by setting `discrete: "y"` so the category sits on the vertical axis and the measured length extends along `x`. Reach for this when category labels are long or numerous.
+Run the bars horizontally by putting the categories on the vertical axis, so the measured length extends along `x`. Reach for this when category labels are long or numerous. With text on `y` and numbers on `x`, a BarChart lays its bars along `x` on its own; categories that are numbers or dates (years, here) need `discrete: "y"` to do the same, as otherwise the bars stand on `x`.
 
 <Playground chart="BarChart" code={horizontalBars} controls={["discrete","x","y"]} />
 

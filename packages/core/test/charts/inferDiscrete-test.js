@@ -7,8 +7,12 @@ import {
   BoxWhisker,
   BubbleChart,
   LinePlot,
+  Marimekko,
+  Pareto,
   Plot,
+  Pyramid,
   Scatter,
+  Waterfall,
 } from "../../index.ts";
 import {
   hasCategoryValues,
@@ -150,12 +154,31 @@ it("resolveDiscrete — notes the inferred axis; the setting wins at once", () =
   resolveDiscrete(bars.baseline(5));
   assert.strictEqual(bars._shapeBaseline, undefined, "the user's baseline");
   // Charts that set discrete themselves keep it, whatever their values.
-  for (const Chart of [BarChart, LinePlot, BoxWhisker]) {
+  for (const Chart of [LinePlot, BoxWhisker, Marimekko, Pareto, Waterfall]) {
     const viz = new Chart().data(rows).x("value").y("fruit");
     resolveDiscrete(viz);
     assert.strictEqual(viz._discrete, undefined, Chart.name);
     assert.strictEqual(vizDiscrete(viz), "x", Chart.name);
   }
+  const pyramid = new Pyramid().data(rows).x("fruit").y("value");
+  resolveDiscrete(pyramid);
+  assert.strictEqual(vizDiscrete(pyramid), "y", "Pyramid");
+  // A BarChart stands its bars on the axis of text values, else on x.
+  const barChart = new BarChart().data(rows).x("value").y("fruit");
+  assert.strictEqual(barChart.discrete(), undefined, "unset before a draw");
+  resolveDiscrete(barChart);
+  assert.strictEqual(vizDiscrete(barChart), "y", "text on y lays bars along x");
+  assert.strictEqual(
+    barChart.discrete(),
+    undefined,
+    "the setting is untouched",
+  );
+  resolveDiscrete(barChart.x("fruit").y("value"));
+  assert.strictEqual(vizDiscrete(barChart), "x", "text on x");
+  resolveDiscrete(barChart.x("value"));
+  assert.strictEqual(vizDiscrete(barChart), "x", "numbers on both axes");
+  resolveDiscrete(barChart.x("fruit").discrete("y"));
+  assert.strictEqual(vizDiscrete(barChart), "y", "the setting wins");
 });
 
 it("vizDiscrete — the setting, else the inferred axis", () => {

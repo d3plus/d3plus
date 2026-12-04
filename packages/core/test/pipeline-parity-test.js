@@ -31,6 +31,7 @@ import {
   computePlotScales,
   formatPlotData,
 } from "../src/charts/Plot/pipeline.ts";
+import {resolveDiscrete} from "../src/charts/Plot/inferDiscrete.ts";
 
 useJsdom();
 
@@ -144,7 +145,12 @@ function summarizeShell(viz) {
 const shellCharts = [
   [
     "shell-bar",
-    () => new BarChart().groupBy("group").data(barData).x("x").y("y"),
+    () => {
+      const viz = new BarChart().groupBy("group").data(barData).x("x").y("y");
+      // A Plot settles its discrete axis before the shell's data prep.
+      resolveDiscrete(viz);
+      return viz;
+    },
   ],
   [
     "shell-treemap",
