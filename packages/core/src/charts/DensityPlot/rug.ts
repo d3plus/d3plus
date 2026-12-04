@@ -116,36 +116,6 @@ export function rugTicks(
     ]);
 }
 
-/** The share of a category's step its rug ticks spread across. */
-export const CATEGORY_RUG_SPREAD = 0.5;
-
-/**
-    Rug tick positions on a category axis: each row's category position,
-    the rows sharing a category spread evenly across `CATEGORY_RUG_SPREAD`
-    of the step between categories (a lone row stays at its category), so
-    their count reads at a glance.
-    @param positions Each row's category position, in pixels.
-*/
-export function categoryRugSpread(positions: number[]): number[] {
-  const stops = [...new Set(positions.filter(Number.isFinite))].sort(
-    (a, b) => a - b,
-  );
-  const step = stops
-    .slice(1)
-    .reduce((m, p, i) => Math.min(m, p - stops[i]), Infinity);
-  const width = Number.isFinite(step) ? step * CATEGORY_RUG_SPREAD : 0;
-  const count = new Map<number, number>();
-  positions.forEach(p => count.set(p, (count.get(p) ?? 0) + 1));
-  const seen = new Map<number, number>();
-  return positions.map(p => {
-    if (!Number.isFinite(p)) return NaN;
-    const n = count.get(p)!,
-      k = seen.get(p) ?? 0;
-    seen.set(p, k + 1);
-    return n > 1 ? p - width / 2 + (width * k) / (n - 1) : p;
-  });
-}
-
 /** Each series' color, read off its drawn areas' strokes (or fills). */
 function areaColors(nodes: SceneNode[]): Map<string, string> {
   const colors = new Map<string, string>();

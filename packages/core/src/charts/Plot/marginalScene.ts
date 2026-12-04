@@ -37,7 +37,7 @@ import {
   type MarginalObservation,
 } from "./marginalStats.js";
 import type {ThresholdGenerator} from "../Histogram/binData.js";
-import {categoryRugSpread, rugTicks} from "../DensityPlot/rug.js";
+import {rugTicks} from "../DensityPlot/rug.js";
 
 /** The interaction group marginal marks are stamped with. */
 export const MARGINAL_GROUP = "marginal";
@@ -394,19 +394,18 @@ function rugNodes(
 }
 
 /**
-    A rug strip on a category axis: a tick for each row at its category,
-    the rows of one category spread evenly across part of its step (see
-    `categoryRugSpread`).
+    A rug strip on a category axis: a tick for each row at its category's
+    center, so the rows sharing one stack there.
 */
 function categoryRugNodes(
   strip: Strip,
   observations: MarginalObservation[],
   position: (category: unknown) => number,
 ): SceneNode[] {
-  const at = categoryRugSpread(observations.map(o => position(o.category)));
-  return observations.flatMap((o, k) =>
-    Number.isFinite(at[k]) ? [rugTick(strip, o, k, at[k])] : [],
-  );
+  return observations.flatMap((o, k) => {
+    const at = position(o.category);
+    return Number.isFinite(at) ? [rugTick(strip, o, k, at)] : [];
+  });
 }
 
 /** The pixel position accessors and final ranges a strip lays out along. */

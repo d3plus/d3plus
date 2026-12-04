@@ -209,7 +209,7 @@ A function flags each row itself. `outlierConfig` styles the ring (`stroke`, `st
 
 ## Rug marks
 
-`marginals: "rug"` draws a short tick for each plotted point in a thin strip beside the plot: the x values above it and the y values to its right, in their series' colors. Unlike the other marginal kinds (see [Scatter](/core/charts/scatter/#marginal-distributions)), a rug draws along any axis of any Plot, so a line chart can show where its values gather; on a category axis, each point's tick sits at its category, the points sharing one spread across half its step so their count reads at a glance. `{x, y}` picks each strip, and `marginalConfig.rug` styles the ticks, its `size` setting their length (8 pixels by default). Hover a tick for its value, or a point to light its tick.
+`marginals: "rug"` draws a short tick for each plotted point in a thin strip beside the plot: the x values above it and the y values to its right, in their series' colors. Unlike the other marginal kinds (see [Scatter](/core/charts/scatter/#marginal-distributions)), a rug draws along any axis of any Plot, so a line chart can show where its values gather; on a category axis, each point's tick sits at its category's center. `{x, y}` picks each strip, and `marginalConfig.rug` styles the ticks, its `size` setting their length (8 pixels by default). Hover a tick for its value, or a point to light its tick.
 
 <Playground chart="Plot" code={rugMarks} controls={["marginals","marginalConfig"]} />
 

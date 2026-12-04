@@ -216,8 +216,8 @@ for (const renderer of ["svg", "canvas"]) {
       assert.ok(near(m.box[3] - m.box[1], 8), "8px long");
     }
     for (const m of ys) assert.ok(m.box[0] > plot.right);
-    // A LinePlot's category x axis draws a rug too, a tick per row around
-    // its category.
+    // A LinePlot's category x axis draws a rug too, a tick per row at its
+    // category's center.
     const line = await probeChart(
       src(
         {marginals: {x: "rug", y: "rug"}, discrete: "x", x: "group"},
@@ -234,10 +234,9 @@ for (const renderer of ["svg", "canvas"]) {
     const categoryTicks = line.marks.filter(m => m.axis === "x");
     assert.strictEqual(categoryTicks.length, data.length);
     const centers = Object.values(line.centers).sort((a, b) => a - b);
-    const step = centers[1] - centers[0];
     for (const m of categoryTicks) {
       const gap = Math.min(...centers.map(c => Math.abs(m.box[0] - c)));
-      assert.ok(gap <= step / 4 + 0.5, `${m.key} near its category`);
+      assert.ok(gap <= 0.5, `${m.key} at its category`);
     }
     assert.strictEqual(
       line.marks.filter(m => m.axis === "y" && m.kind === "rug").length,
