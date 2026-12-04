@@ -107,11 +107,8 @@ for (const renderer of ["svg", "canvas"]) {
         assert.ok(b.finite, `${p.value} bars have a place`);
         assert.ok(b.width > 0 && b.height > 0, `${p.value} bars have a size`);
       }
-      // Every category one chart of the rows lists.
-      assert.deepStrictEqual(
-        [...p.domains.y].sort(),
-        [...single.domains.y].sort(),
-      );
+      // Every category, in the order one chart of the rows lists them.
+      assert.deepStrictEqual(p.domains.y, single.domains.y);
       assert.strictEqual(p.domains.y.length, 4);
       assert.deepStrictEqual(p.domains.x, x, `${p.value} shares the x axis`);
       // Bars run along x: their lengths differ, their thickness doesn't.
