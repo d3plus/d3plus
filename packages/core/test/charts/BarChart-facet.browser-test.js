@@ -76,7 +76,8 @@ function draw(config, renderer) {
           .flatMap(n => (n.lines || []).map(l => l.text));
         return {
           value: p.value,
-          setting: viz.discrete(),
+          read: viz.discrete(),
+          setting: viz.schema.discrete,
           bars: bars.map(b => ({
             width: b.width,
             height: b.height,
@@ -116,6 +117,7 @@ for (const renderer of ["svg", "canvas"]) {
       const x = out.panels[0].domains.x;
       for (const p of out.panels) {
         assert.strictEqual(p.bars.length, 8, `${p.value} draws a bar per row`);
+        assert.strictEqual(p.read, "y", `${p.value} reads discrete() as y`);
         for (const b of p.bars) {
           assert.ok(b.finite, `${p.value} bars have a place`);
           assert.ok(b.width > 0 && b.height > 0, `${p.value} bars have a size`);
@@ -150,7 +152,8 @@ for (const renderer of ["svg", "canvas"]) {
     const out = await draw({groupBy: "series", x: "value", y: "cat"}, renderer);
     assert.deepStrictEqual(out.logged, []);
     const [chart] = out.panels;
-    assert.strictEqual(chart.setting, undefined, "discrete() stays unset");
+    assert.strictEqual(chart.read, "y", "discrete() reads the inferred axis");
+    assert.strictEqual(chart.setting, undefined, "no setting made");
     // The regions sum into one bar per series and category.
     assert.strictEqual(chart.bars.length, 8, "a bar per series and category");
     for (const b of chart.bars) {

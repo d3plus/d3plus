@@ -95,7 +95,8 @@ it("Scatter — text on both axes infers the one with fewer values; an explicit 
   const rows = data.map(d => ({...d, grade: `Grade ${d.value % 3}`}));
   const probe = viz => ({
     discrete: viz._discrete,
-    setting: viz.discrete(),
+    read: viz.discrete(),
+    setting: viz.schema.discrete,
     x: viz._xAxis.scale(),
     y: viz._yAxis.scale(),
   });
@@ -104,6 +105,7 @@ it("Scatter — text on both axes infers the one with fewer values; an explicit 
   });
   assert.strictEqual(inferred.discrete, "y");
   assert.strictEqual(inferred.setting, undefined);
+  assert.strictEqual(inferred.read, "y", "discrete() reads the inferred axis");
   assert.strictEqual(inferred.y, "point");
   const explicit = await probeChart(
     `${scatter}.x("fruit").y("grade").discrete("x")`,
@@ -112,6 +114,7 @@ it("Scatter — text on both axes infers the one with fewer values; an explicit 
   );
   assert.strictEqual(explicit.discrete, undefined, "nothing inferred");
   assert.strictEqual(explicit.setting, "x");
+  assert.strictEqual(explicit.read, "x");
   assert.strictEqual(explicit.x, "point");
 });
 

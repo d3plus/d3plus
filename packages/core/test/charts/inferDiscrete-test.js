@@ -11,6 +11,7 @@ import {
   Pareto,
   Plot,
   Pyramid,
+  RESET,
   Scatter,
   Waterfall,
 } from "../../index.ts";
@@ -138,7 +139,8 @@ it("resolveDiscrete — notes the inferred axis; the setting wins at once", () =
   resolveDiscrete(scatter);
   assert.strictEqual(scatter._discrete, "x");
   assert.strictEqual(vizDiscrete(scatter), "x");
-  assert.strictEqual(scatter.discrete(), undefined, "the setting is untouched");
+  assert.strictEqual(scatter.discrete(), "x", "discrete() reads it");
+  assert.strictEqual(scatter.schema.discrete, undefined, "no setting made");
   // A setting made after the draw wins before the next one.
   scatter.discrete("y");
   assert.strictEqual(vizDiscrete(scatter), "y");
@@ -168,17 +170,49 @@ it("resolveDiscrete — notes the inferred axis; the setting wins at once", () =
   assert.strictEqual(barChart.discrete(), undefined, "unset before a draw");
   resolveDiscrete(barChart);
   assert.strictEqual(vizDiscrete(barChart), "y", "text on y lays bars along x");
-  assert.strictEqual(
-    barChart.discrete(),
-    undefined,
-    "the setting is untouched",
-  );
+  assert.strictEqual(barChart.discrete(), "y", "discrete() reads it");
+  assert.strictEqual(barChart.schema.discrete, undefined, "no setting made");
   resolveDiscrete(barChart.x("fruit").y("value"));
   assert.strictEqual(vizDiscrete(barChart), "x", "text on x");
   resolveDiscrete(barChart.x("value"));
   assert.strictEqual(vizDiscrete(barChart), "x", "numbers on both axes");
   resolveDiscrete(barChart.x("fruit").discrete("y"));
   assert.strictEqual(vizDiscrete(barChart), "y", "the setting wins");
+});
+
+it("discrete() — the setting, else the axis the last draw inferred", () => {
+  const viz = new BarChart().data(rows).x("value").y("fruit");
+  resolveDiscrete(viz);
+  assert.strictEqual(viz.discrete(), "y");
+  // Numbers on y infer again at the next draw.
+  resolveDiscrete(viz.y("value"));
+  assert.strictEqual(viz.discrete(), "x", "flips back to x");
+  // A setting wins, and a draw leaves it as set.
+  viz.y("fruit").discrete("x");
+  resolveDiscrete(viz);
+  assert.strictEqual(viz.discrete(), "x");
+  assert.strictEqual(viz.schema.discrete, "x");
+  assert.strictEqual(viz._discrete, undefined, "nothing inferred");
+  // RESET restores the unset default, and the next draw infers again.
+  viz.discrete(RESET);
+  assert.strictEqual(viz.schema.discrete, undefined);
+  resolveDiscrete(viz);
+  assert.strictEqual(viz.discrete(), "y");
+  viz.config({discrete: "x"}).config({discrete: RESET});
+  assert.strictEqual(viz.schema.discrete, undefined, "config() RESET");
+  // config() reads the accessor, so it lists the inferred axis.
+  resolveDiscrete(viz);
+  assert.strictEqual(viz.config().discrete, "y");
+  // A chart that sets its own axis restores it.
+  const marimekko = new Marimekko().data(rows).discrete("y");
+  marimekko.discrete(RESET);
+  assert.strictEqual(marimekko.discrete(), "x", "Marimekko");
+  marimekko.discrete(undefined).x("fruit");
+  resolveDiscrete(marimekko);
+  assert.strictEqual(marimekko.discrete(), "x", "inferred through its field");
+  marimekko.x("value").y("fruit");
+  resolveDiscrete(marimekko);
+  assert.strictEqual(marimekko.discrete(), "y", "inferred through its field");
 });
 
 it("vizDiscrete — the setting, else the inferred axis", () => {
