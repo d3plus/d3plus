@@ -291,7 +291,7 @@ Each monthly value is dated the first of its month, so by default a month's labe
 
 ## Inline y labels
 
-`yConfig: {tickLabelPosition: "inside"}` draws each y label inside the plot, just above its grid line and lined up with the axis, so the y axis takes no room at the chart's left edge and the lines run the full width. The labels draw over the lines, with a halo in the background color to keep them legible. `tickUnit: {suffix: " °C"}` writes the unit after the labels, and `position: "top"` writes it on the top label only, so it is read once. Each works without the other, and on `y2Config` too.
+`yConfig: {tickLabelPosition: "inside"}` draws each y label inside the plot, just above its grid line and lined up with the axis, so the y axis takes no room at the chart's left edge and the lines run the full width. The labels draw over the lines, with a halo in the background color to keep them legible. `tickUnit: {suffix: " °C"}` writes the unit after the top label, so it is read once (`position: "all"` writes it after every label). Each works without the other, and on `y2Config` too.
 
 <Playground chart="LinePlot" code={inlineYLabels} controls={["yConfig"]} />
 

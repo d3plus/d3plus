@@ -80,7 +80,7 @@ On a vertical axis, here a bar chart of days, the months sit in a column beside 
 
 ## Tick units
 
-`tickUnit` writes a `prefix` before each label and a `suffix` after it, such as a currency sign or a unit. With `position: "top"`, only the label at the axis's far end (the topmost on a vertical axis, the rightmost on a horizontal one) writes them, so the unit is read once. On a vertical axis, `tickLabelPosition: "inside"` draws the labels inside the chart, above their grid lines (see [inline y labels](/core/charts/line-plot/#inline-y-labels)).
+`tickUnit` writes a `prefix` before a label and a `suffix` after it, such as a currency sign or a unit. By default only the label at the axis's far end (the topmost on a vertical axis, the rightmost on a horizontal one) writes them, so the unit is read once; `position: "all"` writes them on every label. On a vertical axis, `tickLabelPosition: "inside"` draws the labels inside the chart, above their grid lines (see [inline y labels](/core/charts/line-plot/#inline-y-labels)).
 
 <Playground chart="Axis" code={tickUnits} controls={["tickUnit"]} height={120} />
 

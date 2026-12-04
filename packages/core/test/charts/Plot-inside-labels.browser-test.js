@@ -116,10 +116,10 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(out.title, "Value");
   });
 
-  it(`tickUnit top writes the unit on the top label only (${renderer})`, async () => {
+  it(`tickUnit writes the unit on the top label only by default (${renderer})`, async () => {
     const out = await render(page, draw, {
       renderer,
-      yConfig: {tickUnit: {prefix: "$", suffix: "k", position: "top"}},
+      yConfig: {tickUnit: {prefix: "$", suffix: "k"}},
     });
     const top = out.labels.reduce((a, b) => (a.tick < b.tick ? a : b));
     assert.ok(/^\$.+k$/.test(top.text), top.text);
@@ -129,11 +129,21 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(units.length, 1, out.yTexts.join(", "));
   });
 
+  it(`tickUnit position all writes the unit on every label (${renderer})`, async () => {
+    const out = await render(page, draw, {
+      renderer,
+      yConfig: {tickUnit: {prefix: "$", position: "all"}},
+    });
+    assert.ok(out.labels.length >= 2, `${out.labels.length} labels`);
+    for (const label of out.labels)
+      assert.ok(/^\$/.test(label.text), label.text);
+  });
+
   it(`inline labels and the top unit work on y2 (${renderer})`, async () => {
     const out = await render(page, draw, {
       renderer,
-      yConfig: {...inside, tickUnit: {suffix: "%", position: "top"}},
-      y2Config: {...inside, tickUnit: {suffix: " mm", position: "top"}},
+      yConfig: {...inside, tickUnit: {suffix: "%"}},
+      y2Config: {...inside, tickUnit: {suffix: " mm"}},
     });
     assert.ok(out.y2Labels.length >= 2, `${out.y2Labels.length} y2 labels`);
     // A right axis's inline labels end before its axis line.

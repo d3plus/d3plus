@@ -5,7 +5,7 @@
     <title>Inline Labels · Plot</title>
     <meta
       name="description"
-      content="Inline y labels (tickLabelPosition: inside) above their grid lines, and tick units (tickUnit prefix/suffix, position: top), on y and y2."
+      content="Inline y labels (tickLabelPosition: inside) above their grid lines, and tick units (tickUnit prefix/suffix, on the top label or every label), on y and y2."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -71,7 +71,7 @@
         .config({
           yConfig: {
             tickLabelPosition: "inside",
-            tickUnit: {suffix: " °C", position: "top"},
+            tickUnit: {suffix: " °C"},
           },
         })
         .render();
@@ -85,7 +85,7 @@
       new d3plus.LinePlot()
         .select("#unit")
         .config(base)
-        .config({yConfig: {tickUnit: {suffix: " °C", position: "top"}}})
+        .config({yConfig: {tickUnit: {suffix: " °C"}}})
         .render();
 
       var sales = [];
@@ -107,7 +107,7 @@
           groupBy: "channel",
           x: "quarter",
           y: "sales",
-          yConfig: {tickUnit: {prefix: "$", suffix: "k"}},
+          yConfig: {tickUnit: {prefix: "$", suffix: "k", position: "all"}},
         })
         .render();
 
@@ -121,7 +121,7 @@
           y: "sales",
           yConfig: {
             tickLabelPosition: "inside",
-            tickUnit: {prefix: "$", suffix: "k", position: "top"},
+            tickUnit: {prefix: "$", suffix: "k"},
           },
         })
         .render();
@@ -151,11 +151,11 @@
           y2: "rain",
           yConfig: {
             tickLabelPosition: "inside",
-            tickUnit: {suffix: " °C", position: "top"},
+            tickUnit: {suffix: " °C"},
           },
           y2Config: {
             tickLabelPosition: "inside",
-            tickUnit: {suffix: " mm", position: "top"},
+            tickUnit: {suffix: " mm"},
           },
         })
         .render();

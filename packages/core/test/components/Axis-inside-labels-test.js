@@ -58,21 +58,22 @@ it("insideLabelBox sits above the grid line, past the axis line", () => {
 });
 
 it("tickUnitOf reads a prefix, a suffix, and whether only the top label writes them", () => {
+  // The top label alone writes the unit unless `position` is "all".
   assert.deepStrictEqual(tickUnitOf({suffix: " °C"}), {
     prefix: "",
     suffix: " °C",
-    top: false,
-  });
-  assert.deepStrictEqual(tickUnitOf({prefix: "$", position: "top"}), {
-    prefix: "$",
-    suffix: "",
     top: true,
   });
-  for (const value of [undefined, "top", {prefix: 5, position: "all"}])
+  assert.deepStrictEqual(tickUnitOf({prefix: "$", position: "all"}), {
+    prefix: "$",
+    suffix: "",
+    top: false,
+  });
+  for (const value of [undefined, "top", {prefix: 5}])
     assert.deepStrictEqual(tickUnitOf(value), {
       prefix: "",
       suffix: "",
-      top: false,
+      top: true,
     });
 });
 
@@ -102,17 +103,13 @@ it("withTickUnit wraps every label, or only the top one", () => {
   const labels = () => [0, 50, 100];
   assert.strictEqual(withTickUnit(axis({}), format, labels), format);
   const all = withTickUnit(
-    axis({tickUnit: {prefix: "$", suffix: "k"}}),
+    axis({tickUnit: {prefix: "$", suffix: "k", position: "all"}}),
     format,
     labels,
   );
   assert.strictEqual(all(50), "$50k");
   assert.strictEqual(all(""), "");
-  const top = withTickUnit(
-    axis({tickUnit: {suffix: "%", position: "top"}}),
-    format,
-    labels,
-  );
+  const top = withTickUnit(axis({tickUnit: {suffix: "%"}}), format, labels);
   assert.strictEqual(top(100), "100%");
   assert.strictEqual(top(50), "50");
   // Once the paint pass knows the labels drawn, the top of those wins.
@@ -178,9 +175,9 @@ it("a horizontal axis keeps its labels at its ticks", () => {
   );
 });
 
-it("a tickUnit at position top writes the unit on the top label only", () => {
+it("a tickUnit writes the unit on the top label only by default", () => {
   const {axis, labels} = drawAxis(AxisLeft, {
-    tickUnit: {prefix: "$", suffix: "k", position: "top"},
+    tickUnit: {prefix: "$", suffix: "k"},
   });
   const top = labels.reduce((a, b) =>
     axis._getPosition(a.id) < axis._getPosition(b.id) ? a : b,
@@ -193,9 +190,9 @@ it("a tickUnit at position top writes the unit on the top label only", () => {
   assert.strictEqual(axis._unitLabel, 0);
 });
 
-it("a tickUnit wraps every label by default; tickSuffix modes add no text", () => {
+it("a tickUnit at position all wraps every label; tickSuffix modes add no text", () => {
   const {labels} = drawAxis(AxisBottom, {
-    tickUnit: {prefix: "~", suffix: " m"},
+    tickUnit: {prefix: "~", suffix: " m", position: "all"},
   });
   assert.ok(labels.length >= 3);
   for (const d of labels) assert.ok(/^~.+ m$/.test(d.text), d.text);

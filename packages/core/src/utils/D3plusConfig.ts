@@ -369,14 +369,14 @@ export interface AxisConfig {
   tickSuffix?: "normal" | "smallest";
   /**
       A unit written around the tick labels: `prefix` before each (such as
-      a currency sign) and `suffix` after it (such as " °C"), on every
-      label (`position: "all"`, the default) or on the label at the axis's
-      far end only (`position: "top"`: the topmost on a vertical axis, the
-      rightmost on a horizontal one), so the unit is read once.
+      a currency sign) and `suffix` after it (such as " °C"), on the label
+      at the axis's far end only (`position: "top"`, the default: the
+      topmost on a vertical axis, the rightmost on a horizontal one), so
+      the unit is read once, or on every label (`position: "all"`).
       @example
-      {yConfig: {tickUnit: {suffix: "%", position: "top"}}}
+      {yConfig: {tickUnit: {suffix: "%"}}}
       @example
-      {yConfig: {tickUnit: {prefix: "$"}}}
+      {yConfig: {tickUnit: {prefix: "$", position: "all"}}}
   */
   tickUnit?: {prefix?: string; suffix?: string; position?: "all" | "top"};
   /** Tick values of the axis. */

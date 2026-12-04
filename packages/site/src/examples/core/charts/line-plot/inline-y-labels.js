@@ -17,6 +17,6 @@ const config = {
   y: "temp",
   yConfig: {
     tickLabelPosition: "inside",
-    tickUnit: {suffix: " °C", position: "top"},
+    tickUnit: {suffix: " °C"},
   },
 };

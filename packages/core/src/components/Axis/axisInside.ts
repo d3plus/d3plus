@@ -67,7 +67,7 @@ export function tickUnitOf(value: unknown): TickUnit {
   return {
     prefix: text(unit.prefix),
     suffix: text(unit.suffix),
-    top: unit.position === "top",
+    top: unit.position !== "all",
   };
 }
 
