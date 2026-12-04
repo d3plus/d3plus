@@ -81,7 +81,11 @@ for (const renderer of ["svg", "canvas"]) {
       assert.deepStrictEqual(out.warnings, []);
       assert.deepStrictEqual(out.x, {scale: "time", utc: scale === "utc"});
       assert.ok(out.xLabels.length >= 3, `x labels (${out.xLabels})`);
-      if (scale === "utc") assert.strictEqual(out.xLabels[0], "Jan 2024");
+      // Read in UTC, the first month is January 2024, not a local December.
+      if (scale === "utc") {
+        assert.strictEqual(out.xLabels[0], "Jan");
+        assert.strictEqual(out.xLabels[out.xLabels.length - 1], "2024");
+      }
     });
 
   it(`[${renderer}] a scale the axis doesn't draw warns and draws linear`, async () => {
