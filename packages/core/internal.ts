@@ -542,9 +542,11 @@ export {
   breakLines,
   clipBands,
   lineGaps,
-  zeroAreaGaps,
+  areaGaps,
   zeroAreas,
 } from "./src/charts/Plot/connectGapsScene.js";
+export {stackGaps} from "./src/charts/Plot/stackGaps.js";
+export type {StackGap} from "./src/charts/Plot/stackGaps.js";
 export type {
   AreaAccessors,
   LineGaps,

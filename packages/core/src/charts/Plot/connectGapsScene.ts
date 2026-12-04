@@ -361,20 +361,31 @@ export function zeroAreas(
 }
 
 /**
-    An Area group's nodes, each unstacked area run down to zero across its
-    gaps when `connectGaps` is `"zero"` (see `zeroAreas`). A stack already
-    fills every missing step at zero.
+    An Area group's nodes, their gaps drawn as `connectGaps` sets: each
+    unstacked area run down to zero across its gaps when it is `"zero"`
+    (see `zeroAreas`). A stack's filler rows (see `stackGaps`) take no
+    hover: it finds the stack's own rows.
     @param ctx The Area group's emit context.
     @param nodes The Area shape's computed nodes.
     @param at The Area's own position accessors.
 */
-export function zeroAreaGaps(
+export function areaGaps(
   ctx: ShapeEmitContext,
   nodes: SceneNode[],
   at: AreaAccessors,
 ): SceneNode[] {
-  if (ctx.viz.schema.connectGaps !== "zero" || ctx.viz.schema.stacked)
-    return nodes;
+  if (ctx.viz.schema.stacked)
+    return nodes.map(node =>
+      node.interactionPoints?.some(p => (p.datum as PlotDatum).gapFill)
+        ? ({
+            ...node,
+            interactionPoints: node.interactionPoints.filter(
+              p => !(p.datum as PlotDatum).gapFill,
+            ),
+          } as SceneNode)
+        : node,
+    );
+  if (ctx.viz.schema.connectGaps !== "zero") return nodes;
   const gaps = lineGaps(ctx, "Area");
   return gaps ? zeroAreas(nodes, gaps, at) : nodes;
 }

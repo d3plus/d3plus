@@ -35,7 +35,7 @@ import {
   breakLines,
   clipBands,
   lineGaps,
-  zeroAreaGaps,
+  areaGaps,
   type AreaAccessors,
 } from "../Plot/connectGapsScene.js";
 import {clampBarConfig, valueAxis} from "../Plot/baselineBreak.js";
@@ -177,6 +177,9 @@ function buildInner(
     const along = opp === "x" ? "horizontal" : "vertical";
     inner.orient = (d: PlotDatum) => d.orient ?? along;
   }
+  // A stacked area leaves the steps `connectGaps` keeps open undrawn.
+  if (viz.schema.stacked && key === "Area")
+    inner.defined = (d: PlotDatum) => !d.gapOpen;
   if (viz.schema.stacked && ["Area", "Bar"].includes(key)) {
     const scale = opp === "x" ? x : y;
     inner[`${opp}`] = inner[`${opp}0`] = (d: PlotDatum) => {
@@ -269,7 +272,7 @@ function markNodes(
 
 /**
     Generic path — every shape key without a dedicated emitter (incl. Area,
-    which `connectGaps: "zero"` runs down to zero across its gaps).
+    whose gaps `connectGaps` sets, see `areaGaps`).
 */
 export const genericEmit: ShapeEmitter = (ctx, key) => {
   const s = makeShape(key)
@@ -278,7 +281,7 @@ export const genericEmit: ShapeEmitter = (ctx, key) => {
     .data(ctx.values);
   const nodes = finishShape(ctx, key, s);
   return key === "Area"
-    ? zeroAreaGaps(ctx, nodes, s.schema as AreaAccessors)
+    ? areaGaps(ctx, nodes, s.schema as AreaAccessors)
     : nodes;
 };
 

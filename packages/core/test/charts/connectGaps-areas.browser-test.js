@@ -6,7 +6,9 @@ import {render} from "~test/browser/render.js";
     `connectGaps: "zero"` on areas, on both renderers: an unstacked area runs
     down to zero across each step it skips inside its run, and stays open
     before its first value and after its last. Its hover points stay on its
-    own rows. A stack already fills every missing step at zero.
+    own rows. A stack reads a band's missing value straight across, so the
+    bands above keep their shape: the band draws across the gap by default,
+    leaves it open with `false`, and pinches to zero with `"zero"`.
 */
 
 /**
@@ -52,13 +54,13 @@ const draw = ([renderer, chart, {data, ...config}]) =>
           const tx = n.transform?.x ?? 0,
             ty = n.transform?.y ?? 0;
           const coords = n.d
-            .replace(/Z$/, "")
-            .slice(1)
-            .split("L")
+            .split(/[MLZ]/)
+            .filter(Boolean)
             .map(p => p.split(",").map(Number))
             .map(([x, y]) => [x + tx, y + ty]);
           areas[n.key] = {
             d: n.d,
+            subpaths: (n.d.match(/M/g) || []).length,
             coords,
             points: (n.interactionPoints || []).map(p => p.datum.x),
           };
@@ -69,6 +71,7 @@ const draw = ([renderer, chart, {data, ...config}]) =>
         ys: [1, 2, 3, 4, 5, 6].map(y => viz._yAxis._getPosition(y)),
         zeroX: viz._xAxis._getPosition(0),
         zeroY: viz._yAxis._getPosition(0),
+        y19: viz._yAxis._getPosition(19),
       });
     });
   });
@@ -131,13 +134,34 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(alpha.points.length, 5, "hover on its own rows");
   });
 
-  it(`connectGaps areas ${renderer}: a stack already fills its gaps at zero`, async () => {
-    const plain = await probe(renderer, "StackedArea");
+  it(`connectGaps areas ${renderer}: a stack draws a band across its gap by default`, async () => {
+    const r = await probe(renderer, "StackedArea");
+    const alpha = r.areas.Alpha;
+    assert.strictEqual(alpha.subpaths, 1, "one band");
+    // Read across from 16 at x = 2 to 22 at x = 4: 19 at x = 3.
+    const [top, bottom] = at(alpha, r.xs[2]);
+    near(Math.abs(bottom - top), Math.abs(r.y19 - r.zeroY), "19 thick", 1);
+    // Its hover finds its own rows only.
+    assert.deepStrictEqual(alpha.points, [1, 2, 4, 5, 6]);
+    // A band stacks 0 before its first value and after its last.
+    const [gTop, gBottom] = at(r.areas.Gamma, r.xs[0]);
+    near(gTop, gBottom, "Gamma is flat at x = 1");
+  });
+
+  it(`connectGaps areas ${renderer}: false leaves a stack's gap open, the bands above unchanged`, async () => {
+    const through = await probe(renderer, "StackedArea");
+    const r = await probe(renderer, "StackedArea", {connectGaps: false});
+    assert.strictEqual(r.areas.Alpha.subpaths, 2, "the band breaks");
+    assert.deepStrictEqual(at(r.areas.Alpha, r.xs[2]), [], "nothing at x = 3");
+    assert.deepStrictEqual(r.areas.Alpha.points, [1, 2, 4, 5, 6]);
+    // Gamma, with no row at x = 4, breaks there too; Beta has no gap.
+    assert.strictEqual(r.areas.Gamma.subpaths, 2);
+    assert.strictEqual(r.areas.Beta.d, through.areas.Beta.d);
+  });
+
+  it(`connectGaps areas ${renderer}: "zero" pinches a stack's band to zero`, async () => {
     const r = await probe(renderer, "StackedArea", {connectGaps: "zero"});
-    Object.keys(plain.areas).forEach(key =>
-      assert.strictEqual(r.areas[key].d, plain.areas[key].d, key),
-    );
-    // Alpha's band has no thickness at x = 3.
+    assert.strictEqual(r.areas.Alpha.subpaths, 1);
     const [top, bottom] = at(r.areas.Alpha, r.xs[2]);
     near(top, bottom, "Alpha is flat at x = 3");
   });

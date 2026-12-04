@@ -5,7 +5,7 @@
     <title>Connect Gaps · AreaPlot</title>
     <meta
       name="description"
-      content='AreaPlot connectGaps: "zero" runs an area down to 0 across the steps it skips and leaves its edges open; the default straight through; a stack, a vertical plot, and a dark theme.'
+      content='AreaPlot connectGaps: "zero" runs an area down to 0 across the steps it skips and leaves its edges open; the default straight through; a stack drawn across its gaps, left open, or pinched to 0; a vertical plot, and a dark theme.'
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -44,8 +44,16 @@
         <div class="viz" id="zero"></div>
       </div>
       <div>
-        <h3>StackedArea, connectGaps: "zero" (a stack fills gaps at 0)</h3>
+        <h3>StackedArea, connectGaps: true (default), drawn across</h3>
         <div class="viz" id="stacked"></div>
+      </div>
+      <div>
+        <h3>StackedArea, connectGaps: false, gaps left open</h3>
+        <div class="viz" id="stacked-open"></div>
+      </div>
+      <div>
+        <h3>StackedArea, connectGaps: "zero", pinched to 0</h3>
+        <div class="viz" id="stacked-zero"></div>
       </div>
       <div>
         <h3>Vertical plot (discrete y axis), "zero"</h3>
@@ -89,14 +97,18 @@
 
     areas("#through", true);
     areas("#zero", "zero");
-    new d3plus.StackedArea()
-      .select("#stacked")
-      .data(years)
-      .groupBy("id")
-      .x("year")
-      .y("value")
-      .connectGaps("zero")
-      .render();
+    const stack = (id, setting) =>
+      new d3plus.StackedArea()
+        .select(id)
+        .data(years)
+        .groupBy("id")
+        .x("year")
+        .y("value")
+        .connectGaps(setting)
+        .render();
+    stack("#stacked", true);
+    stack("#stacked-open", false);
+    stack("#stacked-zero", "zero");
     new d3plus.AreaPlot()
       .select("#vertical")
       .data(years.map(d => ({...d, year: `${d.year}`})))

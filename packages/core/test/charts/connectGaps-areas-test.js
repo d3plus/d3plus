@@ -5,7 +5,7 @@ import {AreaPlot, Plot, StackedArea} from "../../index.ts";
 import {runStages} from "../../internal.ts";
 import {
   lineGaps,
-  zeroAreaGaps,
+  areaGaps,
   zeroAreas,
 } from "../../src/charts/Plot/connectGapsScene.ts";
 import {
@@ -104,18 +104,33 @@ it("zeroAreas: a horizontal area runs to zero along x", () => {
   assert.strictEqual(a.d, "M4,10L0,20L6,30L0,30L0,20L0,10Z");
 });
 
-it("zeroAreaGaps: only an unstacked area with connectGaps zero", () => {
+it("areaGaps: zero runs only an unstacked area to zero", () => {
   const rows = [row("a", 1, 4), row("a", 3, 6), row("b", 2, 9)];
   const nodes = [areaNode("a")];
-  const zeroed = zeroAreaGaps(emitCtx("zero", rows), nodes, accessors);
+  const zeroed = areaGaps(emitCtx("zero", rows), nodes, accessors);
   assert.notStrictEqual(zeroed[0].d, "M0,0Z");
-  [
-    emitCtx(true, rows),
-    emitCtx(false, rows),
-    emitCtx("zero", rows, [], StackedArea),
-  ].forEach(ctx =>
-    assert.strictEqual(zeroAreaGaps(ctx, nodes, accessors), nodes),
+  [emitCtx(true, rows), emitCtx(false, rows)].forEach(ctx =>
+    assert.strictEqual(areaGaps(ctx, nodes, accessors), nodes),
   );
+  const stacked = areaGaps(
+    emitCtx("zero", rows, [], StackedArea),
+    nodes,
+    accessors,
+  );
+  assert.deepStrictEqual(stacked, nodes, "a stack's outline is its own");
+});
+
+it("areaGaps: a stack's filler rows take no hover", () => {
+  const node = areaNode("a", {
+    interactionPoints: [
+      {x: 0, y: 0, datum: {id: "a"}},
+      {x: 10, y: 0, datum: {id: "a", gapFill: true}},
+    ],
+  });
+  const [out] = areaGaps(emitCtx(true, [], [], StackedArea), [node], accessors);
+  assert.deepStrictEqual(out.interactionPoints, [
+    {x: 0, y: 0, datum: {id: "a"}},
+  ]);
 });
 
 it("computePlotAxisValues: zero widens the value axis to 0 when an unstacked area skips a step", () => {
