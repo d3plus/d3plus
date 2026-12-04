@@ -247,6 +247,7 @@ it("barWidth: plotAxisConfig puts the category labels beneath the user's axis co
   assert.deepStrictEqual(plotAxisConfig(viz, "y"), {
     break: false,
     levels: false,
+    outerSize: 0,
     title: "v",
   });
 });
