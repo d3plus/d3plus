@@ -1,0 +1,279 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Controls · Viz</title>
+    <meta
+      name="description"
+      content="controls: buttons, a dropdown, checkboxes, a slider, and a text input that change a chart's config, in the More Controls menu, at the top-left, at the top-right (folding into the menu when narrow), on a chart without zoom, on a dark theme, and on a Dashboard."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: sans-serif;
+      }
+
+      section {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+      }
+
+      h2 {
+        margin: 0 0 8px;
+        font-size: 14px;
+        font-weight: normal;
+      }
+
+      .viz {
+        width: 520px;
+        height: 320px;
+      }
+
+      .narrow {
+        width: 300px;
+      }
+
+      .wide {
+        width: 1064px;
+        height: 480px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <section>
+      <div>
+        <h2>In the More Controls menu (default): measure, region, year</h2>
+        <div class="viz" id="menu"></div>
+      </div>
+      <div>
+        <h2>
+          <code>position: "top-left"</code>: measure buttons + text filter
+        </h2>
+        <div class="viz" id="left"></div>
+      </div>
+      <div>
+        <h2>
+          <code>position: "top-right"</code>: measure buttons + region select
+        </h2>
+        <div class="viz" id="right"></div>
+      </div>
+      <div>
+        <h2>The same, narrow: the controls fold into the menu</h2>
+        <div class="viz narrow" id="narrow"></div>
+      </div>
+      <div>
+        <h2>Treemap with <code>zoom: false</code>: checkboxes in the menu</h2>
+        <div class="viz" id="nozoom"></div>
+      </div>
+      <div>
+        <h2><code>theme: "dark"</code>, top-right slider</h2>
+        <div class="viz" id="dark"></div>
+      </div>
+      <div>
+        <h2>
+          Dashboard: one control drives every chart, over the
+          <code>y</code> each chart sets
+        </h2>
+        <div class="viz wide" id="dashboard"></div>
+      </div>
+    </section>
+  </body>
+
+  <script>
+    const regions = {
+      Brazil: "Americas",
+      Canada: "Americas",
+      Mexico: "Americas",
+      France: "Europe",
+      Germany: "Europe",
+      Spain: "Europe",
+      India: "Asia",
+      Japan: "Asia",
+      Korea: "Asia",
+    };
+    const data = [];
+    Object.keys(regions).forEach((country, c) => {
+      for (let year = 2018; year <= 2023; year++)
+        data.push({
+          country,
+          region: regions[country],
+          year,
+          gdp: Math.round(400 + c * 130 + (year - 2018) * (20 + c * 4)),
+          population: Math.round(30 + ((c * 37) % 120) + (year - 2018) * 2),
+        });
+    });
+
+    const measure = {
+      type: "buttons",
+      label: "Measure",
+      options: [
+        {label: "GDP", config: {y: "gdp"}},
+        {label: "Population", config: {y: "population"}},
+      ],
+    };
+    const region = {
+      type: "select",
+      label: "Region",
+      options: [
+        {label: "All regions", config: {filter: () => true}},
+        ...["Americas", "Europe", "Asia"].map(r => ({
+          label: r,
+          config: {filter: d => d.region === r},
+        })),
+      ],
+    };
+    const year = {
+      type: "slider",
+      label: "Year",
+      min: 2018,
+      max: 2023,
+      value: 2023,
+      config: value => ({filter: d => d.year === value}),
+    };
+    const search = {
+      type: "text",
+      label: "Country",
+      placeholder: "Filter…",
+      config: text => ({
+        filter: d => d.country.toLowerCase().includes(text.toLowerCase()),
+      }),
+    };
+
+    const bars = {
+      data,
+      groupBy: "region",
+      x: "country",
+      y: "gdp",
+      discrete: "x",
+      legend: false,
+    };
+
+    new d3plus.BarChart()
+      .select("#menu")
+      .config({...bars, controls: [measure, region, year]})
+      .render();
+
+    new d3plus.BarChart()
+      .select("#left")
+      .config({
+        ...bars,
+        controls: [measure, search, {...year, position: "menu"}],
+        controlsConfig: {position: "top-left"},
+      })
+      .render();
+
+    new d3plus.BarChart()
+      .select("#right")
+      .config({
+        ...bars,
+        title: "GDP by country",
+        controls: [measure, region, {...year, position: "menu"}],
+        controlsConfig: {position: "top-right"},
+      })
+      .render();
+
+    new d3plus.BarChart()
+      .select("#narrow")
+      .config({
+        ...bars,
+        controls: [measure, region, {...year, position: "menu"}],
+        controlsConfig: {position: "top-right"},
+      })
+      .render();
+
+    new d3plus.Treemap()
+      .select("#nozoom")
+      .config({
+        data: data.filter(d => d.year === 2023),
+        groupBy: ["region", "country"],
+        sum: "gdp",
+        zoom: false,
+        controls: [
+          {
+            type: "checkbox",
+            label: "Regions",
+            value: ["Americas", "Europe", "Asia"],
+            options: ["Americas", "Europe", "Asia"].map(r => ({
+              label: r,
+              config: {filter: d => d.region === r},
+            })),
+          },
+          {
+            type: "select",
+            label: "Size by",
+            options: [
+              {label: "GDP", config: {sum: "gdp"}},
+              {label: "Population", config: {sum: "population"}},
+            ],
+          },
+        ],
+      })
+      .render();
+
+    new d3plus.LinePlot()
+      .select("#dark")
+      .config({
+        data,
+        groupBy: "country",
+        x: "year",
+        y: "gdp",
+        theme: "dark",
+        legend: false,
+        controls: [
+          {
+            type: "slider",
+            label: "Since",
+            min: 2018,
+            max: 2022,
+            position: "top-right",
+            format: v => `${v}`,
+            config: value => ({filter: d => d.year >= value}),
+          },
+          measure,
+        ],
+      })
+      .render();
+
+    new d3plus.Dashboard()
+      .select("#dashboard")
+      .config({
+        title: "Countries",
+        charts: [
+          {
+            chart: "BarChart",
+            config: {
+              data,
+              groupBy: "region",
+              x: "country",
+              y: "gdp",
+              discrete: "x",
+            },
+          },
+          {
+            chart: "LinePlot",
+            config: {data, groupBy: "country", x: "year", y: "gdp"},
+          },
+        ],
+        chartConfig: {legend: false},
+        controls: [
+          {
+            type: "buttons",
+            label: "Measure",
+            position: "top-left",
+            options: [
+              {label: "GDP", config: {chartConfig: {y: "gdp"}}},
+              {label: "Population", config: {chartConfig: {y: "population"}}},
+            ],
+          },
+          region,
+        ],
+      })
+      .render();
+  </script>
+</html>
