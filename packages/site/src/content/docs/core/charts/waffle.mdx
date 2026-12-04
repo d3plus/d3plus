@@ -22,7 +22,7 @@ draws them.
 
 ## Basic example
 
-Each of the 100 cells is 1% of the total, filled largest category first. Shares are rounded with the largest-remainder method, so the cells always add up to exactly 100. Hover a cell to highlight its whole category; the tooltip shows the category's value and share.
+Each of the 100 cells is 1% of the total, filled largest category first. Shares are rounded with the largest-remainder method, so the cells always add up to exactly 100. Hover a cell to highlight its whole category; the tooltip shows the category's value and share. The padding between a category's cells hovers it too, so the tooltip holds steady across them (`shapeConfig.hitArea: false` turns this off).
 
 <Playground chart="Waffle" code={basicExample} controls={["groupBy","sum","rows","columns"]} />
 

@@ -1385,6 +1385,24 @@ export {
 } from "./src/charts/Waffle/emit.js";
 export type {WaffleCellShape} from "./src/charts/Waffle/emit.js";
 export {
+  WAFFLE_HIT_SUFFIX,
+  mergeSlotRects,
+  mergeSlotSectors,
+  slotRectsPath,
+  slotSectorsPath,
+  waffleArcSlot,
+  waffleCategoryCells,
+  waffleCategoryHitPath,
+  waffleGridBounds,
+  waffleGridSlot,
+  waffleHitNodes,
+} from "./src/charts/Waffle/hitArea.js";
+export type {
+  SlotRect,
+  SlotSector,
+  WaffleSlotFrame,
+} from "./src/charts/Waffle/hitArea.js";
+export {
   MAX_ARC_RINGS,
   arcCapacity,
   arcRingCount,

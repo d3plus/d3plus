@@ -1,6 +1,7 @@
 /**
     `waffleEmit` — one rect (or circle) per laid-out Waffle cell, plus each
-    cell's icon or `shapeConfig.backgroundImage`, and, on an arc, its
+    cell's icon or `shapeConfig.backgroundImage`, a transparent hit area
+    behind each category's cells (see `hitArea.ts`), and, on an arc, its
     majority line and center label (see `arcEmit.ts`).
 */
 
@@ -18,6 +19,8 @@ import type {ChartEmit} from "../definition/ChartDefinition.js";
 import type {WaffleCell} from "./applyLayout.js";
 import {waffleArcDecor} from "./arcEmit.js";
 import type {WaffleArc} from "./arcStage.js";
+import {waffleHitNodes, type WaffleSlotFrame} from "./hitArea.js";
+import type {WaffleCellGeometry} from "./waffleLayout.js";
 import {pairLabels} from "../features/labelLayering.js";
 
 /** How each cell is drawn. */
@@ -115,5 +118,18 @@ export const waffleEmit: ChartEmit = pairLabels(({viz, shapeData}) => {
   ]);
 
   const arc = viz.ctx.waffleArc as WaffleArc | undefined;
-  return [...nodes, ...images, ...(arc ? waffleArcDecor(viz, arc) : [])];
+  const frame: WaffleSlotFrame = arc
+    ? {arc}
+    : {
+        geometry: viz.ctx.waffleGeometry as WaffleCellGeometry,
+        grid: viz.ctx.waffleGrid as {rows: number; columns: number},
+      };
+  // Behind the cells, so a cell (and its icon) takes the pointer over it.
+  const hits = sc.hitArea === false ? [] : waffleHitNodes(cells, frame);
+  return [
+    ...hits,
+    ...nodes,
+    ...images,
+    ...(arc ? waffleArcDecor(viz, arc) : []),
+  ];
 });
