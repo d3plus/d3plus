@@ -556,6 +556,8 @@ export interface VizInstance {
   _yFunc?: (d: DataPoint, axis?: string) => number;
   /** The plot area (inside the axes) in chart content space, set by the paint phase. */
   _plotArea?: {x: number; y: number; width: number; height: number};
+  /** How far the x and y axes that cross the plot (`crossAt`) moved from its edges, set by the paint phase. */
+  _plotCross?: {x: number; y: number};
   /** The x/y axis domains the paint phase drew (the shared tooltip's crosshair spans them). */
   _plotAxisDomains?: {x: unknown[]; y: unknown[]};
   /** While a small-multiples panel draws with shared scales: the domains and size scale every panel uses. */

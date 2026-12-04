@@ -13,6 +13,8 @@ import {
   MARGINAL_MAX,
   MARGINAL_MIN,
   MARGINAL_PADDING,
+  MARGINAL_RUG_SIZE,
+  allowedMarginals,
   marginalBands,
   marginalSize,
   plotMarginalLayout,
@@ -36,6 +38,7 @@ import {
   marginalTitle,
   marginalTooltipRows,
 } from "../../src/charts/Plot/marginalHover.ts";
+import {} from "../../src/charts/DensityPlot/rug.ts";
 
 /** Observations `{value, group, row}` from `[value, group]` pairs. */
 const obs = pairs =>
@@ -66,6 +69,7 @@ it("resolveMarginals: a kind for both axes, or one per axis", () => {
     x: "density",
     y: false,
   });
+  assert.deepStrictEqual(resolveMarginals("rug"), {x: "rug", y: "rug"});
   assert.deepStrictEqual(resolveMarginals({x: "nope", y: "box"}), {
     x: false,
     y: "box",
@@ -229,6 +233,55 @@ it("resolveMarginalLayout: room above and beside for two continuous axes", () =>
   );
 });
 
+it("allowedMarginals: a rug on any axis, other kinds on two continuous ones", () => {
+  const linear = marginalScale("linear");
+  const both = {x: linear, y: linear};
+  const category = {x: null, y: linear};
+  assert.deepStrictEqual(allowedMarginals({x: "rug", y: "box"}, both, false), {
+    x: "rug",
+    y: "box",
+  });
+  // A category axis or a swarm leaves only rugs, the category axis's too.
+  assert.deepStrictEqual(
+    allowedMarginals({x: "rug", y: "rug"}, category, true),
+    {x: "rug", y: "rug"},
+  );
+  assert.deepStrictEqual(
+    allowedMarginals({x: "box", y: "histogram"}, both, true),
+    {x: false, y: false},
+  );
+  assert.deepStrictEqual(
+    allowedMarginals({x: false, y: "density"}, category, false),
+    {x: false, y: false},
+  );
+});
+
+it("resolveMarginalLayout: a rug strip on a chart with a discrete axis", () => {
+  const area = {width: 600, height: 400};
+  const rug = resolveMarginalLayout(
+    layoutViz({marginals: {y: "rug"}, discrete: "x"}),
+    area,
+    {x: "point", y: "linear"},
+  );
+  assert.deepStrictEqual(rug.axes, {x: false, y: "rug"});
+  assert.deepStrictEqual(rug.sizes, {x: 60, y: MARGINAL_RUG_SIZE});
+  assert.deepStrictEqual(
+    [rug.top, rug.right],
+    [0, MARGINAL_RUG_SIZE + MARGINAL_PADDING],
+  );
+  // `rug.size` sets the rug's thickness; `size` the other kinds'.
+  const mixed = resolveMarginalLayout(
+    layoutViz({
+      marginals: {x: "histogram", y: "rug"},
+      marginalConfig: {size: 30, rug: {size: 12}},
+    }),
+    area,
+    {x: "linear", y: "linear"},
+  );
+  assert.deepStrictEqual(mixed.sizes, {x: 30, y: 12});
+  assert.deepStrictEqual([mixed.top, mixed.right], [38, 20]);
+});
+
 it("plotMarginalLayout: a category scale type wins over the axis's config scale", () => {
   const viz = layoutViz({marginals: "box"});
   const area = {width: 600, height: 400};
@@ -252,6 +305,12 @@ it("marginalBands: the top strip above the x2 axis, the right one past the y2 ax
   assert.deepStrictEqual(bands.y, {along: [0, 300], across: [510, 560]});
   const y2 = marginalBands({size: 50, padding: 10}, {...plot, y2Width: 30});
   assert.deepStrictEqual(y2.y.across, [540, 590]);
+  const sized = marginalBands(
+    {size: 50, sizes: {x: 50, y: 8}, padding: 10},
+    plot,
+  );
+  assert.deepStrictEqual(sized.y.across, [510, 518]);
+  assert.deepStrictEqual(sized.x.across, [-30, -80]);
 });
 
 /** A stub chart whose points are colored by `group`. */
@@ -417,6 +476,39 @@ it("emitMarginals: boxes and density curves", () => {
   assert.ok(curves.every(n => n.marginal.axis === "y"));
 });
 
+it("emitMarginals: a rug tick across the strip for each point in the domain", () => {
+  const {viz, data, rows, frame} = emitFixture({x: "rug", y: "rug"});
+  viz._plotMarginals.sizes = {x: 8, y: 8};
+  viz._plotMarginals.top = viz._plotMarginals.right = 13;
+  viz._plotAxisDomains = {x: [0, 10], y: [2, 10]};
+  const nodes = walk(emitMarginals(viz, data, frame)[0]).slice(1);
+  const xs = nodes.filter(n => n.marginal.axis === "x");
+  const ys = nodes.filter(n => n.marginal.axis === "y");
+  assert.strictEqual(xs.length, 10);
+  // Points 0 and 1 fall outside the y domain.
+  assert.strictEqual(ys.length, 8);
+  assert.ok(nodes.every(n => n.type === "line" && n.marginal.kind === "rug"));
+  // The top strip's ticks run up from 5px above the plot, 8px long.
+  assert.deepStrictEqual(xs[3].points, [
+    [30, -5],
+    [30, -13],
+  ]);
+  // The right strip's ticks run out from 5px past the plot.
+  assert.deepStrictEqual(ys[0].points, [
+    [105, 80],
+    [113, 80],
+  ]);
+  assert.deepStrictEqual(
+    xs[3].interactionPoints.map(p => [p.x, p.y, p.datum]),
+    [[30, -9, rows[3]]],
+  );
+  assert.strictEqual(xs[3].marginal.tick.value, 3);
+  assert.strictEqual(xs[3].paint.stroke, "#f00");
+  assert.strictEqual(xs[3].paint.strokeOpacity, 0.7);
+  assert.strictEqual(xs[3].paint.fill, "none");
+  assert.strictEqual(xs[8].marginal.series.label, "b");
+});
+
 it("polygon: out along the top line and back along the baseline", () => {
   assert.strictEqual(
     polygon(
@@ -452,6 +544,11 @@ it("marginalPaintDefaults: each kind in its series' color", () => {
     r: 2,
   });
   assert.strictEqual(defaults.density.strokeWidth, 1.5);
+  assert.strictEqual(defaults.rug.stroke(d), "#f00");
+  assert.deepStrictEqual(
+    [defaults.rug.strokeWidth, defaults.rug.strokeOpacity],
+    [1, 0.7],
+  );
   assert.notStrictEqual(
     marginalPaintDefaults().box,
     defaults.box,
@@ -646,4 +743,29 @@ it("marginalTooltipRows: a bin's range and count, a box's statistics", () => {
     marginalTooltipRows(viz, {axis: "y", kind: "density", rows}),
     [["t:Observations", "3"]],
   );
+  assert.deepStrictEqual(
+    marginalTooltipRows(viz, {
+      axis: "y",
+      kind: "rug",
+      rows: [{}],
+      tick: {value: 4},
+    }),
+    [["Life", "4"]],
+  );
+});
+
+it("marginalTooltipRows: a category rug tick names its category", () => {
+  const viz = {
+    schema: {translate: s => s, locale: "en-US"},
+    _plotMarginals: {scales: {x: null, y: null}},
+    _xConfig: {},
+    _xKey: "group",
+  };
+  const rows = marginalTooltipRows(viz, {
+    axis: "x",
+    kind: "rug",
+    rows: [{group: "b"}],
+    tick: {value: NaN, category: "b", group: "", row: {group: "b"}},
+  });
+  assert.strictEqual(rows[0][1], "b");
 });

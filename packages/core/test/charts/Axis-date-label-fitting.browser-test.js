@@ -5,19 +5,27 @@ import {render} from "~test/browser/render.js";
 /**
     Date labels lie flat on one line, whole: a crowded date axis thins its
     labels (evenly on a category axis) until every one it draws fits, rather
-    than cutting the ends to "Mar 1,…" or wrapping them across lines. The
-    first label drawn, and the first drawn after each change of year, names
-    the year (at hourly steps, the first drawn each day names the date), and
-    hourly labels always read their hour. Driven in Chromium for real text
-    measurement, on both renderers, at several widths.
+    than cutting the ends to "Mar 1,…" or wrapping them across lines. In
+    one tier (`timeLevels: false`, and the fallback when a second tier
+    doesn't fit), the first label drawn, and the first drawn after each
+    change of year, names the year (at hourly steps, the first drawn each
+    day names the date), and hourly labels always read their hour; in two
+    tiers, the labels read their unit alone and fit the same way. Driven in
+    Chromium for real text measurement, on both renderers, at several
+    widths.
 */
 
 /**
     Renders a LinePlot over the Dates `xs` builds (as categories, or on a time
     axis with `time`), and reads back each painted x label in order: its tick
-    value, its lines, and its extent across the chart.
+    value, its lines, and its extent across the chart, and the period names
+    in the axis's outer row. One tier unless `timeLevels` is set.
 */
-const probe = ([xs, {time, width, kind = "LinePlot", locale}, renderer]) =>
+const probe = ([
+  xs,
+  {time, width, kind = "LinePlot", locale, timeLevels = false},
+  renderer,
+]) =>
   new Promise(resolve => {
     const el = document.querySelector("#viz");
     el.style.width = `${width}px`;
@@ -31,6 +39,7 @@ const probe = ([xs, {time, width, kind = "LinePlot", locale}, renderer]) =>
       .legend(false)
       .duration(0)
       .renderer(renderer)
+      .xConfig({timeLevels})
       .select("#viz");
     if (time) viz.time("date").timeline(false);
     if (locale) viz.locale(locale);
@@ -59,6 +68,7 @@ const probe = ([xs, {time, width, kind = "LinePlot", locale}, renderer]) =>
         width,
         rotated: viz._xAxis._labelRotation,
         count: dates.length,
+        outer: (viz._xAxis._levelLayout?.rows[0]?.boxes ?? []).map(b => b.text),
       });
     });
   });
@@ -167,6 +177,36 @@ for (const renderer of ["svg", "canvas"]) {
     );
   }
 
+  it(
+    `LinePlot (${renderer}) — two-tier Date labels read their unit alone and fit whole`,
+    {timeout: 120000},
+    async function () {
+      for (const time of [false, true])
+        for (const [name, xs] of Object.entries(sets))
+          for (const width of [420, 950]) {
+            const r = await run(xs, {time, width, timeLevels: true}, renderer);
+            const context = `${name}@${width}${time ? " time" : ""}`;
+            if (!r.outer.length) {
+              assertFit(r, context, name.startsWith("hourly"));
+              continue;
+            }
+            const labels = r.labels.filter(l => Number.isFinite(l.value));
+            const texts = labels.map(l => l.lines.join("|"));
+            assert.ok(labels.length >= 2, `${context}: ${texts}`);
+            labels.forEach((l, i) => {
+              assert.strictEqual(l.lines.length, 1, `${context}: ${texts}`);
+              assert.ok(!/…|\d{4}/.test(l.lines[0]), `${context}: ${texts}`);
+              assert.ok(l.left >= -1 && l.right <= r.width + 1, context);
+              if (i) assert.ok(l.left >= labels[i - 1].right, context);
+            });
+            assert.ok(
+              r.outer.some(t => /\d{4}/.test(t)),
+              `${context}: the outer row names its periods (${r.outer})`,
+            );
+          }
+    },
+  );
+
   it(`LinePlot (${renderer}) — hourly end labels read the date and the hour`, async function () {
     for (const time of [false, true]) {
       const r = await run(sets.hourly, {time, width: 900}, renderer);
@@ -238,6 +278,7 @@ it("Axis — date labels rotate only when even the first can't lie flat on one l
         .domain(dates)
         .width(width)
         .height(200)
+        .timeLevels(false)
         .duration(0);
       axis.render();
       const {textData, tickFormat} = d3plus.measureAxis(axis);
@@ -315,7 +356,11 @@ it(
                 .y("value")
                 .legend(false)
                 .duration(0);
+              // Both counts draw one tier, so they measure the same path:
+              // at 250 dates some month names fit a second tier, at 1000
+              // none do.
               if (time) viz.time("date");
+              else viz.xConfig({timeLevels: false});
               viz.render(resolve);
             });
           } finally {

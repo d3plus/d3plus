@@ -170,8 +170,8 @@ for (const renderer of ["svg", "canvas"]) {
       step(r.zoomed.ticks) <= 7 * DAY,
       `zoomed ticks step down to days (${step(r.zoomed.ticks) / DAY} days)`,
     );
-    // Labels stay in the chart's locale.
-    const spanish = /\b(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\b/;
+    // Labels stay in the chart's locale (the outer row names whole months).
+    const spanish = /\b(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)/;
     const english = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/;
     assert.ok(
       r.zoomed.labels.some(l => spanish.test(l)),

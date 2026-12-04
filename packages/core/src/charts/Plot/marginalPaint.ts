@@ -42,7 +42,7 @@ const seriesColor = (d: MarginalMarkDatum): string => d.series.color;
     Each kind's default paint, in its series' color: solid histogram bars;
     boxes at 0.35 fill opacity with a 1px stroke, and solid, unstroked
     outlier dots of radius 2; density curves filled at 0.3 opacity and
-    outlined 1.5px wide.
+    outlined 1.5px wide; rug ticks 1px wide at 0.7 opacity.
 */
 export function marginalPaintDefaults(): Required<
   Pick<MarginalConfig, MarginalKind>
@@ -62,6 +62,7 @@ export function marginalPaintDefaults(): Required<
       stroke: seriesColor,
       strokeWidth: 1.5,
     },
+    rug: {stroke: seriesColor, strokeWidth: 1, strokeOpacity: 0.7},
   };
 }
 

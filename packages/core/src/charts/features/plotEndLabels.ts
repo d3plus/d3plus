@@ -16,6 +16,8 @@ import {fontFamily as d3plusFontFamily, textWrap} from "@d3plus/text";
 
 import type Axis from "../../components/Axis/Axis.js";
 import {labelLineHeight} from "../../components/Axis/axisLabelLineHeight.js";
+import {drawnTimeTier} from "../../components/Axis/axisTimeLevels.js";
+import {axisDateLabel} from "../../components/Axis/timeValues.js";
 import TextBox from "../../components/TextBox.js";
 import configValue from "../../utils/configValue.js";
 import {swarmHidesAxis} from "../Plot/swarm.js";
@@ -112,7 +114,12 @@ export function domainEnds(axis: Axis): unknown[] {
 export function measureEndLabels(axis: Axis): EndLabelMeasure {
   const shapeConfig = axis.schema.shapeConfig as {labelConfig?: LabelConfig};
   const labelConfig = shapeConfig.labelConfig || {};
-  const format = axis._labelFormat || ((d: unknown) => `${d}`);
+  // A two-tier time axis's tick labels name their unit alone: its ends
+  // are written in full.
+  const tiered = drawnTimeTier(axis);
+  const format = tiered
+    ? (d: unknown) => axisDateLabel(axis, new Date(+(d as Date)))
+    : axis._labelFormat || ((d: unknown) => `${d}`);
   let height = 0,
     padding = 0;
   const labels = domainEnds(axis).map((value, i) => {

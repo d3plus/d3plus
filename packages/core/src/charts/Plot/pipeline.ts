@@ -26,6 +26,8 @@ import {
   syncConfidenceAxes,
 } from "./confidenceAxes.js";
 import {applySwarmLanes, resolveSwarm} from "./swarm.js";
+import {seriesSkipStep} from "./connectGaps.js";
+import {discreteRank} from "./forecast.js";
 import {plotSwarm} from "./plotShapes.js";
 import {orderAxisLevels} from "./plotLevels.js";
 import {applyPaddedDomains} from "./facetScales.js";
@@ -82,8 +84,9 @@ const isPlottableRow = (d: Record<string, unknown>): boolean =>
   (d.y2 === undefined || !isBadAxisValue(d.y2));
 
 /**
-    The Line rows `formatPlotData` drops for a value it can't plot, at a
-    discrete-axis position it can: the gaps `connectGaps` breaks lines at.
+    The Line and Area rows `formatPlotData` drops for a value it can't plot,
+    at a discrete-axis position it can: the gaps `connectGaps` breaks lines
+    at (and with `"zero"`, runs lines and areas down to zero across).
 */
 function missingLineRows(
   viz: PlotViz,
@@ -93,12 +96,51 @@ function missingLineRows(
   const discrete = vizDiscrete(viz) === "y" ? "y" : "x";
   return rows.filter(
     d =>
-      d.shape === "Line" &&
+      (d.shape === "Line" || d.shape === "Area") &&
       !isPlottableRow(d) &&
       d[discrete] !== undefined &&
       !isBadAxisValue(d[discrete]) &&
       (!categories || categories.has(d[vizDiscrete(viz)])),
   );
+}
+
+/**
+    Whether a value axis takes in zero because `connectGaps: "zero"` draws
+    a line, or an unstacked area, down to it across a missing step (see
+    `seriesSkipStep`).
+    @param viz The chart.
+    @param rows The plotted rows.
+    @param missing The Line and Area rows with no plottable value.
+*/
+function zeroFillAxes(
+  viz: PlotViz,
+  rows: Record<string, unknown>[],
+  missing: Record<string, unknown>[],
+): (axis: string) => boolean {
+  if (viz.schema.connectGaps !== "zero") return () => false;
+  const discrete = vizDiscrete(viz) === "y" ? "y" : "x";
+  const shapes = viz.schema.stacked ? ["Line"] : ["Line", "Area"];
+  const skips = (shape: string) => {
+    const own = rows.filter(d => d.shape === shape);
+    const gone = missing.filter(d => d.shape === shape);
+    const rank = discreteRank(
+      [...own, ...gone].map(d => d[discrete] as unknown),
+    );
+    const point = (d: Record<string, unknown>) => ({
+      series: `${d.id}`,
+      at: rank(d[discrete]),
+    });
+    return seriesSkipStep(own.map(point), gone.map(point));
+  };
+  const zeroed = shapes.filter(skips);
+  if (!zeroed.length) return () => false;
+  const lines = rows.filter(d => zeroed.includes(d.shape as string));
+  const value = discrete === "x" ? "y" : "x";
+  // A row with a secondary value draws on that axis.
+  return axis =>
+    axis === value
+      ? lines.some(d => d[`${value}2`] === undefined)
+      : axis === `${value}2` && lines.some(d => d[axis] !== undefined);
 }
 
 /**
@@ -384,9 +426,11 @@ export const computePlotAxisValues: TransformStage = ({
   viz,
   plotFormattedData,
   plotAxisData,
+  plotMissingRows,
 }) => {
   const data = plotFormattedData || [];
   const axisData = plotAxisData || [];
+  const zeroFill = zeroFillAxes(viz, data, plotMissingRows ?? []);
 
   function getAxisValues(axis: string) {
     const timeData = viz[`_${axis}Time`];
@@ -467,6 +511,7 @@ export const computePlotAxisValues: TransformStage = ({
     }
     if (vizDiscrete(viz) !== axis.charAt(0))
       myData = myData.concat(crossAxisValues(viz, localData, axis));
+    if (zeroFill(axis)) myData = myData.concat([0]);
 
     return extra.length ? myData.concat(extra) : myData;
   }

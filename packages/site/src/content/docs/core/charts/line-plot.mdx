@@ -36,12 +36,15 @@ import seriesMeans from "~/examples/core/charts/line-plot/series-means.js?raw";
 import quarterlyData from "~/examples/core/charts/line-plot/quarterly-data.js?raw";
 import axisBreak from "~/examples/core/charts/line-plot/axis-break.js?raw";
 import connectGaps from "~/examples/core/charts/line-plot/connect-gaps.js?raw";
+import connectGapsZero from "~/examples/core/charts/line-plot/connect-gaps-zero.js?raw";
+import connectGapsMaxSpan from "~/examples/core/charts/line-plot/connect-gaps-max-span.js?raw";
 import downsampling from "~/examples/core/charts/line-plot/downsampling.js?raw";
 import rangeBreaks from "~/examples/core/charts/line-plot/range-breaks.js?raw";
 import rangeBreaksTradingHours from "~/examples/core/charts/line-plot/range-breaks-trading-hours.js?raw";
 import rangeBreaksMarkedRange from "~/examples/core/charts/line-plot/range-breaks-marked-range.js?raw";
 import utcAxis from "~/examples/core/charts/line-plot/utc-axis.js?raw";
 import periodLabels from "~/examples/core/charts/line-plot/period-labels.js?raw";
+import inlineYLabels from "~/examples/core/charts/line-plot/inline-y-labels.js?raw";
 import outliers from "~/examples/core/charts/line-plot/outliers.js?raw";
 import zoomAlongX from "~/examples/core/charts/line-plot/zoom-along-x.js?raw";
 import linkedZoomPrice from "~/examples/core/charts/line-plot/linked-zoom-price.js?raw";
@@ -244,6 +247,18 @@ A `null` value (or a step another line has and this one skips) is a gap. By defa
 
 <Playground chart="LinePlot" code={connectGaps} controls={["connectGaps"]} />
 
+## Zero-filled gaps
+
+When a missing value means none at all, such as a month with no sales, `connectGaps: "zero"` draws the line down to 0 at each step it skips (or holds `null`) between its first and last points. The value axis reaches 0 to show it. The filled steps are drawing only: they have no point, tooltip, or keyboard stop of their own. Areas take it too (see [AreaPlot](/core/charts/area-plot/#zero-filled-gaps)).
+
+<Playground chart="LinePlot" code={connectGapsZero} controls={["connectGaps"]} />
+
+## Bridging only short gaps
+
+`maxSpan` bridges a gap only when the points either side of it are no further apart than that: milliseconds on a time axis, the axis's units on a numeric one, and steps on a category axis (one missing value spans 2). Wider gaps stay broken, so a single missed reading joins up while an outage shows. Without style keys, short gaps draw straight through; with them, as here, they get that bridge.
+
+<Playground chart="LinePlot" code={connectGapsMaxSpan} controls={["connectGaps"]} />
+
 ## Range breaks
 
 Daily closing prices only exist on trading days. `xConfig.rangeBreaks` hides weekends and the listed holidays from the time axis, so Friday sits next to Monday and the line never stretches across days with no trading. Ticks and labels stay on trading days, and hover and zoom read the broken axis. Add `{hours: [16, 9.5]}` for intraday data, or `{bounds: [start, end]}` to remove one range with a break marker.
@@ -273,6 +288,12 @@ These daily values are stored at UTC midnight. A time axis reads dates in the vi
 Each monthly value is dated the first of its month, so by default a month's label sits on that day's tick. `xConfig: {tickLabelPosition: "period"}` centers each label in the month it names instead, between its tick and the next, while the ticks and grid lines stay on the month boundaries. The last month starts where the axis ends, so its label sits past the last tick, where December would be. A bar chart's bars already span their periods, so its labels stay beneath them.
 
 <Playground chart="LinePlot" code={periodLabels} controls={["xConfig"]} />
+
+## Inline y labels
+
+`yConfig: {tickLabelPosition: "inside"}` draws each y label inside the plot, just above its grid line and lined up with the axis, so the y axis takes no room at the chart's left edge and the lines run the full width. The labels draw over the lines, with a halo in the background color to keep them legible. `tickUnit: {suffix: " °C"}` writes the unit after the top label, so it is read once (`position: "all"` writes it after every label). Each works without the other, and on `y2Config` too.
+
+<Playground chart="LinePlot" code={inlineYLabels} controls={["yConfig"]} />
 
 ## Downsampling dense lines
 

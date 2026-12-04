@@ -229,6 +229,7 @@ export const plotFacetHooks: FacetHooks = {
   insets: plotFacetInsets,
   capture: viz => ({
     _plotArea: viz._plotArea,
+    _plotCross: viz._plotCross,
     _plotAxisDomains: viz._plotAxisDomains,
     _xFunc: viz._xFunc,
     _yFunc: viz._yFunc,

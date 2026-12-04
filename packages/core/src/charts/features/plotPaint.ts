@@ -50,6 +50,9 @@ import {effectiveDuration} from "../viz/reducedMotion.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {plotBaseline} from "../Plot/baselineDomain.js";
 import {plotValueScale, setDatumColor} from "../Plot/valueColorsScene.js";
+import {crossChildren} from "../Plot/axisCross.js";
+import {facetContextSlot} from "../facet/facetContext.js";
+import type {AxisScene} from "./axes.js";
 
 /** An axis position function: maps a domain value to a pixel coordinate. */
 export type PlotAxisFn = (d: unknown, axis?: string) => number;
@@ -250,12 +253,7 @@ export interface PlotMeasureResult {
   y2Width: number | undefined;
   yBounds: {width: number; height: number; x: number; y: number};
   y2Bounds: {width: number; height: number; x: number; y: number};
-  axisSceneQueue: {
-    key: string;
-    transform: {x: number; y: number};
-    axis: Axis;
-    gridOnly?: boolean;
-  }[];
+  axisSceneQueue: AxisScene[];
   yOffset: number;
   labelPositions: Record<string, number>;
   /** The x axis's positioned end labels (see `plotEndLabels.ts`); empty unless its ends are labeled. */
@@ -489,7 +487,8 @@ function collectAxisScenes(
 ): {grid: SceneNode[]; rest: SceneNode[]} {
   const grid: SceneNode[] = [];
   const rest: SceneNode[] = [];
-  axisSceneQueue.forEach(({key, transform, axis, gridOnly}) => {
+  axisSceneQueue.forEach(entry => {
+    const {key, transform, axis, gridOnly} = entry;
     if (!axis || typeof axis.toScene !== "function") return;
     const scene = axis.toScene();
     if (!scene) return;
@@ -514,7 +513,7 @@ function collectAxisScenes(
         type: "group",
         key,
         transform,
-        children: restChildren,
+        children: crossChildren(restChildren, entry.cross, key),
       };
       tagAxisGroup(r);
       rest.push(r);
@@ -551,6 +550,7 @@ export function plotEmit(
   // each axis break's lines across the plot among them.
   out.push(...axisScenes.grid);
   out.push(...breakLineNodes(viz, {xRange, yRange, x2Height: pCtx.x2Height}));
+  out.push(...facetContextSlot(viz));
 
   out.push(...emitLineLabelConnectors(viz, labelWidths));
 

@@ -16,6 +16,12 @@ import type {D3Scale} from "../../utils/index.js";
 import type {ConfigPrepHost} from "../../utils/configPrep.js";
 
 import type Axis from "./Axis.js";
+import {
+  insideLabelBox,
+  insideLabels,
+  tickUnitOf,
+  topLabel,
+} from "./axisInside.js";
 import {brokenScaleTicks, isBrokenScale} from "./axisBreak.js";
 import {ceilPow, fixFloat, floorPow, isNegative} from "./axisRounding.js";
 import {powTicks} from "./powTicks.js";
@@ -274,6 +280,67 @@ function minorTickData(
 }
 
 /**
+    A tick label's box, relative to its tick: inside the plot for inline
+    labels (see `insideLabelBox`), slanted or upright for turned labels,
+    else beside the axis line, in the room it was measured in.
+*/
+function labelBox(
+  axis: Axis,
+  data: AxisTextDatum | undefined,
+  ctx: {size: number; hBuff: number; labelHeight: number; rotated: boolean},
+): Record<string, number> {
+  const {size, hBuff, labelHeight, rotated} = ctx;
+  const {horizontal} = axis._position;
+  const p = axis.schema.padding;
+  const margin: Record<string, number> = axis._margin;
+  const bounds = axis._outerBounds;
+  const space = data ? data.space : 0;
+  const fP = data ? data.fP : 0;
+  if (insideLabels(axis))
+    return insideLabelBox(
+      axis.schema.orient,
+      Math.max(Math.ceil(data?.width ?? 0), data?.room ?? 0) + p,
+      data?.height ?? labelHeight,
+      p,
+    );
+  if (data?.slant)
+    return slantedBounds(axis, data, Math.abs(size) + (horizontal ? fP : p));
+  if (rotated && data) return uprightBounds(axis, data, size);
+  // A vertical axis's flat label is painted in the box it was measured
+  // in (see `fitLabelRoom`).
+  const fitWidth = horizontal
+    ? space
+    : (data?.room ??
+      bounds.width -
+        margin[axis._position.opposite] -
+        hBuff -
+        margin[axis.schema.orient] -
+        (axis._levelLayout?.room ?? 0) +
+        p);
+  // A `fixedSize` label space can be narrower than a label: widen that
+  // label's box (outward, away from the axis line) instead of dropping it.
+  const labelWidth =
+    !horizontal && data && typeof axis.schema.fixedSize === "number"
+      ? Math.max(fitWidth, Math.ceil(data.width) + p)
+      : fitWidth;
+
+  return {
+    x: horizontal
+      ? -space / 2
+      : axis.schema.orient === "left"
+        ? -labelWidth - p + size
+        : size + p,
+    y: horizontal
+      ? axis.schema.orient === "bottom"
+        ? size + fP
+        : size - labelHeight - fP
+      : -space / 2,
+    width: horizontal ? space : labelWidth,
+    height: horizontal ? labelHeight : space,
+  };
+}
+
+/**
     Builds the per-tick config array consumed by the tick Shape. Extracted from
     `Axis.render` so the render method stays under the per-function line budget;
     behavior is identical.
@@ -286,7 +353,6 @@ export function buildTickData(
   const {ticks, labels, textData, tickFormat, hBuff, labelHeight} = measure;
   const {height, x, y, horizontal, opposite} = axis._position;
   const flip = ["top", "left"].includes(axis.schema.orient);
-  const p = axis.schema.padding;
   const margin: Record<string, number> = axis._margin;
   const bounds = axis._outerBounds;
 
@@ -297,6 +363,17 @@ export function buildTickData(
   );
 
   const rotated = textData.some((d: AxisTextDatum) => d.rotate);
+  // A `tickUnit` at `position: "top"` writes the unit on the top label drawn.
+  axis._unitLabel = tickUnitOf(axis.schema.tickUnit).top
+    ? topLabel(
+        labels.filter((d: unknown) => {
+          const t = lookup.text(d);
+          return !!t && t.lines.length > 0 && !t.truncated;
+        }),
+        v => axis._getPosition(v),
+        horizontal,
+      )
+    : undefined;
 
   let tickData: Record<string, unknown>[] = ticks
     .concat(labelOnly)
@@ -304,52 +381,15 @@ export function buildTickData(
       const data = lookup.text(d);
 
       const xPos = axis._getPosition(d);
-      const space = data ? data.space : 0;
-      const fP = data ? data.fP : 0;
 
       const labelOffset =
         data && axis.schema.labelOffset ? (data.offset ?? 0) : 0;
-
-      // A vertical axis's flat label is painted in the box it was measured
-      // in (see `fitLabelRoom`).
-      const fitWidth = horizontal
-        ? space
-        : (data?.room ??
-          bounds.width -
-            margin[axis._position.opposite] -
-            hBuff -
-            margin[axis.schema.orient] -
-            (axis._levelLayout?.room ?? 0) +
-            p);
-      // A `fixedSize` label space can be narrower than a label: widen that
-      // label's box (outward, away from the axis line) instead of dropping it.
-      const labelWidth =
-        !horizontal && data && typeof axis.schema.fixedSize === "number"
-          ? Math.max(fitWidth, Math.ceil(data.width) + p)
-          : fitWidth;
 
       const offset = margin[opposite],
         size = (hBuff + labelOffset) * (flip ? -1 : 1),
         yPos = flip ? bounds[y] + bounds[height] - offset : bounds[y] + offset;
 
-      const box = data?.slant
-        ? slantedBounds(axis, data, Math.abs(size) + (horizontal ? fP : p))
-        : rotated && data
-          ? uprightBounds(axis, data, size)
-          : {
-              x: horizontal
-                ? -space / 2
-                : axis.schema.orient === "left"
-                  ? -labelWidth - p + size
-                  : size + p,
-              y: horizontal
-                ? axis.schema.orient === "bottom"
-                  ? size + fP
-                  : size - labelHeight - fP
-                : -space / 2,
-              width: horizontal ? space : labelWidth,
-              height: horizontal ? labelHeight : space,
-            };
+      const box = labelBox(axis, data, {size, hBuff, labelHeight, rotated});
 
       const tickConfig: Record<string, unknown> = {
         id: d,
@@ -384,12 +424,20 @@ export function buildTickData(
   tickData = tickData.concat(minorTickData(axis, hBuff, tickData));
 
   if (axis.schema.shape === "Line") {
+    // A crossing axis (see `crossAt`) draws its ticks across its line.
+    const across = axis.schema.crossAt !== undefined;
     tickData = tickData.concat(
       tickData.map((d: Record<string, unknown>) => {
         const dupe = Object.assign({}, d);
         dupe[y] = (dupe[y] as number) + (d.size as number);
         return dupe;
       }),
+      across
+        ? tickData.map((d: Record<string, unknown>) => ({
+            ...d,
+            [y]: (d[y] as number) - (d.size as number),
+          }))
+        : [],
     );
   }
 

@@ -16,6 +16,7 @@ import {
   rugGroups,
   rugSegments,
   rugSettings,
+  rugTicks,
   rugTickSize,
 } from "../../src/charts/DensityPlot/rug.ts";
 
@@ -220,6 +221,26 @@ it("rugGroups / rugSegments: each group's observations as ticks", () => {
       ],
     ],
     "ticks hang below the axis line; values out of view get none",
+  );
+});
+
+it("rugTicks: a tick across the given span at each value in view", () => {
+  assert.deepStrictEqual(
+    rugTicks([1, 4, 7], v => v * 10, [-5, -13], [0, 50]),
+    [
+      [
+        [10, -5],
+        [10, -13],
+      ],
+      [
+        [40, -5],
+        [40, -13],
+      ],
+    ],
+  );
+  assert.deepStrictEqual(
+    rugTicks([NaN], v => v, [0, 1]),
+    [],
   );
 });
 

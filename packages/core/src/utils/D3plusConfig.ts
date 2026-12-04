@@ -124,6 +124,22 @@ export interface AxisConfig {
   */
   break?: false | [number, number] | [number, number][];
   /**
+      In a Plot, draws the axis across the plot at a value of the other
+      axis, instead of at the plot's edge: `xConfig: {crossAt: 0}` draws
+      the x axis where y is 0, and `yConfig: {crossAt}` draws the y axis
+      where x reads the value (a Date on a time axis). The axis line, its
+      ticks (drawn on both sides of the line), its tick labels, its title,
+      and its hover badges move there, over the marks, while its grid lines
+      stay put. A value outside the other axis's domain pins the axis to
+      the plot's edge: the far edge past one end, or its own edge past the
+      other. The axis claims room at the chart's edge only for labels and
+      a title that would reach past the plot's edge, so the plot grows
+      into the rest. A standalone Axis draws its ticks across its line.
+      @example
+      {xConfig: {crossAt: 0}}
+  */
+  crossAt?: number | Date;
+  /**
       Style of the ranges set with `break`: the same `space`, `gap`, `size`,
       `angle`, `lines`, `lineConfig`, `mask`, and mark line styles, with the
       same defaults, as `baselineBreakConfig`, plus `spaceMin`: the least
@@ -332,11 +348,37 @@ export interface AxisConfig {
       years, it is the year. A period the axis shows only part of centers
       in that part, and the last one, which starts where the axis ends,
       centers where its whole period would be, past the end. Other axes
-      draw their labels at their ticks.
+      draw their labels at their ticks. On a vertical axis, `"inside"`
+      draws each label inside the plot, just above its grid line and
+      aligned with the axis line, with a halo in the background color to
+      keep it legible over the marks; the axis then claims no room at the
+      chart's edge for its labels, and a horizontal axis draws its labels
+      at their ticks.
       @example
       {xConfig: {tickLabelPosition: "period"}}
+      @example
+      {yConfig: {tickLabelPosition: "inside"}}
   */
-  tickLabelPosition?: "tick" | "period";
+  tickLabelPosition?: "tick" | "period" | "inside";
+  /**
+      How a linear axis abbreviates its labels: `"normal"` (the default)
+      abbreviates each on its own, and `"smallest"` writes the labels of
+      1,000 or more in the unit of the smallest of them ("1.5k", "20k",
+      …).
+  */
+  tickSuffix?: "normal" | "smallest";
+  /**
+      A unit written around the tick labels: `prefix` before each (such as
+      a currency sign) and `suffix` after it (such as " °C"), on the label
+      at the axis's far end only (`position: "top"`, the default: the
+      topmost on a vertical axis, the rightmost on a horizontal one), so
+      the unit is read once, or on every label (`position: "all"`).
+      @example
+      {yConfig: {tickUnit: {suffix: "%"}}}
+      @example
+      {yConfig: {tickUnit: {prefix: "$", position: "all"}}}
+  */
+  tickUnit?: {prefix?: string; suffix?: string; position?: "all" | "top"};
   /** Tick values of the axis. */
   ticks?: unknown[];
   /**
@@ -347,6 +389,20 @@ export interface AxisConfig {
   */
   domainTicks?: boolean;
   tickSize?: number;
+  /**
+      Whether a time axis labels its ticks in two tiers: each tick with
+      its unit alone (`5`, `Feb`, `Q2`, `3 PM`) and, in a row beneath (a
+      column beside them on a vertical axis), the period holding them,
+      named once ("February 2024", "2024", "Mar 4, 2024") between short
+      dividers. Defaults to `true`; the axis leaves out each name that
+      doesn't fit its period (on a vertical axis, a name needs twice its
+      height along the axis). It falls back to one tier of full dates when
+      no name fits, when its ticks are years, and when `tickFormat` or
+      `levels` is set. `false` always draws one tier.
+      @example
+      {xConfig: {timeLevels: false}}
+  */
+  timeLevels?: boolean;
   /**
       Defines a custom locale object to be used in time scales. Must include
       `dateTime`, `date`, `time`, `periods`, `days`, `shortDays`, `months`, and
@@ -1064,12 +1120,13 @@ export interface PointLabelConfig extends Omit<
 
 /**
     What a `marginalConfig` paint accessor receives: the marginal mark being
-    drawn (a histogram bin, a box or one of its parts, or a density curve).
+    drawn (a histogram bin, a box or one of its parts, a density curve, or a
+    rug tick).
 */
 export interface MarginalMarkDatum {
   /** The axis its strip summarizes: `"x"` (the top strip) or `"y"` (the right). */
   axis: "x" | "y";
-  kind: "histogram" | "box" | "density";
+  kind: "histogram" | "box" | "density" | "rug";
   /** Its series: the legend entry's key, name and color (empty for the single series of every point). */
   series: {key: string; label: string; color: string};
   /** The source rows of the points it summarizes. */
@@ -1086,6 +1143,8 @@ export interface MarginalMarkDatum {
     lowerLimit: number;
     upperLimit: number;
   };
+  /** A rug tick's point: its value along the axis. */
+  tick?: {value: number};
 }
 
 /** A paint value for marginal marks: a constant, or an accessor of the mark and its series' index. */
@@ -1137,6 +1196,8 @@ export interface MarginalConfig extends MarginalPaintConfig {
   };
   /** Density curves (default: filled at `fillOpacity` 0.3, outlined 1.5px in the series' color). */
   density?: MarginalPaintConfig;
+  /** Rug ticks (default: 1px wide in the series' color at `strokeOpacity` 0.7), and `size`, the rug strip's thickness and so each tick's length, in pixels (default `8`; `size` above sizes the other kinds). */
+  rug?: MarginalPaintConfig & {size?: number};
 }
 
 /** An `outlier` setting: on, the rule that finds outliers, or a predicate that flags rows. */
@@ -1742,9 +1803,22 @@ export interface D3plusConfig {
   /**
       How a line crosses a missing value (a skipped step, or a `null`/`NaN`
       value): `true` (the default) or `"solid"` draws straight through,
-      `false` breaks the line, and `"dashed"` breaks it and bridges the gap
-      with a short dash. An object styles the bridge: `stroke`,
-      `strokeDasharray` (default `"2 4"`), `strokeWidth`, and `opacity`.
+      `false` breaks the line, `"dashed"` breaks it and bridges the gap
+      with a short dash, and `"zero"` draws each missing value at 0 (the
+      value axis reaching 0 to show it), on lines and areas; before a
+      series' first value and after its last it stays open. A stacked area
+      stacks a missing value read straight across from the values either
+      side, so the bands above keep their shape, and draws its band across
+      the gap (`true`), leaves it open (`false`, `"dashed"`, or a gap wider
+      than `maxSpan`), or pinches it to 0 (`"zero"`, which stacks 0); it
+      stacks 0 before its first value and after its last. An object
+      styles the bridge:
+      `stroke`, `strokeDasharray` (default `"2 4"`), `strokeWidth`, and
+      `opacity`. Its `maxSpan` bridges only the gaps no wider than it,
+      measured between the points either side (milliseconds on a time axis,
+      the axis's units on a numeric one, steps on a category axis), and
+      leaves wider ones broken: given no style keys, narrow gaps draw
+      straight through.
   */
   connectGaps?: ConnectGaps;
   /**
@@ -2581,23 +2655,29 @@ export interface D3plusConfig {
       Draws the distribution of a Plot's points along its axes: the x values
       in a strip above the plot and the y values in a strip to its right,
       each lined up with its axis. `"histogram"` stacks the points in bins,
-      `"box"` draws a box plot, and `"density"` a kernel density curve; `true`
-      means `"histogram"`. `{x, y}` picks each strip (`false` or leaving one
-      out draws none). Only for a Plot with two continuous axes and no
-      `discrete` axis (Scatter, BubbleChart, ConnectedScatter); on a log or
-      time axis the strip bins and smooths along the axis as drawn. The strips split
+      `"box"` draws a box plot, `"density"` a kernel density curve, and
+      `"rug"` a short tick for each point; `true` means `"histogram"`.
+      `{x, y}` picks each strip (`false` or leaving one out draws none). A
+      rug draws along any axis of any Plot (a LinePlot's values, a
+      BarChart's value axis, and on a category axis a tick for each point
+      at its category's center); the other kinds only for a Plot with two
+      continuous axes and no `discrete` axis (Scatter, BubbleChart,
+      ConnectedScatter). On a log or time axis the strip bins and smooths
+      along the axis as drawn. The strips split
       the points by legend entry in their colors, and draw only the points
-      the chart shows. Hovering a point lights the bins and boxes holding it,
-      and hovering a strip's mark lights its points. Off by default.
+      the chart shows. Hovering a point lights the bins, boxes and ticks
+      holding it, and hovering a strip's mark lights its points. Off by
+      default.
   */
   marginals?:
     | boolean
     | "histogram"
     | "box"
     | "density"
+    | "rug"
     | {
-        x?: false | "histogram" | "box" | "density";
-        y?: false | "histogram" | "box" | "density";
+        x?: false | "histogram" | "box" | "density" | "rug";
+        y?: false | "histogram" | "box" | "density" | "rug";
       };
   /**
       Options for `marginals`: `size`, each strip's thickness in pixels, or
@@ -2609,7 +2689,8 @@ export interface D3plusConfig {
       keys (`fill`, `fillOpacity`, `stroke`, `strokeWidth`, `strokeOpacity`,
       `strokeDasharray`, `opacity`) at the top level style every mark, and
       under `histogram`, `box` (with its `median`, `whisker` and `outlier`
-      parts) or `density`, one kind. Each takes a value or an accessor
+      parts), `density` or `rug` (with its `size`, the ticks' length,
+      default `8`), one kind. Each takes a value or an accessor
       `(d, i)` of the mark (its `series`, `rows`, and `bin` or `box`) and
       its series' index.
   */

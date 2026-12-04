@@ -48,6 +48,7 @@ import {trendDomainValues} from "./trendLines.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {growFromValue} from "./baselineDomain.js";
+import {stackGaps, type StackGap} from "./stackGaps.js";
 
 /** A formatted Plot data row (the PlotDatum shape produced by `formatPlotData`). */
 type Row = Record<string, unknown>;
@@ -64,8 +65,10 @@ interface StackedCtx {
 }
 
 /**
-    Pushes zero-value filler points for any Area series missing from a discrete
-    group, so the d3-stack has a complete grid. Mutates `data` in place.
+    Pushes filler points for any Area series missing from a discrete group,
+    so the d3-stack has a complete grid: at 0, or inside a series' run at
+    what it stacks there (see `stackGaps`), which it returns. Mutates
+    `data` in place.
 */
 function fillMissingAreaPoints(
   viz: VizInstance,
@@ -77,9 +80,11 @@ function fillMissingAreaPoints(
     stackGroup: (d: DataPoint, i: number) => string;
     opp: string | undefined;
   },
-): void {
+): Map<string, Map<number, StackGap>> {
   const {axisData, data, stackData, stackKeys, stackGroup, opp} = ctx;
-  stackData.forEach((g: Row[]) => {
+  const discrete = vizDiscrete(viz);
+  const gaps = stackGaps(viz.schema.connectGaps, stackData, discrete, `${opp}`);
+  stackData.forEach((g: Row[], step: number) => {
     const ids = Array.from(new Set(g.map((d: Row) => d.id)));
     if (ids.length < stackKeys.length) {
       stackKeys.forEach((k: unknown) => {
@@ -88,6 +93,7 @@ function fillMissingAreaPoints(
           const shape = d.shape as string;
           if (shape === "Area") {
             const group = stackGroup(d.data as DataPoint, d.i as number);
+            const gap = gaps.get(`${k}`)?.get(step);
             const fillerPoint: Row = {
               __d3plus__: true,
               data: d.data,
@@ -100,7 +106,9 @@ function fillMissingAreaPoints(
               ids: k,
               shape,
               [vizDiscrete(viz)]: g[0][vizDiscrete(viz)],
-              [opp as string]: 0,
+              [opp as string]: gap?.value ?? 0,
+              gapFill: true,
+              gapOpen: gap?.open ?? false,
             };
             data.push(fillerPoint);
           }
@@ -108,6 +116,7 @@ function fillMissingAreaPoints(
       });
     }
   });
+  return gaps;
 }
 
 /**
@@ -207,6 +216,7 @@ function runStack(
   opp: string | undefined,
   bucketKeys: Set<string>,
   neutral: {keys: Set<string>; rows: Row[]} | null,
+  gaps: Map<string, Map<number, StackGap>>,
 ): number[][][] {
   const order = viz._stackOrder;
 
@@ -262,9 +272,11 @@ function runStack(
           ? orderLast(stackOrder as Parameters<typeof orderLast>[0], bucketKeys)
           : stackOrder) as never,
       )
-      .value(((group: Row[], key: string) => {
+      .value(((group: Row[], key: string, step: number) => {
         const d = group.filter((g: Row) => g.id === key);
-        return d.length ? (d[0][opp as string] as number) : 0;
+        return d.length
+          ? (d[0][opp as string] as number)
+          : (gaps.get(`${key}`)?.get(step)?.value ?? 0);
       }) as never) as unknown as (data: Row[][]) => number[][][]
   )(stackGroupsData);
 }
@@ -288,7 +300,7 @@ function computeStackedDomains(
   );
 
   if (viz._stackShares !== false) stampStackShares(data, opp);
-  fillMissingAreaPoints(viz, {
+  const gaps = fillMissingAreaPoints(viz, {
     axisData,
     data,
     stackData: stackGroupsData,
@@ -321,6 +333,7 @@ function computeStackedDomains(
     opp,
     bucketKeys,
     neutralKeys?.size ? {keys: neutralKeys, rows: axisData} : null,
+    gaps,
   );
   // A stack starts at `growFrom`, when set.
   shiftStack(stackData, growFromValue(viz) ?? 0);

@@ -97,7 +97,7 @@ Body and brain masses span several orders of magnitude, so both axes are `scale:
 
 ## Box plots and density curves
 
-`"box"` draws a box plot per series and `"density"` a kernel density curve per series, each scaled by its share of the points. Give `marginals` an object, `{x, y}`, to pick each strip, and leave one out to draw only the other. `marginalConfig` sets each strip's `size` (pixels, or a share of the chart area's shorter side; `0.15` by default), its `padding` from the plot, and a histogram strip's `binThresholds`. Strips need two continuous axes, so a chart with a category axis draws none.
+`"box"` draws a box plot per series and `"density"` a kernel density curve per series, each scaled by its share of the points. Give `marginals` an object, `{x, y}`, to pick each strip, and leave one out to draw only the other. `marginalConfig` sets each strip's `size` (pixels, or a share of the chart area's shorter side; `0.15` by default), its `padding` from the plot, and a histogram strip's `binThresholds`. These strips need two continuous axes, so a chart with a category axis draws none; a `"rug"` strip, a tick per point, draws along any continuous axis (see [Plot](/core/charts/plot/#rug-marks)).
 
 <Playground chart="Scatter" code={marginalDistributions} controls={["marginals","marginalConfig"]} />
 

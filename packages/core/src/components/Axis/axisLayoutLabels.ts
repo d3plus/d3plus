@@ -9,6 +9,7 @@ import {max} from "d3-array";
 import {fontFamily as d3plusFontFamily} from "@d3plus/text";
 
 import type Axis from "./Axis.js";
+import {insideLabels} from "./axisInside.js";
 import {labelLineHeight} from "./axisLabelLineHeight.js";
 import {axisLabelPosition} from "./axisPeriods.js";
 import {titleRoom} from "./axisTitle.js";
@@ -139,6 +140,8 @@ export function computeBuffers(
 
   if (axis.schema.shape === "Rect") hBuff /= 2;
   if (axis.schema.shape !== "Circle") wBuff /= 2;
+  // Inline labels sit inside the plot, with no ticks reaching out to them.
+  if (insideLabels(axis)) hBuff = 0;
 
   return {hBuff, wBuff};
 }
@@ -492,23 +495,32 @@ export function computeAxisBounds(
   const labeled = axis._limited
     ? textData.some((t: AxisTextDatum) => t.lines.length)
     : textData.length > 0;
+  // Inline labels take no room beside the axis.
+  const inside = insideLabels(axis);
   const bounds: Record<string, number> = (axis._outerBounds = {
-    [height]:
-      (max(textData, (t: AxisTextDatum) =>
-        Math.ceil(labelDepth(t, horizontal) + (t.offset ?? 0)),
-      ) || 0) + (labeled ? p : 0),
+    [height]: inside
+      ? 0
+      : (max(textData, (t: AxisTextDatum) =>
+          Math.ceil(labelDepth(t, horizontal) + (t.offset ?? 0)),
+        ) || 0) + (labeled ? p : 0),
     [width]: rangeOuter[rangeOuter.length - 1] - rangeOuter[0],
     [x]: rangeOuter[0],
   });
 
-  // Outer level rows (see `levels`) lie past the labels' space.
+  // Outer level rows (see `levels`) lie past the labels' space. A
+  // `fixedSize` holds them too, growing only when they don't fit in it.
   const levels = axis._levelLayout;
-  bounds[height] =
-    (typeof axis.schema.fixedSize === "number"
-      ? axis.schema.fixedSize
-      : max([axis.schema.minSize, bounds[height]])!) + (levels?.room ?? 0);
+  const room = levels?.room ?? 0;
+  const fixed = axis.schema.fixedSize;
+  const inner =
+    typeof fixed !== "number"
+      ? max([axis.schema.minSize, bounds[height]])!
+      : levels
+        ? Math.max(fixed - room, bounds[height])
+        : fixed;
+  bounds[height] = inner + room;
   axis._labelSpace = bounds[height];
-  if (levels) levels.start = hBuff + bounds[height] - levels.room;
+  if (levels) levels.start = hBuff + inner;
 
   margin[axis.schema.orient] += hBuff;
   margin[opposite] =
