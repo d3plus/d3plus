@@ -1,0 +1,54 @@
+<!doctype html>
+<html dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Weekly · LinePlot</title>
+    <meta
+      name="description"
+      content="A weekly time axis: weeks that start on Monday are ticked, gridlined and labeled on their Mondays, as the timeline labels them, not on d3's Sundays."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 20px;
+      }
+      .viz {
+        height: 320px;
+      }
+      h3 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h3>Interviews per recruiter by week, weeks starting Monday</h3>
+    <div class="viz" id="mondays"></div>
+  </body>
+
+  <script>
+    const weeks = (y, m, d, n) =>
+      Array.from({length: n}, (_, i) => new Date(y, m, d + 7 * i));
+    const recruiters = ["Alice Chen", "Diego Ruiz", "Hannah Lee"];
+    const count = (i, j) => Math.round(5 + 4 * Math.sin(i * 1.3 + j * 2));
+
+    // Sep 28, 2026 is a Monday.
+    new d3plus.LinePlot()
+      .select("#mondays")
+      .data(
+        weeks(2026, 8, 28, 10).flatMap((week, i) =>
+          recruiters.map((recruiter, j) => ({
+            week,
+            recruiter,
+            interviews: count(i, j),
+          })),
+        ),
+      )
+      .config({groupBy: "recruiter", x: "week", y: "interviews", time: "week"})
+      .render();
+  </script>
+</html>

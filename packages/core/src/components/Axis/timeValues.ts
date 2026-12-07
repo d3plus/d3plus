@@ -138,6 +138,78 @@ export function hasTimeNear(
   return lo < ms.length && ms[lo] <= t + within;
 }
 
+/**
+    The data's time nearest `t` when it falls a whole number of days from
+    `t` at the same time of day, as a weekly date does from d3's Sunday
+    week tick; otherwise `t`. A time hours from `t` (a date stored at
+    another time zone's midnight) leaves `t` on the day it names.
+    @param data The axis's data (Dates or millisecond numbers).
+    @param t The time, in milliseconds.
+    @param within How far from `t` a time may be.
+    @param utc Whether to read times of day in UTC.
+    @private
+*/
+export function snapTimeToData(
+  data: unknown[],
+  t: number,
+  within: number,
+  utc: boolean,
+): number {
+  let ms = sortedMs.get(data);
+  if (!ms) {
+    ms = Float64Array.from(data, Number).sort();
+    sortedMs.set(data, ms);
+  }
+  let lo = 0,
+    hi = ms.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (ms[mid] < t) lo = mid + 1;
+    else hi = mid;
+  }
+  const near = [ms[lo - 1], ms[lo]]
+    .filter(m => m !== undefined && Math.abs(m - t) <= within)
+    .sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0];
+  if (near === undefined || near === t) return t;
+  const clock = (m: number) => {
+    const d = new Date(m);
+    return utc
+      ? [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()]
+      : [d.getHours(), d.getMinutes(), d.getSeconds()];
+  };
+  const [a, b] = [clock(t), clock(near)];
+  return a.every((v, i) => v === b[i]) && t % 1000 === near % 1000 ? near : t;
+}
+
+/**
+    A time axis's ticks that fall within `within` of its data, each moved
+    onto the data's date when it is a whole number of days from it (see
+    {@link snapTimeToData}): d3's week ticks are Sundays, so weeks that start
+    on another day would otherwise be ticked the day before.
+    @param data The axis's data (Dates or millisecond numbers).
+    @param ticks The scale's ticks.
+    @param within How far from a tick its data may be.
+    @param utc Whether to read times of day in UTC.
+    @private
+*/
+export function ticksOnData(
+  data: unknown[],
+  ticks: unknown[],
+  within: number,
+  utc: boolean,
+): unknown[] {
+  const seen = new Set<number>();
+  const out: unknown[] = [];
+  for (const t of ticks) {
+    if (!hasTimeNear(data, +(t as number), within)) continue;
+    const ms = snapTimeToData(data, +(t as number), within, utc);
+    if (seen.has(ms)) continue;
+    seen.add(ms);
+    out.push(ms === +(t as number) ? t : new Date(ms));
+  }
+  return out;
+}
+
 /** Each data array's extent and closest step, by array. */
 const spacing = new WeakMap<unknown[], TimeSpacing>();
 

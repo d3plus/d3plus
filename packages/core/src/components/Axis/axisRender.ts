@@ -19,7 +19,13 @@ import type Axis from "./Axis.js";
 import {brokenScaleTicks, isBrokenScale} from "./axisBreak.js";
 import {ceilPow, fixFloat, floorPow, isNegative} from "./axisRounding.js";
 import {powTicks} from "./powTicks.js";
-import {hasTimeNear, timeDataInDomain, timeDataSpacing} from "./timeValues.js";
+import {
+  axisUtc,
+  hasTimeNear,
+  ticksOnData,
+  timeDataInDomain,
+  timeDataSpacing,
+} from "./timeValues.js";
 import {minorTickCount} from "./axisMinorTicks.js";
 import {slantedLabelBox} from "./axisLabelAngle.js";
 import {labelLineHeight} from "./axisLabelLineHeight.js";
@@ -161,13 +167,14 @@ export function calculateTicks(
     }
   }
 
-  // for time scale, if data array has been provided, filter out ticks that are not in the array
-  if (this.schema.scale === "time" && this._scaleData.length) {
-    const data = this._scaleData;
-    ticks = ticks.filter((t: unknown) =>
-      hasTimeNear(data, +(t as number), maxTimezoneOffset),
+  // for time scale, if data array has been provided, keep the ticks near it
+  if (this.schema.scale === "time" && this._scaleData.length)
+    ticks = ticksOnData(
+      this._scaleData,
+      ticks,
+      maxTimezoneOffset,
+      axisUtc(this),
     );
-  }
 
   return addDomainEnds(this, ticks, domain, scaleClone, !minorTicks);
 }
