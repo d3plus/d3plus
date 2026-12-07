@@ -3,7 +3,7 @@
     and config defaults (sourced from `plotDef`), and the four axes with
     their accessors and grid configs.
 */
-import {colorAssign, colorGray} from "@d3plus/color";
+import {colorGray} from "@d3plus/color";
 import {assign} from "@d3plus/dom";
 import type {DataPoint} from "@d3plus/data";
 
@@ -15,7 +15,6 @@ import {
 } from "../../components/index.js";
 import {accessor, constant} from "../../utils/index.js";
 import {defaultBuffers} from "../plotBuffers/defaultBuffers.js";
-import {linkedColorDefaults} from "../viz/linkGroup.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type Plot from "./index.js";
 import {axisHoverDefaults} from "./axisHoverScene.js";
@@ -134,8 +133,16 @@ export function initPlotDefaults(viz: Plot): void {
     strokeDasharray: "1 1",
   };
   viz._lineMarkerConfig = {
-    fill: (d: DataPoint, i: number) =>
-      colorAssign(viz._id(d, i), linkedColorDefaults(viz)),
+    // A marker takes its line's stroke: a `shapeConfig.Line.stroke` of its
+    // own, else the chart's stroke, which follows `color` and `colorScale`.
+    fill: (d: DataPoint, i: number) => {
+      const config = viz.schema.shapeConfig as Record<string, unknown>;
+      const line = config.Line as Record<string, unknown> | undefined;
+      const stroke = line?.stroke ?? config.stroke;
+      return typeof stroke === "function"
+        ? (stroke as (d: DataPoint, i: number) => unknown)(d, i)
+        : stroke;
+    },
     r: constant(3),
   };
   viz._lineMarkers = defaults.lineMarkers as boolean;

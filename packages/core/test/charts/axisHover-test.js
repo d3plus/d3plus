@@ -21,6 +21,7 @@ import {
 import {
   axisHoverDefaults,
   axisHoverNodes,
+  axisLacksLabels,
   badgeBox,
   badgeRect,
   boxesOverlap,
@@ -305,6 +306,35 @@ it("axisHover: plotEdges, guidePoints and badgeBox place the chrome", () => {
   });
   assert.deepStrictEqual(badgeBox("y2", 60, size, edges), {
     x: 220,
+    y: 50,
+    width: 30,
+    height: 20,
+  });
+});
+
+it("axisHover: badgeBox sits inside the axis line for an axis without labels", () => {
+  const edges = plotEdges({x: 20, y: 10, width: 200, height: 100});
+  const size = {width: 30, height: 20};
+  assert.deepStrictEqual(badgeBox("x", 50, size, edges, true), {
+    x: 35,
+    y: 90,
+    width: 30,
+    height: 20,
+  });
+  assert.deepStrictEqual(badgeBox("x2", 50, size, edges, true), {
+    x: 35,
+    y: 10,
+    width: 30,
+    height: 20,
+  });
+  assert.deepStrictEqual(badgeBox("y", 60, size, edges, true), {
+    x: 20,
+    y: 50,
+    width: 30,
+    height: 20,
+  });
+  assert.deepStrictEqual(badgeBox("y2", 60, size, edges, true), {
+    x: 190,
     y: 50,
     width: 30,
     height: 20,
@@ -758,4 +788,24 @@ it("axisHover: hideOverlappedTicks hides the tick labels under a badge", () => {
     0,
     "a rotated label by its turned bounding box",
   );
+});
+
+it("axisHover: axisLacksLabels finds an axis drawn without tick labels", () => {
+  const nodes = [
+    {
+      type: "group",
+      key: "p1/plot-y-axis",
+      children: [
+        {type: "group", key: "labels", children: [tickLabel("2", "2", 9, 9)]},
+      ],
+    },
+    {
+      type: "group",
+      key: "p1/plot-x-axis",
+      children: [{type: "line", key: "domain", x1: 0, y1: 0, x2: 9, y2: 0}],
+    },
+  ];
+  assert.ok(!axisLacksLabels(nodes, "y"), "a nested tick label");
+  assert.ok(axisLacksLabels(nodes, "x"), "ticks without labels");
+  assert.ok(!axisLacksLabels(nodes, "y2"), "no y2 axis drawn");
 });
