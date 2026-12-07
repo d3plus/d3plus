@@ -744,6 +744,7 @@ export type {
   PlotRect,
 } from "./src/charts/features/annotationFrame.js";
 export {
+  annotationAriaLabel,
   annotationTextNode,
   annotationTextStyle,
   wrapAnnotationText,
@@ -766,10 +767,15 @@ export type {
   Point as CalloutPoint,
 } from "./src/charts/features/calloutLayout.js";
 export {
+  calloutAutoPlaced,
   calloutNodes,
   calloutPicker,
+  calloutRowLayout,
   calloutRowNodes,
+  calloutRowScene,
+  connectorCurves,
 } from "./src/charts/features/calloutScene.js";
+export type {CalloutRowLayout} from "./src/charts/features/calloutScene.js";
 export {
   calloutAnchorRow,
   pickRow,
@@ -778,6 +784,81 @@ export {
 } from "./src/charts/features/calloutSelect.js";
 export type {CalloutPick} from "./src/charts/features/calloutSelect.js";
 export {droplineNodes} from "./src/charts/features/calloutScene.js";
+export {
+  boxGap,
+  CALLOUT_DIRECTIONS,
+  CALLOUT_DISTANCES,
+  calloutSpots,
+  CURVE_DISTANCE,
+  placeCallouts,
+  spotBox,
+} from "./src/charts/features/calloutPlacement.js";
+export type {
+  CalloutObstacles,
+  CalloutPlacement,
+  CalloutRequest,
+  CalloutSpot,
+} from "./src/charts/features/calloutPlacement.js";
+export {
+  connectorCurve,
+  CURVE_BOW,
+  curvedConnector,
+} from "./src/charts/features/calloutCurve.js";
+export type {CurvedConnector} from "./src/charts/features/calloutCurve.js";
+export {sceneObstacles} from "./src/charts/features/annotationObstacles.js";
+export type {SceneObstacles} from "./src/charts/features/annotationObstacles.js";
+export {
+  dropEmptyGroups,
+  finishAnnotations,
+  isDeferred,
+  layoutDeferredAnnotations,
+  placeholderGroup,
+} from "./src/charts/features/annotationDeferred.js";
+export type {DeferredAnnotation} from "./src/charts/features/annotationDeferred.js";
+export {
+  clipPolygon,
+  ellipseAround,
+  enclosure,
+  paddedPoints,
+  pointsBox,
+  polygonPathD,
+} from "./src/charts/features/encloseGeometry.js";
+export type {
+  EncloseMark,
+  EncloseType,
+  Enclosure,
+} from "./src/charts/features/encloseGeometry.js";
+export {
+  ENCLOSE,
+  encloseLabelBox,
+  encloseMarks,
+  encloseMatcher,
+  encloseNodes,
+} from "./src/charts/features/encloseAnnotation.js";
+export {
+  bracketGeometry,
+  bracketNodes,
+} from "./src/charts/features/bracketAnnotation.js";
+export type {BracketGeometry} from "./src/charts/features/bracketAnnotation.js";
+export {
+  BRACKET,
+  bracketAxis,
+  bracketAxisConfig,
+  bracketDepth,
+  bracketLabel,
+  bracketSide,
+  bracketSizes,
+  LABEL_GAP,
+  LABEL_SPACING,
+  labelBand,
+  labelExtent,
+  planBrackets,
+} from "./src/charts/features/bracketLayout.js";
+export type {
+  BracketPlan,
+  BracketSide,
+  BracketSlot,
+} from "./src/charts/features/bracketLayout.js";
 export {
   dashOf,
   expandReferenceBands,
@@ -874,6 +955,7 @@ export {
   plotAnnotationList,
   renderPlotAnnotation,
 } from "./src/charts/features/plotAnnotations.js";
+export type {EmittedAnnotations} from "./src/charts/features/plotAnnotations.js";
 export {
   betweenPoints,
   emitFillBetween,
@@ -3427,15 +3509,20 @@ export {
   withFacetPanel,
 } from "./src/charts/facet/facetPanel.js";
 export {
+  addSides,
   alignInsets,
+  edgeGrowth,
+  edgeReserve,
   expandArea,
   LABEL_COMBOS,
   labelExpansions,
   labelGutter,
   labelKey,
   labelOverhang,
+  NO_EDGE,
   NO_SIDES,
   panelBase,
+  panelEdgeRoom,
   settleExpansion,
 } from "./src/charts/facet/facetGutter.js";
 export {
@@ -3452,17 +3539,23 @@ export type {FacetLayout, PlacedFacet} from "./src/charts/facet/facetLayout.js";
 export {FACET_LAYOUTS} from "./src/charts/facet/facetLayouts.js";
 export {tooltipHeading} from "./src/components/tooltipDom.js";
 export type {FacetLayoutCell} from "./src/charts/facet/facetLayouts.js";
-export type {FacetLabels, FacetSides} from "./src/charts/facet/facetGutter.js";
+export type {
+  EdgeRoom,
+  FacetLabels,
+  FacetSides,
+} from "./src/charts/facet/facetGutter.js";
 export {
   drawChart,
   drawFacets,
   facetAreaMargin,
+  panelLabels,
+} from "./src/charts/facet/drawFacets.js";
+export {
   facetTitleBand,
   facetTitleStyle,
   facetTitleTexts,
-  panelLabels,
   panelTitle,
-} from "./src/charts/facet/drawFacets.js";
+} from "./src/charts/facet/facetTitles.js";
 export {
   listAxis,
   panelAxisConfig,

@@ -16,6 +16,8 @@ import shapeBackgroundImages from "~/examples/core/charts/plot/shape-background-
 import annotations from "~/examples/core/charts/plot/annotations.js?raw";
 import calloutsAndReferenceLines from "~/examples/core/charts/plot/callouts-and-reference-lines.js?raw";
 import referenceStatistics from "~/examples/core/charts/plot/reference-statistics.js?raw";
+import calloutPlacement from "~/examples/core/charts/plot/callout-placement.js?raw";
+import enclose from "~/examples/core/charts/plot/enclose.js?raw";
 import draggableReferenceLines from "~/examples/core/charts/plot/draggable-reference-lines.js?raw";
 import draggableHighlight from "~/examples/core/charts/plot/draggable-highlight.js?raw";
 import draggableStatistic from "~/examples/core/charts/plot/draggable-statistic.js?raw";
@@ -100,9 +102,21 @@ Layer custom shapes over the data with `annotations`. Each entry names a `shape`
 
 ## Callouts and reference lines
 
-The same notes as above, without hand-built shapes. `referenceLines` draws a line across the plot at a value (`dash: true` dashes it) with a label at its end, and `referenceBands` shades the span between two values, labeled in its corner; both sit behind the data (their labels above it, moved clear of the data's labels), and widen the axis to stay in view. A `"Callout"` annotation anchors wrapped text in a box at each row's `x`/`y`, offset by `dx`/`dy` pixels, with a connector ending in an arrowhead (or `marker: "dot"`), and stays inside the plot. `xRef`/`yRef: "plot"` position a callout by fractions of the plot area instead. Colors follow the chart's theme; every style can be overridden.
+The same notes as above, without hand-built shapes. `referenceLines` draws a line across the plot at a value (`dash: true` dashes it) with a label at its end, and `referenceBands` shades the span between two values, labeled in its corner; both sit behind the data (their labels above it, moved clear of the data's labels), and widen the axis to stay in view. A `"Callout"` annotation anchors wrapped text in a box at each row's `x`/`y`, offset by `dx`/`dy` pixels (or placed for you without them; see below), with a connector ending in an arrowhead (or `marker: "dot"`), and stays inside the plot. `xRef`/`yRef: "plot"` position a callout by fractions of the plot area instead. Colors follow the chart's theme; every style can be overridden.
 
 <Playground chart="Plot" code={calloutsAndReferenceLines} controls={["annotations","referenceLines","referenceBands"]} />
+
+## Placed callouts
+
+A callout without `dx` or `dy` finds its own spot: its box goes where it covers the least of the chart, clear of the points and their labels, the lines, the other annotations, and the other callouts, above its anchor when there is room. A box that ends up far from its anchor gets a curved connector; `connectorCurve: true` curves any callout's connector, those with a `dx`/`dy` too, and `false` keeps it straight. Callouts keep their spots through redraws and zooms while those stay clear, and each small-multiples panel places its own. Callouts that set no `priority` are placed first and always drawn; on a small chart, the ones that set a `priority` give way, lowest first (see [Line Plot](/core/charts/line-plot/#callout-priority)). `"Bracket"` annotations mark spans of an axis outside the plot (see [Line Plot](/core/charts/line-plot/#brackets)).
+
+<Playground chart="Plot" code={calloutPlacement} controls={["annotations"]} />
+
+## Enclosures
+
+An `"Enclose"` annotation outlines the marks it names, by `ids` (the `groupBy` values) or by a `filter` on the data rows, `padding` pixels clear of each. `type` picks the outline: `"hull"` (the default) follows the marks, `"ellipse"` turns along their spread, and `"rect"` boxes them. Its `label` sits at the open spot inside it nearest the marks' middle (or just outside it when there is none). It draws behind the data, its label above, and follows a zoom. A screen reader reads it as an image named by its label.
+
+<Playground chart="Plot" code={enclose} controls={["annotations"]} />
 
 ## Statistic reference lines
 

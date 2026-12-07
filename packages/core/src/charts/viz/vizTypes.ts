@@ -32,6 +32,7 @@ import type {
   SwarmState,
 } from "../Plot/swarm.js";
 import type {MarginalLayout} from "../Plot/marginalLayout.js";
+import type {BracketPlan, BracketSide} from "../features/bracketLayout.js";
 import type {PlotOutlier} from "../Plot/outlierDetect.js";
 import type {ShapeEmitter} from "../features/shapeEmit.js";
 import type {BarSpanLayout} from "../Plot/barWidth.js";
@@ -709,6 +710,10 @@ export interface VizInstance {
   _plotInsetTop?: number;
   /** The marginal strips a Plot draws this render, and the room they take (see `Plot/marginalLayout.ts`). */
   _plotMarginals?: MarginalLayout | null;
+  /** The rows a Plot's bracket annotations take outside its plot area this render (see `features/bracketLayout.ts`). */
+  _plotBrackets?: BracketPlan | null;
+  /** Which sides a small-multiples panel draws its brackets on, while one draws: a side set `false` is left to the grid's outer edge. */
+  _facetBrackets?: Partial<Record<BracketSide, boolean>>;
   /** The rows `outlier` flags this render, keyed by source row (see `Plot/outlierDetect.ts`). */
   _plotOutliers?: Map<DataPoint, PlotOutlier>;
   /**
