@@ -68,7 +68,7 @@ export interface AxisLevelLayout {
   /**
       Where each divider sits along the axis, the outermost row it reaches,
       and whether it starts at the first row, clear of the tick labels
-      (a time tier's dividers sit at ticks, under their labels).
+      (a time tier's).
   */
   dividers: {at: number; row: number; clear?: boolean}[];
   /** The room every row takes together. */

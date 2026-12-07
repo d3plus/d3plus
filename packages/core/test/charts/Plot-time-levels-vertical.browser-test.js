@@ -80,7 +80,9 @@ for (const renderer of ["svg", "canvas"]) {
       `${vertical("monthly")}
       const state = axisState(chart);
       const y = d => chart._yAxis._getPosition(d);
-      state.starts = [2023, 2024].map(year => y(new Date(year, 0, 1)));
+      state.starts = [2023, 2024].map(
+        year => (y(new Date(year - 1, 11, 1)) + y(new Date(year, 0, 1))) / 2,
+      );
       return state;`,
       {renderer},
     );
@@ -91,7 +93,7 @@ for (const renderer of ["svg", "canvas"]) {
       r.ticks.length > 2 && r.ticks.every(t => /^[A-Z][a-z]{2}$/.test(t)),
       r.ticks.join(", "),
     );
-    // The months are categories: a divider sits at each January.
+    // The months are categories: a divider sits between each December and January.
     assert.strictEqual(r.at.length, 2);
     r.at.forEach(at =>
       near(Math.min(...r.starts.map(s => Math.abs(s - at))), 0, "at a year"),
@@ -118,7 +120,13 @@ for (const renderer of ["svg", "canvas"]) {
 
   it(`vertical: Date categories name their months beside the days (${renderer})`, async () => {
     const r = await page(
-      `${vertical("daily", "", "BarChart")} return axisState(chart);`,
+      `${vertical("daily", "", "BarChart")}
+      const state = axisState(chart);
+      const axis = chart._yAxis;
+      const band = axis._d3Scale.bandwidth ? axis._d3Scale.bandwidth() / 2 : 0;
+      const y = d => axis._getPosition(d) + band;
+      state.between = (y(new Date(2024, 0, 31)) + y(new Date(2024, 1, 1))) / 2;
+      return state;`,
       {renderer},
     );
     assert.deepStrictEqual(r.outer, ["February 2024", "January 2024"]);
@@ -127,6 +135,8 @@ for (const renderer of ["svg", "canvas"]) {
       r.ticks.join(", "),
     );
     assert.strictEqual(r.at.length, 1, "one divider, between the months");
+    // Halfway between January's last day and February's first.
+    near(r.at[0], r.between, "between Jan 31 and Feb 1");
   });
 
   it(`vertical: a short chart falls back to one tier (${renderer})`, async () => {

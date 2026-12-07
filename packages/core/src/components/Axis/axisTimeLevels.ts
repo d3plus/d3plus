@@ -370,9 +370,9 @@ function continuousSpans(
 /**
     The periods a category axis of Dates shows: its runs of neighboring
     categories in the same period, each across its categories' steps, and
-    a divider at each run's first category but the first's. The first and
-    last runs may hold only part
-    of their periods; the ones between hold all of theirs that the data has.
+    a divider between each two neighboring runs. The first and last runs
+    may hold only part of their periods; the ones between hold all of
+    theirs that the data has.
 */
 function categorySpans(
   axis: Axis,
@@ -400,14 +400,11 @@ function categorySpans(
     const [lo, hi] = groupSpan(group, centers, step, range);
     return {start: group.value as Date, lo, hi};
   });
-  // A divider sits at the first category in time of the later period of
-  // each two neighbors, whichever way the axis runs.
-  const dividers = groups.slice(1).map((group, k) => {
-    const before = groups[k];
-    return +(group.value as Date) > +(before.value as Date)
-      ? centers[group.first]
-      : centers[before.last];
-  });
+  // A divider sits where one period's categories end and the next's
+  // begin, halfway between their neighboring categories.
+  const dividers = groups
+    .slice(1)
+    .map((group, k) => (centers[groups[k].last] + centers[group.first]) / 2);
   return {periods, dividers};
 }
 

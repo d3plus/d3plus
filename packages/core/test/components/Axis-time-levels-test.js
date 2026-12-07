@@ -205,7 +205,7 @@ it("months over years, and hours over days", () => {
   );
 });
 
-it("Date categories: month names over years, divided at each year's first month", () => {
+it("Date categories: month names over years, divided between December and January", () => {
   const domain = Array.from({length: 30}, (_, i) => new Date(2023, i, 1));
   const axis = new AxisBottom()
     .scale("point")
@@ -224,11 +224,14 @@ it("Date categories: month names over years, divided at each year's first month"
     layout.rows[0].boxes.map(b => b.text),
     ["2023", "2024", "2025"],
   );
-  // Each divider sits at January.
+  // Each divider sits halfway between December and January.
   const at = d => axis._getPosition(d);
   assert.deepStrictEqual(
     layout.dividers.map(d => d.at),
-    [at(domain[12]), at(domain[24])],
+    [
+      (at(domain[11]) + at(domain[12])) / 2,
+      (at(domain[23]) + at(domain[24])) / 2,
+    ],
   );
 });
 
