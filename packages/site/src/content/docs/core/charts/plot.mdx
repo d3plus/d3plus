@@ -42,6 +42,7 @@ import aspectRatio from "~/examples/core/charts/plot/aspect-ratio.js?raw";
 import outliers from "~/examples/core/charts/plot/outliers.js?raw";
 import outlierMethods from "~/examples/core/charts/plot/outlier-methods.js?raw";
 import outlierStyling from "~/examples/core/charts/plot/outlier-styling.js?raw";
+import plotControls from "~/examples/core/charts/plot/controls.js?raw";
 
 Creates an x/y plot based on an array of data.
 
@@ -254,6 +255,12 @@ When the points leave a corner of the plot empty, the legend is drawn there, ove
 When `color` is a category that isn't one of the `groupBy` levels, here each country's point is colored by its region, the legend shows one entry per category, labelled by the category. Click an entry to hide every point in that region (click again to bring them back), shift+click it to show only that region, or hover it to highlight the region's points. When `color` returns actual CSS colors there is no category to name, so the legend stays hidden.
 
 <Playground chart="Plot" code={colorByCategory} controls={["color","groupBy","legend","legendPosition"]} />
+
+## Controls
+
+`controls` switches what a plot shows from buttons, dropdowns, checkboxes, sliders, and text inputs: here buttons at the top-right switch the measure, and checkboxes in the "More Controls" (⋯) menu pick the plans to show. Each control merges its chosen option's `config` into the chart, and a control's `filter` applies on top of the chart's own. See [Viz controls](/core/charts/viz/#controls) for every type and placement.
+
+<Playground chart="Plot" code={plotControls} controls={[]} />
 
 ## Plot background
 

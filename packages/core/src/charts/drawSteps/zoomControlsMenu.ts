@@ -10,7 +10,11 @@
     and returns focus to the button, and a click outside or Tab away closes
     it. Picking an item runs
     its action (the panel's own delegated handlers match the item by its
-    class) and closes the menu.
+    class) and closes the menu, except a control's checkbox item, which
+    stays open for the next. A control's form element (a dropdown, slider,
+    or text input) is reached by the arrow keys like an item, and keeps the
+    keys it uses itself: Home and End, Left and Right, and Alt+Down to open
+    a dropdown.
 
     The menu's open state lives only in the DOM (its `display` and the
     button's `aria-expanded`), never in the generated html, so opening it
@@ -39,7 +43,9 @@ function toggleOf(root: HTMLElement): HTMLElement | null {
 }
 
 function menuItems(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(".zoom-menu-item"));
+  return Array.from(
+    root.querySelectorAll<HTMLElement>(".zoom-menu-item, .zoom-menu-field"),
+  );
 }
 
 /** Whether the menu inside `root` is open. */
@@ -121,6 +127,10 @@ function onMenuKeydown(viz: Viz, e: Event): void {
     e.preventDefault();
     items[(i + items.length) % items.length]?.focus();
   };
+  // A form element keeps the keys it uses itself.
+  const field = (e.target as Element).classList.contains("zoom-menu-field");
+  if (field && ((e as KeyboardEvent).altKey || key === "Home" || key === "End"))
+    return;
   if (key === "ArrowDown") focusAt(index + 1);
   else if (key === "ArrowUp") focusAt(index - 1);
   else if (key === "Home") focusAt(0);
@@ -163,7 +173,11 @@ export function zoomMenuEvents(
     ".zoom-menu-item": {
       click: (e: Event) => {
         const root = rootOf(e.target);
-        if (root) closeZoomMenu(viz, root, true);
+        // A checkbox stays open for the next one.
+        const check = (e.target as Element).closest(
+          '.d3plus-control-option[role="menuitemcheckbox"]',
+        );
+        if (root && !check) closeZoomMenu(viz, root, true);
       },
       // Hovering an item focuses it, so the pointer and the keyboard share one highlight.
       mouseover: (e: Event) =>

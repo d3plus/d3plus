@@ -212,6 +212,23 @@ This is on by default. To keep every legend in its margin, set `legendInset` to 
 
 See the [Plot legend inset](/core/charts/plot/#legend-inset) and [Network legend inset](/core/charts/network/#legend-inset) stories.
 
+### In another element
+
+`legendTarget` (a selector or an element) draws the legend in another element
+on the page, such as a sidebar beside the chart, and the chart takes its
+margin back. Hovering, clicks, tooltips, Back, and the keyboard (a Tab stop of
+its own) work as they do inside the chart, and linked charts follow it. It
+shows even where the chart hides its legend by default, unless `legend` is
+`false`. It lays out at the element's width with the chart's `legendConfig`;
+without a `direction` or `align` there, it is a column down an element taller
+than it is wide, and centered rows otherwise. Saved images draw it back in, on
+the side `legendPosition` names. See the
+[legend in another element example](/core/charts/viz/#legend-in-another-element).
+
+```jsx
+<BarChart config={{data, groupBy: "id", x: "year", y: "value", legendTarget: "#sidebar"}} />
+```
+
 ## Zooming
 
 Geomap points, and Network and Rings nodes, grow as you zoom in. The size legend doesn't grow with them. Instead it keeps its circles the same size and relabels them with the values those circle sizes now represent on screen, rounded to a clean number. The legend stays accurate at every zoom level and always fits in its space. Try zooming the [Geomap point size legend](/core/charts/geomap/#point-size-legend) story.
