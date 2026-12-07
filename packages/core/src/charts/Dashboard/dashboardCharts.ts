@@ -37,6 +37,7 @@ export interface DashboardChild {
     inherited: Record<string, unknown>;
     config?: Record<string, unknown>;
     shared?: Record<string, unknown>;
+    controls?: Record<string, unknown>;
   };
   /** The link group the dashboard put the chart in, if it did. */
   linked?: string;
@@ -211,7 +212,8 @@ export function sameValues(
 /**
     Applies to `child`'s chart what the dashboard passes down (`inherited`:
     its renderer, theme, and locale), then `shared` (the dashboard's
-    `chartConfig`), then the chart's own config, when any of them has
+    `chartConfig`), then the chart's own config, then `controls` (the
+    `chartConfig` the dashboard's `controls` set), when any of them has
     changed since they were last applied: the later ones win where they set
     the same key.
 */
@@ -219,18 +221,21 @@ export function applyChartConfig(
   child: DashboardChild,
   inherited: Record<string, unknown>,
   shared: Record<string, unknown> | undefined,
+  controls?: Record<string, unknown>,
 ): void {
   const last = child.applied;
   if (
     last &&
     last.shared === shared &&
     last.config === child.config &&
+    last.controls === controls &&
     sameValues(last.inherited, inherited)
   )
     return;
   const base = {...inherited, ...shared};
   if (Object.keys(base).length) child.chart.config(base);
   if (child.config) child.chart.config(child.config);
-  child.applied = {inherited, config: child.config, shared};
+  if (controls) child.chart.config(controls);
+  child.applied = {inherited, config: child.config, shared, controls};
   child.dirty = true;
 }

@@ -10,6 +10,7 @@ import tooltipDeepestLevel from "~/examples/guides/interactivity/tooltip-deepest
 import axisTooltips from "~/examples/guides/interactivity/axis-tooltips.js?raw";
 import zoomWithoutButtons from "~/examples/guides/interactivity/zoom-without-buttons.js?raw";
 import boxAndLassoSelection from "~/examples/guides/interactivity/box-and-lasso-selection.js?raw";
+import controls from "~/examples/guides/interactivity/controls.js?raw";
 
 D3plus charts are interactive out of the box: hovering a shape highlights it and
 shows a tooltip, and a legend lets viewers toggle series. Everything below works
@@ -366,6 +367,69 @@ names how it is drawn ([cursor and mode classes](/core/components/timeline/#curs
 When points move between periods as the timeline plays, they leave **motion
 trails** by default, and `trailPersist` can keep the whole path visible. See
 **Guides → Animation**.
+
+## Controls
+
+`controls` gives viewers buttons, dropdowns, checkboxes, sliders, and text
+inputs that change the chart. Choosing an option merges its `config` into the
+chart's and redraws it, the same as calling `config()` yourself:
+
+```js
+controls: [
+  {
+    type: "buttons",                 // or "select", "checkbox"
+    label: "Measure",
+    options: [
+      {label: "Visits", config: {y: "visits"}},
+      {label: "Minutes", config: {y: "minutes"}},
+    ],
+  },
+  {
+    type: "slider",                  // or "text"
+    label: "From month",
+    min: 1, max: 11, step: 1,
+    config: month => ({filter: d => d.month >= month}),
+  },
+]
+```
+
+- **`value`** sets the option (by its `value`, else its `label`), the checked
+  options, the number, or the text a control starts with; by default the first
+  option, nothing checked, the slider's `min`, or no text. The chart draws with
+  it from the start, and the control keeps showing its value however the chart
+  redraws.
+- **Filters stack.** A control's `filter` applies on top of the chart's own
+  `filter` and every other control's, and outlasts a drill-down. A checkbox
+  shows the rows any of its checked options' filters keeps (with none
+  checked, it filters nothing).
+- **Checkboxes** merge their checked options' configs in order; a key that no
+  checked option sets any more goes back to what it was.
+- **Sliders and text inputs** apply when the reader is done: a slider once
+  released (or stepped with a key), showing its value as it is dragged
+  (`format` sets the readout), and a text input on Enter or once left.
+- **Back and announcements**: every change goes on the chart's Back history,
+  so Back puts the control's earlier value back, and keyboard navigation's
+  live region announces it ("Measure: Visits", "From month: 4", "Americas
+  checked"). Changes in a row to the same control (the same option, for a
+  checkbox) are one Back step, back to its value before them, and none when
+  they end where they started; `history: false` on a control keeps its
+  changes off the history (they are still announced).
+- **Placement**: controls sit in the More Controls (⋯) menu by default, under
+  a Controls section after Zoom, Range, and Select, each under its label; the
+  menu shows for them even on a chart that doesn't zoom. `controlsConfig:
+  {position: "top-left"}` or `"top-right"` (or a control's own `position`)
+  moves them beside the chart's other controls; at the top-right they sit left
+  of the zoom buttons, and fold into the menu when there's no room.
+- **Keyboard and screen readers**: every control is a real button, checkbox,
+  `<select>`, or `<input>` with its label; in the menu, the arrow keys move
+  between options and fields, and options are radio or checkbox menu items.
+  Controls take the chart's `theme`, dark included.
+
+On a [Dashboard](/core/charts/dashboard/#controls), the controls drive every
+chart: `chartConfig` in a control applies to each one over its own config,
+and a filter filters them all.
+
+<Playground chart="LinePlot" code={controls} controls={[]} height={340} />
 
 ## Zoom & pan
 

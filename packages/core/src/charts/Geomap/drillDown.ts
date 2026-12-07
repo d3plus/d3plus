@@ -14,7 +14,7 @@ import type {DataPoint} from "@d3plus/data";
 
 import {computeTimeFilter} from "../pipeline/preDrawData.js";
 import {GROUP_DEPTH_KEY, GROUP_LABEL_KEY} from "../viz/groupRow.js";
-import {isLegendEntry} from "../viz/history.js";
+import {isDrillEntry} from "../viz/history.js";
 import type {
   DrillDownHistoryEntry,
   HistoryEntry,
@@ -105,8 +105,8 @@ export function levelFeatures(
 export function drillEntries(
   history: HistoryEntry[] | undefined,
 ): DrillDownHistoryEntry[] {
-  return (history ?? []).filter(
-    (e): e is DrillDownHistoryEntry => !isLegendEntry(e),
+  return (history ?? []).filter((e): e is DrillDownHistoryEntry =>
+    isDrillEntry(e),
   );
 }
 

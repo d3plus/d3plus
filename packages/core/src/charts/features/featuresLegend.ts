@@ -34,6 +34,12 @@ import {effectiveDuration} from "../viz/reducedMotion.js";
 import {swatchOutline} from "./swatchPaint.js";
 import type {SwatchOutline} from "./swatchPaint.js";
 import {chartWidth} from "../viz/letterbox.js";
+import {
+  legendTargetElement,
+  legendTargetHeight,
+  legendTargetWidth,
+  targetLegendShown,
+} from "./legendTarget.js";
 
 /** The legend's rolled-up entries, with the key and paint accessors its render reuses. */
 export interface LegendData {
@@ -59,7 +65,8 @@ export function buildLegendData(viz: VizInstance): LegendData {
 
   // A legend set to a constant false never shows, so it needs no entries.
   const never = constantValue(viz.schema.legend);
-  if (never && !never.value) return {legendData: [], legendKey, getAttr};
+  if (never && !never.value && !targetLegendShown(viz))
+    return {legendData: [], legendKey, getAttr};
 
   const rollupData = legendRows(viz);
   const groups = new Map<string, {leaves: DataPoint[]; color: unknown}>();
@@ -143,7 +150,7 @@ function legendCornerClearance(
 }
 
 /** Where and how the legend lays itself out for one render. */
-interface LegendFrame {
+export interface LegendFrame {
   x: number;
   y: number;
   width: number;
@@ -155,14 +162,16 @@ interface LegendFrame {
 }
 
 /**
-    Configures and renders the chart's `_legendClass` Legend instance in
-    compute mode (Legend contributes to the scene via its `toScene()`,
-    collected on Viz.toScene) into `frame`.
+    Configures and renders the chart's `_legendClass` Legend instance (or
+    `legend`, drawn into `group`) in compute mode (Legend contributes to the
+    scene via its `toScene()`, collected on Viz.toScene) into `frame`.
 */
-function paintLegend(
+export function paintLegend(
   viz: VizInstance,
   built: LegendData,
   frame: LegendFrame,
+  legend: Legend = viz._legendClass!,
+  group?: Element,
 ): void {
   const {legendData, legendKey, getAttr} = built;
 
@@ -198,16 +207,18 @@ function paintLegend(
   // Once Legend is fully compute-only the elem wrapper can go. The translate
   // is set without a transition: Legend.toScene reads it back as soon as the
   // draw finishes, and the scene renderer does the animating.
-  const legendGroup = elem("g.d3plus-viz-legend", {
-    condition: frame.visible && !viz.schema.legendConfig.select,
-    enter: transform,
-    parent: viz._select as unknown as D3Selection,
-    duration: 0,
-    update: transform,
-  }).node();
+  const legendGroup =
+    group ??
+    elem("g.d3plus-viz-legend", {
+      condition: frame.visible && !viz.schema.legendConfig.select,
+      enter: transform,
+      parent: viz._select as unknown as D3Selection,
+      duration: 0,
+      update: transform,
+    }).node();
 
-  viz
-    ._legendClass!.renderMode("compute")
+  legend
+    .renderMode("compute")
     .id(legendKey)
     .align(frame.align)
     .direction(frame.direction)
@@ -307,15 +318,15 @@ function paintTopLegend(
     `.legendPosition(false)` is an actual hide signal (the legend's render
     runs against [] data, which exits any prior DOM and emits no scene).
 */
-function legendVisible(viz: VizInstance, built: LegendData): boolean {
+export function legendVisible(viz: VizInstance, built: LegendData): boolean {
   const config = resolveSpec(viz);
   const position = sanitizePosition(
     viz.schema.legendPosition.bind(viz)(config),
     viz,
   );
-  return position === false
-    ? false
-    : Boolean(viz.schema.legend.bind(viz)(config, built.legendData));
+  if (position === false) return false;
+  if (targetLegendShown(viz)) return built.legendData.length > 0;
+  return Boolean(viz.schema.legend.bind(viz)(config, built.legendData));
 }
 
 /**
@@ -352,15 +363,49 @@ export function paintLegendInset(
 }
 
 /**
+    Lays the legend out for the `legendTarget` element (see
+    `legendTarget.ts`) at its width and with the chart's `legendConfig`, as
+    the in-chart legend lays out. Where `legendConfig` sets no `direction`
+    or `align`, it is a column down an element taller than it is wide (a
+    sidebar), else centered rows wrapping to its width, as tall as the
+    element (or the chart, while the element is only as tall as the legend).
+*/
+function paintTargetLegend(
+  viz: VizInstance,
+  built: LegendData,
+  element: HTMLElement,
+): void {
+  const width = legendTargetWidth(element, chartWidth(viz));
+  const own = legendTargetHeight(element, viz._legendTarget?.host, 0);
+  const column = own > width;
+  paintLegend(viz, built, {
+    x: 0,
+    y: 0,
+    width,
+    height: own || viz.schema.height,
+    align: column ? "left" : "center",
+    direction: column ? "column" : "row",
+    verticalAlign: "top",
+    visible: legendVisible(viz, built),
+  });
+}
+
+/**
     Positions and renders the legend, then returns the margin claim derived
     from the outerBounds it just measured. Claims nothing while the legend
-    is being laid out for the chart's interior.
+    is being laid out for the chart's interior, or drawn in another element
+    (`legendTarget`).
 */
 function renderLegendFeature(
   viz: VizInstance,
   built: LegendData,
   layoutMargin: Required<MarginClaim>,
 ): FeatureLayout {
+  const target = legendTargetElement(viz);
+  if (target) {
+    paintTargetLegend(viz, built, target);
+    return {panel: null, margin: {}};
+  }
   if (isInsetPending(viz, "legend")) {
     paintLegendInset(
       viz,
@@ -459,6 +504,7 @@ export const legendFeature: FeatureModule = {
     "legendPadding",
     "legendPosition",
     "legendSort",
+    "legendTarget",
   ],
   layout: ({
     viz,
