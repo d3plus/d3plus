@@ -62,6 +62,7 @@ const axisSchema: ConfigField[] = [
   {key: "minorGrid", coerce: "identity", default: false},
   {key: "minorTicks", coerce: "identity"},
   {key: "minSize", coerce: "identity"},
+  {key: "outerSize", coerce: "identity", default: 0},
   {key: "padding", coerce: "identity", default: 5},
   {key: "paddingInner", coerce: "identity", default: 0.1},
   {key: "paddingOuter", coerce: "identity", default: 0.1},
@@ -134,6 +135,8 @@ export default class Axis extends BaseClass {
   _labelSpace?: number;
   /** The outer level rows the last layout pass laid out (see `levels`). */
   _levelLayout?: AxisLevelLayout;
+  /** How far past the axis line the room `outerSize` keeps starts, as the last layout pass left it. */
+  _outerStart?: number;
   /**
       The label that writes the axis's unit at `tickUnit.position: "top"`: the
       top of the labels drawn, once the paint pass knows them (see

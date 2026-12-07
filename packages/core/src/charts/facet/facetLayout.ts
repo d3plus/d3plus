@@ -112,10 +112,11 @@ export function layoutDimensions(
 /**
     Lays panels out on a map-shaped grid: panel `i` in the cell at
     `places[i]`, every cell the same size, empty cells left empty. A panel
-    with no panel directly to its left or below it is on that edge: it is
-    widened by `gutter.left`, or deepened by `gutter.bottom`, reaching into
-    the empty cell beside it (or the grid's gutter) for the axis labels only
-    edge panels draw. The rightmost column is widened by `gutter.right`.
+    with no panel directly to its left, below it, or above it is on that
+    edge: it is widened by `gutter.left`, or deepened by `gutter.bottom` (or
+    upward by `gutter.top`), reaching into the empty cell beside it (or the
+    grid's gutter) for the axis labels only edge panels draw. The rightmost
+    column is widened by `gutter.right`.
     @param places Each panel's row and column.
     @param grid The grid's row and column counts (see `layoutDimensions`).
     @param area The box the grid fills.
@@ -136,9 +137,10 @@ export function layoutGridCells(
     0,
     (area.width - gutter.left - gutter.right - (columns - 1) * padX) / columns,
   );
+  const top = gutter.top ?? 0;
   const cellH = Math.max(
     0,
-    (area.height - gutter.bottom - (rows - 1) * pad) / rows,
+    (area.height - gutter.bottom - top - (rows - 1) * pad) / rows,
   );
   const filled = new Set(places.map(p => `${p.row},${p.column}`));
   const has = (row: number, column: number) => filled.has(`${row},${column}`);
@@ -155,12 +157,13 @@ export function layoutGridCells(
       row,
       column,
       x: edges.left ? x - gutter.left : x,
-      y: area.y + row * (cellH + pad),
+      y: area.y + top + row * (cellH + pad) - (edges.top ? top : 0),
       width:
         cellW +
         (edges.left ? gutter.left : 0) +
         (column === columns - 1 ? gutter.right : 0),
-      height: cellH + (edges.bottom ? gutter.bottom : 0),
+      height:
+        cellH + (edges.bottom ? gutter.bottom : 0) + (edges.top ? top : 0),
       edges,
     };
   });

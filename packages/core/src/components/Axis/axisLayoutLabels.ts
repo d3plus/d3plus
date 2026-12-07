@@ -14,6 +14,7 @@ import {labelLineHeight} from "./axisLabelLineHeight.js";
 import {axisLabelPosition} from "./axisPeriods.js";
 import {titleRoom} from "./axisTitle.js";
 import {fitLabelRoom} from "./axisLabelRoom.js";
+import {outerRoom} from "./axisLevels.js";
 import {slantedDepth, slantedWrapSize} from "./axisLabelAngle.js";
 import {
   isDiscreteScale,
@@ -507,8 +508,9 @@ export function computeAxisBounds(
     [x]: rangeOuter[0],
   });
 
-  // Outer level rows (see `levels`) lie past the labels' space. A
-  // `fixedSize` holds them too, growing only when they don't fit in it.
+  // Outer level rows (see `levels`) lie past the labels' space, and the
+  // room `outerSize` keeps past them. A `fixedSize` holds the level rows
+  // too, growing only when they don't fit in it.
   const levels = axis._levelLayout;
   const room = levels?.room ?? 0;
   const fixed = axis.schema.fixedSize;
@@ -521,6 +523,8 @@ export function computeAxisBounds(
   bounds[height] = inner + room;
   axis._labelSpace = bounds[height];
   if (levels) levels.start = hBuff + inner;
+  axis._outerStart = hBuff + bounds[height];
+  bounds[height] += outerRoom(axis, hBuff);
 
   margin[axis.schema.orient] += hBuff;
   margin[opposite] =

@@ -8,6 +8,7 @@ import {mergeConfig} from "../../fluent.js";
 import {barSpanAxisConfig} from "./barWidth.js";
 import {openEndAxisConfig, plotBaseline, valueAxis} from "./baselineDomain.js";
 import {periodAxisConfig} from "./periodLabels.js";
+import {bracketAxisConfig} from "../features/bracketLayout.js";
 import {levelAxisConfig, levelDomain} from "./plotLevels.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 
@@ -20,7 +21,9 @@ import type {VizInstance} from "../viz/vizTypes.js";
     wins. When the user's domain leaves an end open, Plot hands the axis the
     domain with that end filled and rounded (see `openDomainEnds.ts`), so the
     axis gets no `rounding` or one-sided `domain` of the user's. Bars on
-    the axis keep its labels at their ticks (see `periodAxisConfig`).
+    the axis keep its labels at their ticks (see `periodAxisConfig`), and the
+    room the chart's brackets take past its labels is kept (see
+    `bracketAxisConfig`).
 */
 export function plotAxisConfig(
   viz: VizInstance,
@@ -30,6 +33,7 @@ export function plotAxisConfig(
   const base = {
     break: brk === undefined ? false : brk,
     ...levelAxisConfig(viz, axis),
+    ...bracketAxisConfig(viz, axis),
   };
   const given = periodAxisConfig(viz, axis, openEndAxisConfig(viz, axis));
   // Lists of level values name a multi-level axis's categories.

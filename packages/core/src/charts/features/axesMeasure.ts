@@ -18,7 +18,7 @@ import {
 } from "../../components/Axis/axisInside.js";
 import {plotAxisConfig} from "../Plot/baselineBreak.js";
 import type {VizInstance as Viz} from "../viz/vizTypes.js";
-import {xRightInset} from "./axesFinal.js";
+import {insetRight, xRightInset} from "./axesFinal.js";
 import {cornerControlsHeight} from "./features.js";
 import type {AxisBounds, YAxisMeasure} from "./axesFinal.js";
 import {
@@ -316,7 +316,7 @@ function measureXTestAxes(
       x2Exists,
       xRangeMax,
       width,
-      insetRight: viz._plotMarginals?.right,
+      insetRight: insetRight(viz),
     },
     xOffsetLeft,
     y2Width,
@@ -456,7 +456,8 @@ function provisionalTopOffset(viz: Viz, inputs: AxisMeasureInputs): number {
     (a constant or a function, as label config accepts) for a label
     centered on its tick, or a whole line for an inline label sitting above
     the top grid line (`tickLabelPosition: "inside"`, on y or y2), plus the
-    chart's own top inset and the room its marginal strip takes.
+    chart's own top inset and the room its marginal strip and the brackets
+    above the plot take.
 */
 function yLabelTopOffset(viz: Viz, yTest: Axis, showY: boolean): number {
   const {fontSize, lineHeight} = yTest.shapeConfig().labelConfig as {
@@ -473,7 +474,12 @@ function yLabelTopOffset(viz: Viz, yTest: Axis, showY: boolean): number {
     : showY
       ? size / 2
       : 0;
-  return room + (viz._plotInsetTop ?? 0) + (viz._plotMarginals?.top ?? 0);
+  return (
+    room +
+    (viz._plotInsetTop ?? 0) +
+    (viz._plotMarginals?.top ?? 0) +
+    (viz._plotBrackets?.room.top ?? 0)
+  );
 }
 
 /** The x axis's height, from a throwaway measure ahead of the joint solve. */

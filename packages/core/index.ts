@@ -140,9 +140,12 @@ export type {LinkConfig, LinkOption} from "./src/charts/viz/linkGroup.js";
 export type {
   Annotation,
   AnnotationRef,
+  AnnotationStrokeStyle,
   AnnotationTextStyle,
   AnnotationValue,
+  BracketAnnotation,
   CalloutAnnotation,
+  EncloseAnnotation,
   QuadrantStyle,
   QuadrantsConfig,
   ReferenceBandConfig,

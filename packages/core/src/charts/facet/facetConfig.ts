@@ -8,7 +8,7 @@ import type {DataPoint} from "@d3plus/data";
 import type {SceneNode, Transform} from "@d3plus/render";
 
 import {fieldAccessor} from "../../utils/fieldAccessor.js";
-import type {FacetSides} from "./facetGutter.js";
+import type {EdgeRoom, FacetSides} from "./facetGutter.js";
 import {resolveFacetLayout} from "./facetLayout.js";
 import type {FacetLayout} from "./facetLayout.js";
 import type {FacetLayoutCell} from "./facetLayouts.js";
@@ -140,6 +140,13 @@ export interface FacetPanelContext {
   shared: boolean;
   /** Whether this panel labels its axes (see `FacetConfig.axes`). */
   labels: {x: boolean; y: boolean};
+  /**
+      Whether this panel draws the room the chart takes above its plot
+      (`top`) and right of it (`right`) that `FacetHooks.edgeRoom` reports:
+      only on the grid's top edge and in its last column when that axis is
+      labeled only on the outer edges, else on every panel. Unset: both.
+  */
+  edgeRoom?: {top: boolean; right: boolean};
   /** The value `FacetHooks.share` returned, when it ran. */
   scales: unknown;
 }
@@ -176,6 +183,14 @@ export interface FacetHooks {
       `facet/facetGutter.ts`).
   */
   insets?: (viz: VizInstance) => FacetSides;
+  /**
+      The room the panel just drawn would take above its plot and right of
+      it, beyond what it drew there, were it on the grid's top edge or in
+      its last column (see `FacetPanelContext.edgeRoom`). When there is
+      some, the grid probes panels drawing it, and adds the room they take
+      to those panels only, so every panel keeps the same plot area.
+  */
+  edgeRoom?: (viz: VizInstance) => EdgeRoom;
   /**
       Adds the chart's own nodes to a panel's chart nodes, right after the
       panel draws (with its state still in place), and returns the panel's

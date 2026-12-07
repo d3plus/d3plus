@@ -7,6 +7,8 @@
     Implementation files in this folder:
       - `applyLayout.ts` — chart-specific `TransformStage`.
       - `emit.ts` — cell rects/circles and their icons.
+      - `hitArea.ts` — the transparent hover target behind each category's
+        cells, covering the gaps between them.
       - `waffleLayout.ts` — pure allocation (largest remainder) and grid math.
       - `tooltip.ts` — the "Value" and "Share" tooltip rows.
       - `arcLayout.ts`, `arcStage.ts`, `arcEmit.ts` — `layout: "arc"`: the

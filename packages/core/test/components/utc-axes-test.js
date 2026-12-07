@@ -27,7 +27,7 @@ import {
   startOfUtcDay,
 } from "../../src/charts/Calendar/calendarDates.ts";
 import {formatFacetValue} from "../../src/charts/facet/facetData.ts";
-import {facetTitleTexts} from "../../src/charts/facet/drawFacets.ts";
+import {facetTitleTexts} from "../../src/charts/facet/facetTitles.ts";
 import {widenToValues} from "../../src/charts/Plot/referenceDomains.ts";
 import {
   projectionPositions,

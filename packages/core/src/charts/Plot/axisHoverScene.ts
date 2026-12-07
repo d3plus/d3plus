@@ -107,25 +107,50 @@ export function guidePoints(
 
 /**
     A badge's box: centered on `at` along its axis, and set just outside the
-    axis line, over the tick labels.
+    axis line, over the tick labels. An axis that draws no tick labels has
+    no room kept outside it, so there the badge sits just inside the line.
     @param axis The axis the badge labels.
     @param at The badge's center along the axis.
     @param size The badge's width and height.
     @param edges The plot area's edges.
+    @param inside Whether the badge sits inside the plot.
 */
 export function badgeBox(
   axis: AxisName,
   at: number,
   size: {width: number; height: number},
   edges: PlotEdges,
+  inside = false,
 ): BadgeBox {
   const {width, height} = size;
-  if (axis === "x") return {x: at - width / 2, y: edges.bottom, width, height};
+  const across = (outer: number, inner: number) => (inside ? inner : outer);
+  if (axis === "x")
+    return {
+      x: at - width / 2,
+      y: across(edges.bottom, edges.bottom - height),
+      width,
+      height,
+    };
   if (axis === "x2")
-    return {x: at - width / 2, y: edges.top - height, width, height};
+    return {
+      x: at - width / 2,
+      y: across(edges.top - height, edges.top),
+      width,
+      height,
+    };
   if (axis === "y")
-    return {x: edges.left - width, y: at - height / 2, width, height};
-  return {x: edges.right, y: at - height / 2, width, height};
+    return {
+      x: across(edges.left - width, edges.left),
+      y: at - height / 2,
+      width,
+      height,
+    };
+  return {
+    x: across(edges.right, edges.right - width),
+    y: at - height / 2,
+    width,
+    height,
+  };
 }
 
 /** Whether a tick's value is `value`: the same number or date, or the same text. */
@@ -175,6 +200,23 @@ export function tickLabelBox(
   walk(group, []);
   if (!boxes.length) return null;
   return boxes.reduce(unionBox);
+}
+
+/**
+    Whether `axis` is drawn without tick labels (an axis's labels sit in its
+    `plot-<axis>-axis` group). False when the axis isn't drawn at all.
+    @param nodes The chart body's scene nodes.
+    @param axis The axis.
+*/
+export function axisLacksLabels(nodes: SceneNode[], axis: AxisName): boolean {
+  const group = nodes.find(n => `${n.key}`.endsWith(`plot-${axis}-axis`));
+  const walk = (node: SceneNode): boolean => {
+    const tick = (node.datum as TickDatum | undefined)?.data;
+    if (node.type === "text" && tick?.tick) return true;
+    const children = (node as {children?: SceneNode[]}).children;
+    return Boolean(children?.some(walk));
+  };
+  return group ? !walk(group) : false;
 }
 
 /** The smallest box holding both `a` and `b`. */
@@ -362,6 +404,7 @@ function badgeNode(
       badge.at,
       {width: width + pad * 2, height: size + pad * 2},
       edges,
+      axisLacksLabels(nodes, badge.axis),
     ),
     tickLabelBox(nodes, badge.axis, badge.value),
     pad,

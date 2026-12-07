@@ -26,9 +26,8 @@ import {collectComputed, makeShape} from "./emitHelpers.js";
 import {discreteAxis, tagHoverTicks} from "./hoverTicks.js";
 import {emitLineLabelConnectors} from "./lineLabels.js";
 import {emitAnnotations} from "./plotAnnotations.js";
+import {dropEmptyGroups, finishAnnotations} from "./annotationDeferred.js";
 import {plotAnnotationFrame} from "./annotationFrame.js";
-import {placeReferenceLabels} from "./referenceLabelPlacement.js";
-import {markBoxes} from "./sceneBounds.js";
 import {emitShape, type ShapeEmitContext} from "./shapeEmit.js";
 import {barHitsFirst} from "../Plot/barHitArea.js";
 import {orderOf} from "../Plot/orderPath.js";
@@ -561,11 +560,12 @@ export function plotEmit(
     xRange,
     yRange,
     x2Height: pCtx.x2Height,
+    y2Width: pCtx.y2Width,
     x2Exists: pCtx.x2Exists,
     y2Exists: pCtx.y2Exists,
     slots: forecast.slots,
   });
-  const frontAnnotations = emitAnnotations(
+  const annotations = emitAnnotations(
     viz,
     out,
     {x, y, frame},
@@ -625,15 +625,9 @@ export function plotEmit(
 
   emitShapeExits(viz, shapeData, shapeConfig);
 
-  // Front annotations go AFTER the shape loop so they render above shapes,
-  // with reference labels moved clear of the data labels.
-  out.push(
-    ...placeReferenceLabels(
-      frontAnnotations,
-      markBoxes(marks, undefined, notText, true),
-      frame.plot,
-    ),
-  );
+  // Front annotations go AFTER the shape loop so they render above shapes.
+  out.push(...finishAnnotations(viz, annotations, {marks, frame}));
+  dropEmptyGroups(out);
 
   // A zoomable plot keeps everything but the axes in one stably-keyed group
   // that clips to the plot rect while zoomed (see `Plot/plotZoom.ts`), so
@@ -663,20 +657,17 @@ export function plotEmit(
   // Ticks, tick labels, domain bar, title, and end labels render on top of the shapes.
   return [
     ...content,
-    // The marginal strips sit outside the plot area, clear of its clips.
+    // The marginal strips and brackets sit outside the plot area, clear of its clips.
     ...emitMarginals(viz, pCtx.data as PlotDatum[], {
       ...mCtx,
       x2Height: pCtx.x2Height,
     }),
+    ...annotations.outside,
     ...shapeAxes,
     ...axisScenes.rest,
     ...(endLabels ? [endLabels] : []),
   ];
 }
-
-/** Whether a node is neither a group nor text, so `markBoxes` skips it when collecting label boxes. */
-const notText = (node: SceneNode): boolean =>
-  node.type !== "group" && node.type !== "text";
 
 /** Removes the axis-tagged nodes from `nodes` (from index `start` on) and returns them. */
 function takeAxisNodes(nodes: SceneNode[], start: number): SceneNode[] {
