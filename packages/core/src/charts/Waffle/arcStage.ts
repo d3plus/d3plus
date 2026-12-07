@@ -36,6 +36,8 @@ export interface WaffleArc {
   majorityAngle: number | null;
   /** The seats' diameter. */
   size: number;
+  /** The seats on each ring, innermost first. */
+  perRing: number[];
 }
 
 /** A placed cell: its ring and place on it, and its square's top-left corner and side. */
@@ -138,6 +140,7 @@ export function waffleArcLayout(
       majority,
       majorityAngle: majorityAngle(seats, majority),
       size,
+      perRing,
     },
     places,
   };
