@@ -53,6 +53,7 @@ import {
 import type {VizInstance} from "../viz/vizTypes.js";
 import {resolveSpec} from "./resolveSpec.js";
 import {chartWidth} from "../viz/letterbox.js";
+import {legendTargetElement} from "../features/legendTarget.js";
 
 /**
     The default inset region: the chart area (or `bounds`, in surface
@@ -117,13 +118,16 @@ function isAutoPosition(
 /**
     The candidates this draw may place inside the chart, in priority order.
     Only a legend or colorScale whose position is `"auto"` (the default) is
-    a candidate: one the user put on a side (or hid) stays where they put it.
+    a candidate: one the user put on a side (or hid, or in another element
+    with `legendTarget`) stays where they put it.
 */
 function insetCandidates(viz: VizInstance): InsetKey[] {
   return INSET_PRIORITY.filter(key => {
     if (key === "legend")
       return (
-        isAutoPosition(viz, viz.schema.legendPosition) && legendCouldFit(viz)
+        !legendTargetElement(viz) &&
+        isAutoPosition(viz, viz.schema.legendPosition) &&
+        legendCouldFit(viz)
       );
     if (key === "colorScale")
       return isAutoPosition(viz, viz.schema.colorScalePosition);

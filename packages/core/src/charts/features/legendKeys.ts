@@ -6,6 +6,7 @@ import type {DataPoint} from "@d3plus/data";
 
 import {constantValue} from "../../utils/constant.js";
 import type {VizInstance} from "../viz/vizTypes.js";
+import {targetLegendShown} from "./legendTarget.js";
 
 /** The functions that read a row's legend paint and key. */
 export interface LegendKeys {
@@ -76,7 +77,7 @@ export function legendRows(viz: VizInstance): DataPoint[] {
 */
 export function legendEntryCount(viz: VizInstance, limit = Infinity): number {
   const never = constantValue(viz.schema.legend);
-  if (never && !never.value) return 0;
+  if (never && !never.value && !targetLegendShown(viz)) return 0;
   const {colorOf, keyOf} = legendKeys(viz);
   const keys = new Set<string>();
   const data: DataPoint[] = viz._legendData || [];

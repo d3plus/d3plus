@@ -13,6 +13,7 @@ import {clientAnchor, surfaceOrigin} from "../viz/pointTooltipAnchor.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {colorScaleBucketOf} from "./colorScaleBucket.js";
 import {keyEntries, keyOf} from "./keyHold.js";
+import {legendTargetSurface} from "./legendTarget.js";
 import type {KeyName} from "./keyHold.js";
 
 type Wrapped = {__d3plus__?: boolean; data?: unknown};
@@ -91,7 +92,9 @@ export function keyTooltipAnchor(
   viz: VizInstance,
   node: SceneNode | null | undefined,
 ): (VirtualElement & {placement: TooltipPlacement}) | undefined {
-  const scene = viz._paintedScene;
+  // A legend drawn in another element (`legendTarget`) anchors in its own scene.
+  const external = node ? legendTargetSurface(viz, node) : undefined;
+  const scene = external?.scene ?? viz._paintedScene;
   const key = node && hoveredKey(node);
   if (!node || !scene || !key) return undefined;
   const entries = keyEntries(scene.root, key);
@@ -108,5 +111,8 @@ export function keyTooltipAnchor(
       : viz._legendClass?.schema?.direction === "column";
   const placement = keyTooltipPlacement(box, scene, vertical);
   const anchor = keyTooltipBox(box, boundsOf(own.points), placement);
-  return {...clientAnchor(anchor, surfaceOrigin(viz)), placement};
+  return {
+    ...clientAnchor(anchor, external?.origin ?? surfaceOrigin(viz)),
+    placement,
+  };
 }

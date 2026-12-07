@@ -18,6 +18,7 @@ import {timelineUtc} from "../Plot/plotRangeBreaks.js";
 import type {VizInstance as Viz} from "../viz/vizTypes.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {keepGroupLevels} from "../viz/groupByLevels.js";
+import {combineFilters, controlsRowFilter} from "../drawSteps/controlsState.js";
 
 /** A time filter synthesized from the chart's `time` key. */
 export type TimeFilterFn =
@@ -34,14 +35,30 @@ export interface VizPreDrawResult {
 }
 
 /**
-    The `filter` the pipeline runs over `viz._data`: the configured `filter`,
+    The configured `filter`, and the filter the chart's `controls` add on
+    top of it (see `controlsRowFilter`).
+*/
+function rowFilter(
+  viz: Viz,
+): ((d: DataPoint, i: number) => boolean) | undefined {
+  return combineFilters(
+    [
+      viz.schema.filter as ((d: DataPoint, i: number) => boolean) | undefined,
+      controlsRowFilter(viz),
+    ],
+    "all",
+  );
+}
+
+/**
+    The `filter` the pipeline runs over `viz._data`: the configured `filter`
+    (with the controls' filter, see `rowFilter`),
     passing the rows the chart has already filtered (see `_filterApplied`).
 */
 export function dataFilter(
   viz: Viz,
 ): ((d: DataPoint, i: number) => boolean) | undefined {
-  const filter = viz.schema.filter as
-    ((d: DataPoint, i: number) => boolean) | undefined;
+  const filter = rowFilter(viz);
   const applied = viz._filterApplied;
   return filter && applied ? (d, i) => applied(d) || filter(d, i) : filter;
 }
@@ -187,8 +204,7 @@ export function drawnRawRows(
       viz._data = data;
     }
   }
-  const filter = viz.schema.filter as
-    ((d: DataPoint, i: number) => boolean) | undefined;
+  const filter = rowFilter(viz);
   const period = timeFilter ? rows.filter(timeFilter) : rows;
   return {
     drawn: filter ? period.filter(filter) : period,

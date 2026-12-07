@@ -10,6 +10,8 @@ import {syncDashboardLegend} from "./dashboardLegend.js";
 import type {LegendHost} from "./dashboardLegend.js";
 import {linkChild} from "./dashboardLink.js";
 import {removeDashboardChart} from "./dashboardRender.js";
+import {passControlsFilter} from "../drawSteps/controlsState.js";
+import type {VizInstance} from "../viz/vizTypes.js";
 
 /**
     What every chart in a dashboard takes from it, before `chartConfig` and
@@ -30,7 +32,8 @@ export function inheritedConfig(dashboard: {
     Readies the dashboard's charts: reads `charts` (tearing down the charts
     no longer listed), applies the dashboard's settings (and, to a nested
     dashboard, its `legendSort`, so one tree lists legend entries alike),
-    `chartConfig`, and each chart's own config, and links the charts.
+    `chartConfig`, each chart's own config, and the `chartConfig` its
+    `controls` set, and links the charts.
 */
 export function prepareCharts(dashboard: LegendHost): void {
   const state = dashboard._dashboard;
@@ -55,8 +58,17 @@ export function prepareCharts(dashboard: LegendHost): void {
         ? {...inherited, legendSort: dashboard.schema.legendSort}
         : inherited,
       shared,
+      (dashboard as unknown as VizInstance)._controlsChartConfig,
     );
     linkChild(dashboard, child);
+    // The dashboard's controls filter every chart's rows.
+    if (
+      passControlsFilter(
+        dashboard as unknown as VizInstance,
+        child.chart as unknown as VizInstance,
+      )
+    )
+      child.dirty = true;
   }
 }
 

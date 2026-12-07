@@ -29,6 +29,8 @@ import {
 } from "./zoomRangeRow.js";
 import {chartWidth} from "../viz/letterbox.js";
 import {showsNoData} from "../viz/noData.js";
+import {controlPanelHtml, estimatedControlWidth} from "./controlsMarkup.js";
+import {chartControls, placedControls} from "./controlsState.js";
 export {kebab};
 
 /**
@@ -290,11 +292,12 @@ export function zoomRangeItems(viz: Viz): ZoomRangeItem[] {
 
 /**
     How many zoom buttons (zoom in, zoom out, reset) a chart's panel can
-    show, room permitting: none with `zoomControls: false`, else all three
-    (an overview's range buttons sit to their left).
+    show, room permitting: all three while it shows its zoom controls (see
+    `showsZoomControls`; an overview's range buttons and the `controls`
+    placed at the top-right sit to their left), else none.
 */
 export function panelZoomButtons(viz: Viz): number {
-  return viz.schema.zoomControls === false ? 0 : ZOOM_PANEL_BUTTONS;
+  return showsZoomControls(viz) ? ZOOM_PANEL_BUTTONS : 0;
 }
 
 /** One zoom-control button: its icon key, class, label, icon, and pressed state (for a toggle). */
@@ -419,7 +422,8 @@ export function syncSelectButtons(viz: Viz): void {
 /**
     Shows the icon of a tool in the "More Controls" menu that is on (brush,
     box, or lasso) on that menu's button (pressed), or three dots. A checked
-    range folded into the menu leaves the dots.
+    range folded into the menu, or a control's chosen option, leaves the
+    dots.
 */
 export function syncMoreButton(viz: Viz): void {
   const host = overlayHost(viz);
@@ -428,7 +432,7 @@ export function syncMoreButton(viz: Viz): void {
   );
   if (!host || !btn) return;
   const active = host.querySelector<HTMLElement>(
-    ".d3plus-zoom-menu .zoom-menu-item.active:not(.zoom-menu-range)",
+    ".d3plus-zoom-menu .zoom-menu-item.active:not(.zoom-menu-range):not(.d3plus-control-option)",
   );
   btn.innerHTML = active
     ? [...active.childNodes]
@@ -472,10 +476,17 @@ export function showsZoomControls(viz: Viz): boolean {
 /**
     Whether a chart shows the zoom panel: its zoom controls (see
     `showsZoomControls`), or, with `zoomControls: false`, an overview's
-    range buttons on their own.
+    range buttons on their own, or `controls` placed in the "More Controls"
+    menu or at the top-right, which show whether or not the chart zooms or
+    has data left to show (a control's filter may be what left it none).
 */
 export function showsZoomPanel(viz: Viz): boolean {
   if (showsZoomControls(viz)) return true;
+  if (
+    placedControls(viz, "menu").length ||
+    placedControls(viz, "top-right").length
+  )
+    return true;
   return (
     Boolean(viz.schema.zoom) &&
     !viz._ssr &&
@@ -486,8 +497,9 @@ export function showsZoomPanel(viz: Viz): boolean {
 
 /**
     The zoom panel's measured size (padding included); how many of its zoom
-    buttons and of an overview's range buttons show (the rest sit in the
-    "More Controls" menu); and the width of the panel as it shows when every
+    buttons, of an overview's range buttons, and of the `controls` placed at
+    the top-right show (the rest sit in the "More Controls" menu); and the
+    width of the panel's range row and buttons as they show when every
     button fits, which the minimap matches.
 */
 export interface ZoomControlsBox {
@@ -495,16 +507,19 @@ export interface ZoomControlsBox {
   height: number;
   visible: number;
   ranges: number;
+  controls: number;
   zoomWidth: number;
 }
 
 /**
-    A measured panel: an overview's range buttons' widths (`ranges`, 2px
+    A measured panel: the widths of the `controls` placed at the top-right
+    (`controls`), an overview's range buttons' widths (`ranges`, 2px
     apart by default, see `rangeGap`), its zoom buttons' widths, the "More
     Controls" button's, whether that button shows with nothing folded into
     it (`menu`, true by default: it holds the tools), and its spacing.
 */
 export interface ZoomPanelMetrics {
+  controls?: number[];
   ranges?: number[];
   rangeGap?: number;
   widths: number[];
@@ -517,14 +532,16 @@ export interface ZoomPanelMetrics {
 }
 
 /**
-    Lays the panel out in `available` pixels: the range row (if any), every
-    zoom button, and the "More Controls" button when they all fit. Else the
-    zoom buttons fold into the menu first, from the end; once they all have,
-    the range buttons that still don't fit fold too, from the end of the row
+    Lays the panel out in `available` pixels: the top-right controls, the
+    range row (if any), every zoom button, and the "More Controls" button
+    when they all fit. Else the zoom buttons fold into the menu first, from
+    the end; once they all have, the controls fold, from the last; then the
+    range buttons that still don't fit fold too, from the end of the row
     ("All" first), so the row keeps its leading buttons in order. The menu
     button shows whenever anything is folded into it. When even the menu
     button alone doesn't fit, the panel keeps it and runs past `available`.
-    Returns the panel's size and how many zoom and range buttons show.
+    Returns the panel's size and how many zoom buttons, range buttons, and
+    controls show.
     @param m The measured panel (see `ZoomPanelMetrics`).
     @param available The room from the chart's right edge to the top-left controls.
 */
@@ -533,15 +550,18 @@ export function fitZoomPanel(
   available: number,
 ): ZoomControlsBox {
   const ranges = m.ranges ?? [];
+  const controls = m.controls ?? [];
   const rangeGap = m.rangeGap ?? 2;
   const all = m.widths.length;
   const sum = (list: number[]): number => list.reduce((t, w) => t + w, 0);
-  const width = (k: number, r: number): number => {
+  const width = (k: number, r: number, c: number): number => {
     const row = r ? sum(ranges.slice(0, r)) + (r - 1) * rangeGap : 0;
-    const menu = m.menu !== false || k < all || r < ranges.length;
-    const items = (r ? 1 : 0) + k + (menu ? 1 : 0);
+    const menu =
+      m.menu !== false || k < all || r < ranges.length || c < controls.length;
+    const items = c + (r ? 1 : 0) + k + (menu ? 1 : 0);
     return (
       m.padLeft +
+      sum(controls.slice(0, c)) +
       row +
       sum(m.widths.slice(0, k)) +
       (menu ? m.more : 0) +
@@ -549,37 +569,62 @@ export function fitZoomPanel(
       m.padRight
     );
   };
-  const zoomWidth = Math.ceil(width(all, ranges.length) - m.padLeft);
+  const zoomWidth = Math.ceil(
+    width(all, ranges.length, controls.length) -
+      m.padLeft -
+      sum(controls) -
+      controls.length * m.gap,
+  );
   let visible = all,
-    shown = ranges.length;
-  while (visible > 0 && width(visible, shown) > available) visible--;
-  if (!visible) while (shown > 0 && width(0, shown) > available) shown--;
+    shown = ranges.length,
+    placed = controls.length;
+  while (visible > 0 && width(visible, shown, placed) > available) visible--;
+  if (!visible)
+    while (placed > 0 && width(0, shown, placed) > available) placed--;
+  if (!visible && !placed)
+    while (shown > 0 && width(0, shown, 0) > available) shown--;
   return {
-    width: Math.ceil(width(visible, shown)),
+    width: Math.ceil(width(visible, shown, placed)),
     height: Math.ceil(m.height),
     visible,
     ranges: shown,
+    controls: placed,
     zoomWidth,
   };
 }
 
-/** The panel's contents: an overview's range buttons, the zoom buttons it can show, and whether the "More Controls" button shows with nothing folded into it. */
+/**
+    The panel's contents: the `controls` placed at the top-right, an
+    overview's range buttons, the zoom buttons it can show, and whether the
+    "More Controls" button shows with nothing folded into it (it holds the
+    tools, and the controls placed in the menu).
+*/
 function panelContents(viz: Viz): {
+  controls: number[];
   range: ZoomRangeItem[];
   buttons: number;
   menu: boolean;
 } {
   return {
+    controls: placedControls(viz, "top-right"),
     range: zoomRangeItems(viz),
     buttons: panelZoomButtons(viz),
-    menu: viz.schema.zoomControls !== false,
+    menu: showsZoomControls(viz) || placedControls(viz, "menu").length > 0,
   };
+}
+
+/** The markup of the `controls` placed at the top-right, in the panel. */
+export function panelControlsHtml(viz: Viz, indices: number[]): string {
+  const controls = chartControls(viz);
+  return indices.map(i => controlPanelHtml(viz, controls[i], i)).join("");
 }
 
 /** The panel's metrics before it has been measured (the default 20px buttons, 4px apart). */
 function estimatedMetrics(viz: Viz): ZoomPanelMetrics {
-  const {range, buttons, menu} = panelContents(viz);
+  const {controls, range, buttons, menu} = panelContents(viz);
+  const all = chartControls(viz);
   return {
+    controls: controls.map(i => estimatedControlWidth(all[i])),
     ranges: range.map(item => estimatedRangeRowWidth([item])),
     rangeGap: RANGE_BUTTON_GAP,
     widths: Array(buttons).fill(20),
@@ -605,8 +650,9 @@ function estimatedMetrics(viz: Viz): ZoomPanelMetrics {
 */
 export function zoomControlsBox(viz: Viz): ZoomControlsBox | null {
   if (!showsZoomPanel(viz)) return null;
-  const {range, buttons, menu} = panelContents(viz);
+  const {controls, range, buttons, menu} = panelContents(viz);
   const html =
+    panelControlsHtml(viz, controls) +
     (range.length ? rangeRowHtml(viz, range) : "") +
     zoomButtonSpecs(viz)
       .slice(0, buttons)
@@ -648,20 +694,28 @@ export function zoomControlsBox(viz: Viz): ZoomControlsBox | null {
       paintZoomButton(viz, btn),
     );
     rangeEls.forEach(btn => paintRangeButton(viz, btn));
+    const controlEls = [
+      ...probe.querySelectorAll<HTMLElement>(":scope > .d3plus-control"),
+    ];
+    probe
+      .querySelectorAll<HTMLElement>(".d3plus-control-option")
+      .forEach(btn => paintRangeButton(viz, btn));
     host.appendChild(probe);
     const rect = probe.getBoundingClientRect();
-    const parts = [rowEl, ...zoomEls, moreEl]
+    const parts = [...controlEls, rowEl, ...zoomEls, moreEl]
       .filter((el): el is HTMLElement => Boolean(el))
       .map(el => el.getBoundingClientRect());
     const zoomRects = zoomEls.map(el => el.getBoundingClientRect());
     const rangeRects = rangeEls.map(el => el.getBoundingClientRect());
     const moreRect = moreEl?.getBoundingClientRect();
+    const controlRects = controlEls.map(el => el.getBoundingClientRect());
     host.removeChild(probe);
     if (parts.length && rect.width && rect.height) {
       const first = parts[0];
       const last = parts[parts.length - 1];
       box = fitZoomPanel(
         {
+          controls: controlRects.map(r => r.width),
           ranges: rangeRects.map(r => r.width),
           rangeGap:
             rangeRects.length > 1

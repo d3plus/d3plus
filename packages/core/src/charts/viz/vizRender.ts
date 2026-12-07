@@ -24,6 +24,7 @@ import {reportDrawError} from "./reportDrawError.js";
 import {applyResponsive} from "./responsive.js";
 import {chartWidth, letterboxOffset, placeMessage} from "./letterbox.js";
 import {applySizeRatio} from "./sizeRatio.js";
+import {syncControls} from "../drawSteps/controlsState.js";
 
 /**
     Whether the chart counts as on-screen for this render. `_forceVisible` is set
@@ -491,6 +492,8 @@ function loadAndDraw(viz: Viz, callback?: () => void): void {
     @private
 */
 export function vizRender(viz: Viz, callback?: () => void): Viz {
+  // A new `controls` list merges its controls' first values into the config.
+  syncControls(viz as unknown as VizInstance);
   // `_callback` marks an explicitly requested callback still in flight (the
   // resize and font redraws wait on it). The latest callback is also kept so
   // redraws the chart starts itself (legend clicks, reloads, resizes, polls)

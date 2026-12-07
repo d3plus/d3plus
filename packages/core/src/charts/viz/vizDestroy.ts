@@ -9,6 +9,7 @@ import {stopDataPolling} from "./vizDataPolling.js";
 import {unwatchPageTheme} from "./vizTheme.js";
 import type {VizInstance} from "./vizTypes.js";
 import {releaseScene, stopVisibilityWatch} from "./vizVisibility.js";
+import {releaseLegendTarget} from "../features/legendTarget.js";
 
 /**
     Tears a chart down (see `Viz.destroy`). Counting the call drops a draw a
@@ -31,4 +32,5 @@ export function vizDestroy(viz: Viz): void {
   select("body").on(`touchstart.${viz._uuid}`, null);
   stopVisibilityWatch(viz);
   releaseScene(viz);
+  releaseLegendTarget(instance);
 }
