@@ -169,9 +169,12 @@ it("waffleCellGeometryNode: draws squares, rounded squares, and circles", () => 
   });
 });
 
+/** The nodes of `waffleEmit` but its hit areas (see `Waffle-hitArea-test.js`). */
+const marks = nodes => nodes.filter(n => !String(n.key).endsWith("::hit"));
+
 it("waffleEmit: one node per cell carrying its category's row", () => {
   const {viz, shapeData} = laidOut(rows(), {cellShape: "circle"});
-  const nodes = waffleEmit({viz, shapeData});
+  const nodes = marks(waffleEmit({viz, shapeData}));
   assert.strictEqual(nodes.length, 100);
   assert.ok(nodes.every(n => n.type === "circle"));
   assert.strictEqual(nodes[0].key, "waffle-beta-0");
@@ -219,7 +222,7 @@ it("waffleEmit: draws shapeConfig.backgroundImage over the fill", () => {
   const {viz, shapeData} = laidOut(rows(), {
     shapeConfig: {backgroundImage: "./pattern.png"},
   });
-  const nodes = waffleEmit({viz, shapeData});
+  const nodes = marks(waffleEmit({viz, shapeData}));
   assert.strictEqual(nodes.filter(n => n.type === "group").length, 100);
   assert.notStrictEqual(nodes[0].paint.fill, "transparent");
 });

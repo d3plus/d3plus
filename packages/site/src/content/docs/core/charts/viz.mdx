@@ -24,6 +24,11 @@ import reducedMotion from "~/examples/core/charts/viz/reduced-motion.js?raw";
 import keyboardNavigation from "~/examples/core/charts/viz/keyboard-navigation.js?raw";
 import themes from "~/examples/core/charts/viz/themes.js?raw";
 import legendHistory from "~/examples/core/charts/viz/legend-history.js?raw";
+import controlsMeasure from "~/examples/core/charts/viz/controls-measure.js?raw";
+import controlsRegion from "~/examples/core/charts/viz/controls-region.js?raw";
+import controlsYear from "~/examples/core/charts/viz/controls-year.js?raw";
+import controlsText from "~/examples/core/charts/viz/controls-text.js?raw";
+import legendTarget from "~/examples/core/charts/viz/legend-target.js?raw";
 
 <LiveSales />
 
@@ -116,6 +121,61 @@ titled with its state's postal code; hover a title for the state's name. See
 for grids of your own.
 
 <Playground chart="LinePlot" code={smallMultiplesMap} controls={[]} height={560} />
+
+## Controls
+
+`controls` adds buttons, dropdowns, checkboxes, sliders, and text inputs that
+change the chart's config. Each control has a `type`, a `label`, and either
+`options` (`buttons`, `select`, `checkbox`), each a `label` and the `config`
+choosing it merges into the chart, or a `config` function of its value
+(`slider`, `text`). `value` sets the one chosen first (by default the first
+option, a slider's `min`, or no text), and the chart draws with it from the
+start. A control keeps showing its value however the chart redraws. A slider
+applies its value once released (or stepped with a key), showing it as it is
+dragged, and a text input on Enter or once left.
+
+Every change goes on the chart's Back history, so the Back button puts the
+control's earlier value back, and the chart's keyboard navigation announces
+it to screen readers ("Measure: GDP", "Americas checked"). Changes in a row to
+the same control (to the same option, for a checkbox) are one Back step, back
+to its value before them, and no step at all when they end where they started;
+a change to another control or option, a legend click, or a drill-down starts
+a new step. Give a
+control `history: false` to keep its changes off the Back history (they are
+still announced).
+
+A control's `filter` never replaces the chart's own `filter`: it applies on
+top of it, and of every other control's. A checkbox merges the configs of its
+checked options, in order, and shows the rows any of their filters keeps (all
+of them while none is checked); a key no checked option sets goes back to what
+it was.
+
+Controls sit in the "More Controls" (⋯) menu by default, each under its label
+in a Controls section, and that menu shows for them even when the chart doesn't
+zoom. `controlsConfig: {position}` (or a control's own `position`) puts them at
+the `"top-left"`, after the Back, table view, download, and search buttons, or
+at the `"top-right"`, left of the zoom buttons, where any that don't fit fold
+into the menu. They take the chart's theme, and the keyboard reaches them all
+(the menu's arrow keys move between its fields).
+
+Switch the measure with buttons:
+
+<Playground chart="BarChart" code={controlsMeasure} controls={[]} height={340} />
+
+Filter by region with a dropdown in the menu:
+
+<Playground chart="Treemap" code={controlsRegion} controls={[]} height={320} />
+
+Pick a year with a slider:
+
+<Playground chart="BarChart" code={controlsYear} controls={[]} height={320} />
+
+Filter by typing (press Enter to apply):
+
+<Playground chart="Treemap" code={controlsText} controls={[]} height={320} />
+
+On a Dashboard, the controls drive every chart: see
+[Dashboard controls](/core/charts/dashboard/#controls).
 
 ## Saving a chart
 
@@ -218,7 +278,8 @@ it to screen readers. `keyboardNavConfig` styles the ring (`stroke`,
 ## Back history
 
 The Back button undoes a chart's steps in the order they happened: each
-drill-down, and each legend click or shift+click that hid or solo'd something.
+drill-down, each legend click or shift+click that hid or solo'd something, and
+each run of changes to one of its `controls`.
 Here, hide a region from the legend, click a tile to drill into a region, then
 click Back to step out of the region and again to bring the hidden region back.
 A drill-down to a deeper level starts with every group shown, and Back puts the
@@ -227,6 +288,29 @@ new `data` clears the legend's steps. Set `legendHistory: false` to keep legend
 clicks off the history, so Back only steps out of drill-downs.
 
 <Playground chart="Treemap" code={legendHistory} controls={["legendHistory"]} />
+
+## Legend in another element
+
+`legendTarget` (a selector or an element) draws the chart's legend in another
+element on the page, such as a sidebar or a strip under the chart, and the
+chart takes the legend's margin back. It is the same legend: hovering an entry
+highlights it in the chart and shows its tooltip, clicks hide and solo entries
+(with Back to undo them), and linked charts follow it. It holds a Tab stop of
+its own, where the element sits in the page: the arrow keys move between its
+entries, Enter hides or shows one, and Shift+Enter highlights it.
+
+The legend shows even on a chart that hides it by default (set `legend: false`
+to hide it). It lays out at the element's width with the chart's own
+`legendConfig`, so `direction`, `align`, and `padding` work as they do inside
+the chart; where `legendConfig` sets no `direction` or `align`, it is a column
+down an element taller than it is wide, and centered rows otherwise. Saved
+images and `toSVGString()` draw it back in, on the side `legendPosition`
+names. Set `legendTarget` back to `false` to draw the legend in the chart
+again.
+
+<Playground chart="BarChart" code={legendTarget} controls={[]} height={300} />
+
+<div id="legend-target-example" style="max-width: 100%"></div>
 
 ## Themes
 

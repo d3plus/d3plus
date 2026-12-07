@@ -31,6 +31,77 @@ export interface FacetLabels {
 /** No room on any side. */
 export const NO_SIDES: FacetSides = {top: 0, right: 0, bottom: 0, left: 0};
 
+/** Room a chart takes only on the grid's top edge and in its last column (see `FacetHooks.edgeRoom`). */
+export interface EdgeRoom {
+  top: number;
+  right: number;
+}
+
+/** No edge room. */
+export const NO_EDGE: EdgeRoom = {top: 0, right: 0};
+
+/**
+    Whether a panel draws the chart's edge room (see
+    `FacetPanelContext.edgeRoom`): above its plot on the grid's top edge,
+    and right of it in the last column, when that axis (x above, y to the
+    right) is labeled only on the outer edges; on every panel otherwise.
+*/
+export function panelEdgeRoom(
+  cell: FacetCell,
+  columns: number,
+  outer: FacetLabels,
+): {top: boolean; right: boolean} {
+  return {
+    top: !outer.x || cell.edges.top,
+    right: !outer.y || cell.column === columns - 1,
+  };
+}
+
+/** How far a panel's area grows for the edge room (`edge`, for its labels) it draws and inner panels don't. */
+export function edgeGrowth(
+  cell: FacetCell,
+  columns: number,
+  outer: FacetLabels,
+  edge: EdgeRoom,
+): FacetSides {
+  return {
+    ...NO_SIDES,
+    top: outer.x && cell.edges.top ? edge.top : 0,
+    right: outer.y && cell.column === columns - 1 ? edge.right : 0,
+  };
+}
+
+/**
+    The room the grid keeps on its top edge and in its last column beyond
+    its label gutter: what the most any label combination's labels
+    (`expansions`) and edge room (`edges`) take there together exceeds the
+    gutter by.
+*/
+export function edgeReserve(
+  expansions: Record<string, FacetSides>,
+  edges: Record<string, EdgeRoom>,
+  gutter: FacetSides,
+): EdgeRoom {
+  const most = (side: "top" | "right"): number =>
+    Math.max(
+      0,
+      ...Object.entries(edges).map(
+        ([key, e]) => (expansions[key]?.[side] ?? 0) + e[side] - gutter[side],
+      ),
+    );
+  return {top: most("top"), right: most("right")};
+}
+
+/** Two sides' amounts added. */
+export function addSides(a: FacetSides, b: FacetSides): FacetSides {
+  return {
+    top: a.top + b.top,
+    right: a.right + b.right,
+    bottom: a.bottom + b.bottom,
+    left: a.left + b.left,
+  };
+}
+
 /** Every combination of labeled axes a panel can draw. */
 export const LABEL_COMBOS: FacetLabels[] = [
   {x: true, y: true},
@@ -139,17 +210,20 @@ export function labelGutter(
 /**
     A panel's base area, the same size for every panel: its cell below the
     title band, less the gutter the grid added to the cell's outer edges
-    (its left and bottom edges, and the grid's last column).
+    (its left and bottom edges, and the grid's last column), and less
+    `edge.top` on the grid's top edge and `edge.right` in its last column
+    (see `FacetHooks.edgeRoom`).
 */
 export function panelBase(
   cell: FacetCell,
   titleHeight: number,
   gutter: FacetSides,
   columns: number,
+  edge: EdgeRoom = NO_EDGE,
 ): FacetArea {
   const left = cell.edges.left ? gutter.left : 0;
-  const right = cell.column === columns - 1 ? gutter.right : 0;
-  const top = titleHeight + gutter.top;
+  const right = cell.column === columns - 1 ? gutter.right + edge.right : 0;
+  const top = titleHeight + gutter.top + (cell.edges.top ? edge.top : 0);
   const bottom = cell.edges.bottom ? gutter.bottom : 0;
   return {
     x: cell.x + left,

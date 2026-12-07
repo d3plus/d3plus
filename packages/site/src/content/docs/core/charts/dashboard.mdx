@@ -19,6 +19,7 @@ import smallMultiples from "~/examples/core/charts/dashboard/small-multiples.js?
 import linkedHighlight from "~/examples/core/charts/dashboard/linked-highlight.js?raw";
 import legendLevels from "~/examples/core/charts/dashboard/legend-levels.js?raw";
 import restrictingTheLegend from "~/examples/core/charts/dashboard/restricting-the-legend.js?raw";
+import dashboardControls from "~/examples/core/charts/dashboard/controls.js?raw";
 
 Places several different charts together as one dashboard: one title and subtitle above them, one legend for all of them, one download button that saves them all as one image, and a grid that sizes each chart. Where `facet` repeats one chart for each value of a key, a Dashboard combines charts of any kind.
 
@@ -95,6 +96,12 @@ Charts grouped at different levels share one legend when they color by the same 
 Every chart takes the dashboard's `theme`, `locale`, and renderer. `chartConfig` is config every chart gets after those and before its own, for what else they share, such as a `tooltipConfig`; by default it turns off each chart's download, table view, search, and zoom buttons, since the dashboard's download button saves them all. A chart's own config wins over both. Set `link` to a group name to link the charts with others on the page, or to `false` to unlink them; a chart with a `link` of its own keeps it.
 
 <Playground chart="Dashboard" code={sharedConfig} controls={["link"]} />
+
+## Controls
+
+A dashboard's `controls` drive the whole figure. A control's `config` merges into the dashboard, except its `chartConfig`, which applies to every chart over the chart's own config: the reader's latest choice wins, even where a chart sets the same key itself. Its `filter` filters every chart's rows (and the merged legend's), on top of each chart's own `filter`. Here both charts set `y` themselves, the buttons switch every chart's measure, and the dropdown keeps one region. See [Viz controls](/core/charts/viz/#controls) for every type and placement.
+
+<Playground chart="Dashboard" code={dashboardControls} controls={[]} />
 
 ## Nesting dashboards
 

@@ -49,6 +49,8 @@ const fields = {
   colorScaleMaxSize: {},
   colorScalePadding: {coerce: "const"},
   colorScalePosition: {coerce: "const"},
+  controls: {},
+  controlsConfig: {merge: true, default: {position: "menu"}},
   dataCutoff: {},
   dataFormat: {},
   dataPollingInterval: {
@@ -87,6 +89,7 @@ const fields = {
   legendPadding: {coerce: "const"},
   legendPosition: {coerce: "const"},
   legendSort: {},
+  legendTarget: {default: false},
   legendTooltip: {merge: true},
   link: {onSet: (viz: VizInstance) => registerLink(viz)},
   loadingHTML: {coerce: "const"},

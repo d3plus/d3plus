@@ -42,6 +42,8 @@ import type {SelectTool} from "./selectRegion.js";
 import {syncSelectSurface} from "./selectGesture.js";
 import {clearSelection} from "./selectActions.js";
 import {zoomMenuEvents} from "./zoomControlsMenu.js";
+import {controlsEvents} from "./controlsEvents.js";
+import {syncControlsDom} from "./controlsMarkup.js";
 import {chartWidth} from "../viz/letterbox.js";
 
 /**
@@ -106,6 +108,7 @@ function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
           if (btn) zoomRange().select(viz, Number(btn.dataset.range));
         },
       },
+      ...controlsEvents(viz),
       ...zoomMenuEvents(viz),
     },
     onUpdate: (host: HTMLElement) => {
@@ -129,6 +132,7 @@ function buildZoomControlPanel(viz: Viz): FeatureLayout["panel"] {
         syncRangeRow(viz, host, active);
         syncRangeMenu(host, active);
       }
+      syncControlsDom(viz, host);
     },
   };
 }
@@ -171,7 +175,15 @@ export const zoomFeature: FeatureModule = {
     if (viz._selectTool) setBrushing(viz, false);
     if (!viz.schema.zoom) resetZoom(viz);
     else ensureZoomSurface(viz);
-    if (!viz._container || !viz._zoomGroup) return {panel: null, margin: {}};
+    // A chart that doesn't zoom still shows the panel for its `controls`.
+    if (!viz._container || !viz._zoomGroup)
+      return {
+        panel:
+          !viz.schema.zoom && showsZoomPanel(viz)
+            ? buildZoomControlPanel(viz)
+            : null,
+        margin: {},
+      };
 
     const bounds = chartBounds(viz as never);
     const height = viz._zoomHeight || bounds.height,

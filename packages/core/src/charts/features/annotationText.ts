@@ -130,3 +130,20 @@ export function annotationTextNode(
     paint: {fill: style.fontColor, opacity: at.opacity ?? 1},
   };
 }
+
+/** The text a screen reader reads for a bracket or an enclosure: its kind, and its label. */
+export function annotationAriaLabel(
+  viz: VizInstance,
+  kind: "Bracket" | "Enclosure",
+  label: unknown,
+): string {
+  const translate = viz.schema.translate as (
+    d: string,
+    locale?: string,
+    ...args: unknown[]
+  ) => string;
+  const name = translate(kind);
+  const text =
+    label === undefined || label === null || label === false ? "" : `${label}`;
+  return text ? translate("{0}: {1}", undefined, name, text) : name;
+}

@@ -1,6 +1,7 @@
 import {describe, it} from "vitest";
 import assert from "assert";
 import {
+  addSides,
   alignInsets,
   coerceFacet,
   compareFacetValues,
@@ -22,14 +23,18 @@ import {
   fittedArea,
   formatFacetValue,
   groupFacets,
+  edgeGrowth,
+  edgeReserve,
   expandArea,
   LABEL_COMBOS,
   labelExpansions,
   labelGutter,
   labelKey,
   labelOverhang,
+  NO_EDGE,
   NO_SIDES,
   panelBase,
+  panelEdgeRoom,
   panelLabels,
   panelTitle,
   plotOffsets,
@@ -335,6 +340,29 @@ describe("facet grid", () => {
       [],
     );
   });
+  it("facetGrid: the top row deepened upward by a top gutter", () => {
+    const cells = facetGrid(
+      4,
+      {x: 0, y: 0, width: 210, height: 230},
+      {
+        columns: 2,
+        padding: 10,
+        titleHeight: 0,
+        aspect: 1,
+        gutter: {left: 0, right: 0, bottom: 0, top: 20},
+      },
+    );
+    // (230 - 20 - 10) / 2 = 100 tall.
+    assert.deepStrictEqual(
+      cells.map(c => [c.y, c.height]),
+      [
+        [0, 120],
+        [0, 120],
+        [130, 100],
+        [130, 100],
+      ],
+    );
+  });
   it("facetGrid: columnPadding separates columns without changing row spacing", () => {
     const cells = facetGrid(
       4,
@@ -462,6 +490,73 @@ describe("facet label gutter", () => {
     assert.strictEqual(
       panelBase(cell({height: 10}), 25, NO_SIDES, 1).height,
       0,
+    );
+    const edge = {top: 8, right: 12};
+    assert.deepStrictEqual(
+      panelBase(cell({column: 1}), 25, gutter, 2, edge),
+      {x: 40, y: 58, width: 148, height: 112},
+      "less the edge room on the top edge and in the last column",
+    );
+    assert.deepStrictEqual(
+      panelBase(corner, 25, gutter, 2, edge),
+      {x: 10, y: 50, width: 178, height: 100},
+      "no top edge room below the top row",
+    );
+    assert.deepStrictEqual(NO_EDGE, {top: 0, right: 0});
+  });
+
+  it("panelEdgeRoom + edgeGrowth: the edge room on the top row and last column, with outer axes", () => {
+    const outer = {x: true, y: true};
+    const top = cell(),
+      inner = cell({row: 1, edges: {...cell().edges, top: false}}),
+      last = cell({column: 1, edges: {...cell().edges, top: false}});
+    assert.deepStrictEqual(panelEdgeRoom(top, 2, outer), {
+      top: true,
+      right: false,
+    });
+    assert.deepStrictEqual(panelEdgeRoom(inner, 2, outer), {
+      top: false,
+      right: false,
+    });
+    assert.deepStrictEqual(panelEdgeRoom(last, 2, outer), {
+      top: false,
+      right: true,
+    });
+    assert.deepStrictEqual(
+      panelEdgeRoom(inner, 2, {x: false, y: false}),
+      {top: true, right: true},
+      "every panel, when each labels its own axes",
+    );
+    const edge = {top: 8, right: 12};
+    assert.deepStrictEqual(edgeGrowth(top, 2, outer, edge), {
+      ...NO_SIDES,
+      top: 8,
+    });
+    assert.deepStrictEqual(edgeGrowth(last, 2, outer, edge), {
+      ...NO_SIDES,
+      right: 12,
+    });
+    assert.deepStrictEqual(
+      edgeGrowth(top, 2, {x: false, y: false}, edge),
+      NO_SIDES,
+      "drawn on every panel, within its own area",
+    );
+    assert.deepStrictEqual(
+      edgeReserve(
+        {x: {top: 0, right: 6, bottom: 20, left: 0}, "": NO_SIDES},
+        {x: {top: 0, right: 10}, "": {top: 12, right: 14}},
+        {top: 2, right: 6, bottom: 20, left: 0},
+      ),
+      {top: 10, right: 10},
+      "the most labels and edge room take together, past the gutter",
+    );
+    assert.deepStrictEqual(edgeReserve({}, {}, NO_SIDES), NO_EDGE);
+    assert.deepStrictEqual(
+      addSides(
+        {top: 1, right: 2, bottom: 3, left: 4},
+        {top: 10, right: 20, bottom: 30, left: 40},
+      ),
+      {top: 11, right: 22, bottom: 33, left: 44},
     );
   });
 

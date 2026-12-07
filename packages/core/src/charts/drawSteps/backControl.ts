@@ -20,7 +20,12 @@
 
     @module
 */
-import {isLegendEntry, restoreLegendEntry} from "../viz/history.js";
+import {
+  isControlsEntry,
+  isLegendEntry,
+  restoreLegendEntry,
+} from "../viz/history.js";
+import {setControlValue} from "./controlsState.js";
 import {broadcastLegend} from "../viz/linkGroup.js";
 import type Viz from "../viz/Viz.js";
 import type {VizInstance} from "../viz/vizTypes.js";
@@ -49,13 +54,21 @@ const BACK_ICON = `<svg ${ICON_ATTRS}><line x1="19" y1="12" x2="5" y2="12"/><pol
 
 /**
     Pops the Back history and re-renders: a legend entry puts back the
-    legend's hide/solo state (mirrored to linked charts), a drill-down entry
-    the view (and any legend state the drill cleared) before it. With no
-    entry left, steps up a level.
+    legend's hide/solo state (mirrored to linked charts), a controls entry
+    the control's earlier value, a drill-down entry the view (and any
+    legend state the drill cleared) before it. With no entry left, steps up
+    a level.
 */
 export function goBack(viz: Viz): void {
   const entry = viz._history.pop();
-  if (entry && isLegendEntry(entry)) {
+  if (entry && isControlsEntry(entry))
+    setControlValue(
+      viz as unknown as VizInstance,
+      entry.index,
+      entry.value,
+      false,
+    );
+  else if (entry && isLegendEntry(entry)) {
     restoreLegendEntry(viz as unknown as VizInstance, entry);
     broadcastLegend(viz as unknown as VizInstance);
     viz.render();

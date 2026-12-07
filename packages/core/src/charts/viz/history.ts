@@ -1,9 +1,10 @@
 /**
-    The chart's Back history (`viz._history`): one stack holding drill-downs
-    and legend hide/solo clicks in the order they happened, so Back undoes
-    them in reverse.
+    The chart's Back history (`viz._history`): one stack holding drill-downs,
+    legend hide/solo clicks, and `controls` changes in the order they
+    happened, so Back undoes them in reverse.
 */
 
+import type {ControlsHistoryEntry} from "../drawSteps/controlsTypes.js";
 import type {
   DrillDownHistoryEntry,
   HistoryEntry,
@@ -19,19 +20,33 @@ export function isLegendEntry(
   return entry.kind === "legend";
 }
 
-/** The newest drill-down entry on a Back history, skipping legend entries. */
+/** Whether a Back history entry records a `controls` change. */
+export function isControlsEntry(
+  entry: HistoryEntry,
+): entry is ControlsHistoryEntry {
+  return entry.kind === "controls";
+}
+
+/** Whether a Back history entry records a drill-down. */
+export function isDrillEntry(
+  entry: HistoryEntry,
+): entry is DrillDownHistoryEntry {
+  return !entry.kind || entry.kind === "drill";
+}
+
+/** The newest drill-down entry on a Back history, skipping legend and controls entries. */
 export function latestDrillEntry(
   history: HistoryEntry[] | undefined,
 ): DrillDownHistoryEntry | undefined {
   if (!history) return undefined;
   for (let i = history.length - 1; i >= 0; i--) {
     const entry = history[i];
-    if (!isLegendEntry(entry)) return entry;
+    if (isDrillEntry(entry)) return entry;
   }
   return undefined;
 }
 
-/** Removes and returns the newest drill-down entry, leaving the legend entries around it in place. */
+/** Removes and returns the newest drill-down entry, leaving the legend and controls entries around it in place. */
 export function removeLatestDrillEntry(
   history: HistoryEntry[] | undefined,
 ): DrillDownHistoryEntry | undefined {
@@ -93,11 +108,12 @@ export function takeLegendState(viz: VizInstance): LegendState | undefined {
 
 /**
     Drops the legend's steps from the Back history: every legend entry, and
-    the legend state drill-down entries would put back. The drill-downs stay.
+    the legend state drill-down entries would put back. The drill-downs and
+    controls changes stay.
 */
 export function dropLegendHistory(viz: VizInstance): void {
   if (!viz._history) return;
   viz._history = viz._history.filter(e => !isLegendEntry(e));
-  for (const entry of viz._history as DrillDownHistoryEntry[])
-    delete entry.legend;
+  for (const entry of viz._history)
+    if (isDrillEntry(entry)) delete entry.legend;
 }

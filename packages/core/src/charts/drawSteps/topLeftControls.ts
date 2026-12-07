@@ -4,7 +4,8 @@
     zoom-controls panel's "N buttons, one flex-row `htmlOverlay` panel"
     composition (`zoomControls.ts`/`zoomControlsMarkup.ts`), except fed by
     independent contributor functions (`backContribution`,
-    `tableViewContribution`, `saveContribution`, `searchContribution`)
+    `tableViewContribution`, `saveContribution`, `searchContribution`,
+    `controlsContribution`)
     rather than one feature's
     own fixed button set. A downstream branch adding a new top-left control
     appends its own contributor function to `TOP_LEFT_CONTRIBUTORS` — a
@@ -26,6 +27,7 @@ import {showsNoData} from "../viz/noData.js";
 import {tableViewContribution} from "./tableViewControl.js";
 import {saveContribution} from "./saveControl.js";
 import {searchContribution} from "./searchControls.js";
+import {controlsContribution} from "./controlsEvents.js";
 import {
   buildTopLeftPanel,
   topLeftControlsBox,
@@ -44,15 +46,18 @@ export const TOP_LEFT_CONTRIBUTORS: Array<(viz: Viz) => Contribution | null> = [
   tableViewContribution,
   saveContribution,
   searchContribution,
+  controlsContribution,
 ];
 
 /** The current, non-null contributions for a chart — computed once per layout/measurement. */
 export function getTopLeftContributions(viz: Viz): Contribution[] {
   const contributions: Contribution[] = [];
-  // With nothing to draw, only the back button stays.
+  // With nothing to draw, only the back button and the controls stay (a
+  // control's filter may be what left nothing to draw).
   const empty = showsNoData(viz);
   for (const fn of TOP_LEFT_CONTRIBUTORS) {
-    if (empty && fn !== backContribution) continue;
+    if (empty && fn !== backContribution && fn !== controlsContribution)
+      continue;
     const c = fn(viz);
     if (c) contributions.push(c);
   }

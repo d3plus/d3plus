@@ -25,6 +25,7 @@ import {slantedLabelBox} from "./axisLabelAngle.js";
 import {labelLineHeight} from "./axisLabelLineHeight.js";
 import {tickLookups} from "./axisTickLookups.js";
 import {configureTitle} from "./axisTitle.js";
+import {outerRoom} from "./axisLevels.js";
 import {axisLabelEllipsis} from "./axisDefaults.js";
 import type {AxisOrient} from "./axisLabelAngle.js";
 
@@ -319,7 +320,8 @@ export function buildTickData(
             margin[axis._position.opposite] -
             hBuff -
             margin[axis.schema.orient] -
-            (axis._levelLayout?.room ?? 0) +
+            (axis._levelLayout?.room ?? 0) -
+            outerRoom(axis, hBuff) +
             p);
       // A `fixedSize` label space can be narrower than a label: widen that
       // label's box (outward, away from the axis line) instead of dropping it.
