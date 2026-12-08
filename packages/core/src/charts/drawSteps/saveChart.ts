@@ -240,19 +240,25 @@ function saveFromVector(
 
 /**
     The html-to-image options a PNG or JPG is drawn with: `renderOptions` and
-    the background, plus, for a Canvas chart, no margin on the copied
-    `<canvas>`, which a `sizeRatio` letterbox centers with one (the margin
-    would shift the image inside its own frame).
+    the background, with the copied `<svg>` or `<canvas>` taken out of its
+    on-page placement. The chart sits at its container's padding
+    (`position: absolute` with a `top` and `left`), and a Canvas chart's
+    `sizeRatio` letterbox centers it with a margin; either would shift the
+    image inside its own frame, cropping its far edges.
 */
 export function rasterOptions(
-  viz: Viz,
   renderOptions: Record<string, unknown>,
   backgroundColor: unknown,
 ): Record<string, unknown> {
-  const raster: Record<string, unknown> = {...renderOptions, backgroundColor};
-  if (viz._renderer === "canvas")
-    raster.style = {...(renderOptions.style as object), margin: "0"};
-  return raster;
+  return {
+    ...renderOptions,
+    backgroundColor,
+    style: {
+      ...(renderOptions.style as object),
+      position: "static",
+      margin: "0",
+    },
+  };
 }
 
 /**
@@ -280,7 +286,7 @@ export function saveChart(viz: Viz, format: SaveFormat): void {
   // A JPG has no transparency: without a background its empty pixels are black.
   const backgroundColor =
     background || (format === "jpg" ? pageBackground(viz) : undefined);
-  const raster = rasterOptions(viz, renderOptions, backgroundColor);
+  const raster = rasterOptions(renderOptions, backgroundColor);
   const options = {filename, type: format};
   // A Canvas chart's pixels are fixed at its own density, so a sharper
   // image comes from the scene re-rendered as SVG.

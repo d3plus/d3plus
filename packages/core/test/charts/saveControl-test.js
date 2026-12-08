@@ -261,17 +261,16 @@ it("savePixelRatio is pixelRatio, else the screen's density", () => {
   assert.strictEqual(savePixelRatio({pixelRatio: 0}), screen);
 });
 
-it("rasterOptions drops a Canvas chart's margin, keeping the user's style", () => {
-  const svg = new Treemap();
-  assert.deepStrictEqual(rasterOptions(svg, {quality: 0.9}, "#fff"), {
+it("rasterOptions drops the chart's on-page placement, keeping the user's style", () => {
+  assert.deepStrictEqual(rasterOptions({quality: 0.9}, "#fff"), {
     quality: 0.9,
     backgroundColor: "#fff",
+    style: {position: "static", margin: "0"},
   });
-  const canvas = new Treemap().renderer("canvas");
-  assert.deepStrictEqual(
-    rasterOptions(canvas, {style: {opacity: "1"}}, undefined),
-    {style: {opacity: "1", margin: "0"}, backgroundColor: undefined},
-  );
+  assert.deepStrictEqual(rasterOptions({style: {opacity: "1"}}, undefined), {
+    style: {opacity: "1", position: "static", margin: "0"},
+    backgroundColor: undefined,
+  });
 });
 
 it("canvasTooCoarse compares a canvas's backing density with the requested one", () => {

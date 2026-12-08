@@ -17,12 +17,12 @@ const data = [
 
 /**
     Opens a page, renders a Treemap with `calls` (`[method, ...args]` pairs)
-    into #viz as `window.__viz`, and records every download in
-    `window.__downloads` instead of saving it.
+    into #viz (with `style` added to its own) as `window.__viz`, and records
+    every download in `window.__downloads` instead of saving it.
 */
-async function chart(calls = [], renderer = "svg") {
+async function chart(calls = [], renderer = "svg", style = "") {
   const opened = await openPage(
-    '<div id="viz" style="width:400px;height:300px;font-family:sans-serif;"></div>',
+    `<div id="viz" style="width:400px;height:300px;font-family:sans-serif;${style}"></div>`,
   );
   await opened.page.evaluate(
     ([data, calls, renderer]) =>
@@ -310,6 +310,53 @@ it("a Canvas chart saves its canvas as PNG and its scene as SVG", async function
     await close();
   }
 });
+
+/**
+    Saves the chart as a PNG and returns its size and pixels (RGBA bytes,
+    as an array), reading the newest download.
+*/
+async function pngPixels(page) {
+  const before = await page.evaluate(() => window.__downloads.length);
+  await page.evaluate(() => window.d3plus.saveChart(window.__viz, "png"));
+  await downloads(page, before + 1);
+  return page.evaluate(async () => {
+    const {href} = window.__downloads[window.__downloads.length - 1];
+    const image = await createImageBitmap(await (await fetch(href)).blob());
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    const {data} = ctx.getImageData(0, 0, image.width, image.height);
+    return {size: [image.width, image.height], data: Array.from(data)};
+  });
+}
+
+for (const renderer of ["svg", "canvas"])
+  it(`a ${renderer} chart in a padded container saves the same PNG as an unpadded one`, async function () {
+    const {page, close} = await chart(
+      [["saveControlConfig", {pixelRatio: 1}]],
+      renderer,
+      "padding:12px;width:424px;height:324px;box-sizing:border-box;position:relative;",
+    );
+    try {
+      const padded = await pngPixels(page);
+      await page.evaluate(
+        () =>
+          new Promise(resolve => {
+            document.querySelector("#viz").style.padding = "0";
+            document.querySelector("#viz").style.width = "400px";
+            document.querySelector("#viz").style.height = "300px";
+            window.__viz.render(resolve);
+          }),
+      );
+      const plain = await pngPixels(page);
+      assert.deepStrictEqual(padded.size, [400, 300], "the chart's own size");
+      assert.deepStrictEqual(plain.size, padded.size);
+      const differ = padded.data.filter((v, i) => v !== plain.data[i]).length;
+      assert.strictEqual(differ, 0, "the drawing is not shifted");
+    } finally {
+      await close();
+    }
+  });
 
 it("saveControlConfig's callback receives each save, and an error when there is nothing to save", async function () {
   const {page, close} = await chart([]);
