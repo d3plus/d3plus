@@ -63,7 +63,10 @@ describe.each(["svg", "canvas"])("crowded time ticks (%s)", renderer => {
       const {ticks, labels, available} = await xAxis(page);
       assert.strictEqual(available, 121, "every day is a tick to start");
       assert.ok(labels >= 2, "labels shown");
-      assert.ok(ticks.length < available, `${ticks.length} ticks drawn, not 121`);
+      assert.ok(
+        ticks.length < available,
+        `${ticks.length} ticks drawn, not 121`,
+      );
       assert.ok(ticks.length >= labels, "a tick under each label");
       for (let i = 1; i < ticks.length; i++)
         assert.ok(ticks[i] - ticks[i - 1] >= 4.99, `gap before ${ticks[i]}`);
