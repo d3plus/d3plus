@@ -275,6 +275,27 @@ function minorTickData(
 }
 
 /**
+    The labels drawn away from any tick: each label with text whose value
+    isn't a tick, except a hidden (`truncated`) one at a tick the layout
+    left out (crowded, or thinned by `thinAxisTicks`), which draws no mark
+    of its own either.
+*/
+function labelOnlyValues(
+  axis: Axis,
+  labels: unknown[],
+  textData: AxisTextDatum[],
+  isTick: (d: unknown) => boolean,
+): unknown[] {
+  const available = new Set(axis._availableTicks);
+  return labels.filter(
+    (d: unknown, i: number) =>
+      textData[i].lines.length &&
+      !isTick(d) &&
+      !(textData[i].truncated && available.has(d)),
+  );
+}
+
+/**
     Builds the per-tick config array consumed by the tick Shape. Extracted from
     `Axis.render` so the render method stays under the per-function line budget;
     behavior is identical.
@@ -293,9 +314,7 @@ export function buildTickData(
 
   const lookup = tickLookups(ticks, labels, textData, axis._scaleData);
 
-  const labelOnly = labels.filter(
-    (d: unknown, i: number) => textData[i].lines.length && !lookup.isTick(d),
-  );
+  const labelOnly = labelOnlyValues(axis, labels, textData, lookup.isTick);
 
   const rotated = textData.some((d: AxisTextDatum) => d.rotate);
 
