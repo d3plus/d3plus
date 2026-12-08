@@ -70,9 +70,6 @@ export function matrixAxes(viz: VizInstance): MatrixAxes {
 
 /** ScatterMatrix's small-multiple hooks, over Plot's. */
 export const matrixFacetHooks: FacetHooks = {
-  // Each row labels its own dimension, so the left column's labels differ
-  // in width: every panel is lined up with the others.
-  align: true,
   aspect: 1,
   // Each panel takes its own row's and column's domains (see `panel`).
   share: () => ({domains: {}, padded: {}}),

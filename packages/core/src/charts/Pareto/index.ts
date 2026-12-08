@@ -83,6 +83,8 @@ export const paretoDef: ChartDefinition = {
   ctx: {},
 
   fields: [
+    // Stands its bars on `x` unless `discrete` says otherwise, whatever the data.
+    {key: "discrete", default: "x"},
     {
       key: "legend",
       coerce: "const",

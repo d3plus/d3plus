@@ -1,6 +1,8 @@
 /**
-    BarChart — Plot with `baseline: 0`, `baselineBreak: true`, `discrete: "x"`,
-    `shape: "Bar"`.
+    BarChart — Plot with `baseline: 0`, `baselineBreak: true`, and
+    `shape: "Bar"`, whose bars stand on the axis of text values (`discrete`
+    unset infers it: text on `y` lays them along `x`, anything else stands
+    them on `x`).
 */
 
 import type {DataPoint} from "@d3plus/data";
@@ -53,7 +55,6 @@ export const barChartDef: ChartDefinition = {
     {key: "barWidthShareFormat"},
     {key: "baseline", default: 0},
     {key: "baselineBreak", default: true},
-    {key: "discrete", default: "x"},
     {key: "shape", default: constant("Bar"), coerce: "const"},
     /**
         Centers a diverging stack on a neutral series, as a Likert chart

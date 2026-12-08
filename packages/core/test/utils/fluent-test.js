@@ -172,6 +172,31 @@ describe("installFluent", () => {
     );
   });
 
+  it("a field's get answers the getter; a subclass field without one keeps it", () => {
+    class Parent {
+      constructor() {
+        installFluent(this, [
+          {key: "axis", get: host => host.schema.axis ?? host._axis},
+        ]);
+      }
+    }
+    class Child extends Parent {
+      constructor() {
+        super();
+        installFluent(this, [{key: "axis", default: "x"}]);
+      }
+    }
+    const p = new Parent();
+    p._axis = "y";
+    assert.strictEqual(p.axis(), "y", "unset reads the get");
+    assert.strictEqual(p.axis("x").axis(), "x", "a setting wins");
+    assert.strictEqual(p.schema.axis, "x", "the setter stores as before");
+    const c = new Child();
+    assert.strictEqual(c.axis(), "x", "seeded");
+    c.axis(undefined)._axis = "y";
+    assert.strictEqual(c.axis(), "y", "inherited get");
+  });
+
   it("installFluent leaves a method the class itself defines alone", () => {
     class Chart {
       size(_) {

@@ -64,7 +64,6 @@ it("ScatterMatrix — a Scatter on a grid of small multiples", () => {
   assert.deepStrictEqual(viz.facetConfig(), {padding: 10, title: false});
   assert.strictEqual(viz._tooltipAxisRows, false);
   assert.ok(viz._plotShapeEmitters[MATRIX_BIN]);
-  assert.strictEqual(matrixFacetHooks.align, true);
   assert.strictEqual(matrixFacetHooks.aspect, 1);
 });
 
