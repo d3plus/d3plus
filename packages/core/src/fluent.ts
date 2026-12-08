@@ -170,6 +170,12 @@ export interface ConfigField {
   onSet?: (viz: VizInstance, value: unknown) => void;
   /** One-shot wrap of the default value at init time; result is stored. */
   decorate?: (viz: VizInstance, value: unknown) => unknown;
+  /**
+      What the accessor returns when called with no argument, in place of the
+      stored `schema.<key>`. A subclass field that declares none keeps the one
+      of the field it overrides.
+  */
+  get?: (viz: VizInstance) => unknown;
 }
 
 function coerceValue(field: ConfigField, value: unknown): unknown {
@@ -357,6 +363,9 @@ const FIELD_SEED = Symbol("d3plus.fieldSeed");
 
 type FieldSeed = (host: FluentHost) => unknown;
 
+/** The `get` of a generated accessor's field, or of the nearest field it overrides that has one. */
+const FIELD_GET = Symbol("d3plus.fieldGet");
+
 /** Whether `field` declares its own default (a `default` or a `factory`). */
 function hasSeed(field: ConfigField): boolean {
   return "default" in field || field.factory !== undefined;
@@ -507,8 +516,12 @@ export function installFluent(
       : isFluentAccessor(inherited)
         ? inherited[FIELD_SEED]
         : undefined;
+    const get: ConfigField["get"] =
+      field.get ??
+      (isFluentAccessor(inherited) ? inherited[FIELD_GET] : undefined);
     proto[key] = function (this: FluentHost, ...args: unknown[]) {
-      if (!args.length) return this.schema[key];
+      if (!args.length)
+        return get ? get(this as unknown as VizInstance) : this.schema[key];
       let next: unknown;
       if (field.merge) {
         const value = coerceValue(field, args[0]);
@@ -530,6 +543,7 @@ export function installFluent(
     };
     proto[key][RESOLVES_RESET] = true;
     proto[key][FIELD_SEED] = seed;
+    proto[key][FIELD_GET] = get;
     Object.defineProperty(proto[key], FLUENT_ACCESSOR, {value: true});
   }
 }

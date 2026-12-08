@@ -3589,7 +3589,9 @@ export {
   NO_SIDES,
   panelBase,
   panelEdgeRoom,
+  plotOffsets,
   settleExpansion,
+  sidesApart,
 } from "./src/charts/facet/facetGutter.js";
 export {
   layoutDimensions,
@@ -3630,6 +3632,7 @@ export {
   plotFacetInsets,
   plotFacetPanel,
   sharePlotScales,
+  ownDomains,
   unionExtent,
 } from "./src/charts/Plot/plotFacet.js";
 export {

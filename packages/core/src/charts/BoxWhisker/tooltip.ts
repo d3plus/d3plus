@@ -17,6 +17,7 @@ import {rangeText} from "../Plot/confidenceTooltip.js";
 import {axisName, axisValue} from "../Plot/sharedTooltip.js";
 import {observedExtras, observedValues} from "./extras.js";
 import {boxValueAxis} from "./outliers.js";
+import {vizDiscrete} from "../viz/discrete.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 
 /** Each drawn box record, by the source row its tooltip receives. */
@@ -99,7 +100,7 @@ export function boxCategory(
   i: number,
 ): string | undefined {
   if (!d) return undefined;
-  const axis = viz.schema.discrete === "y" ? "y" : "x";
+  const axis = vizDiscrete(viz) === "y" ? "y" : "x";
   const [row, index] = sourceRow(d, i);
   const observations = drawnBoxes.get(row)?.values as DataPoint[] | undefined;
   const accessor = viz[`_${axis}`] as RowAccessor | undefined;

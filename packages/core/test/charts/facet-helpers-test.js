@@ -37,9 +37,11 @@ import {
   panelEdgeRoom,
   panelLabels,
   panelTitle,
+  plotOffsets,
   prefixKeys,
   resolveFacetAxes,
   resolveFacetConfig,
+  sidesApart,
   sortFacetValues,
   toFacetValue,
   withFacetPanel,
@@ -413,6 +415,36 @@ describe("facet label gutter", () => {
       {top: 0, right: 0, bottom: 0, left: 0},
     ]);
     assert.deepStrictEqual(alignInsets([]), []);
+  });
+
+  it("plotOffsets: how far a panel's plot sits in from its base area", () => {
+    const base = {x: 100, y: 50, width: 200, height: 150};
+    // Drawn in its base area: the offsets are its insets.
+    const insets = {top: 6, right: 5, bottom: 13, left: 13};
+    assert.deepStrictEqual(plotOffsets(base, base, insets), insets);
+    // Grown by its labels' room: the room comes off the insets.
+    const grown = expandArea(base, {top: 0, right: 13.5, bottom: 25, left: 45});
+    assert.deepStrictEqual(
+      plotOffsets(grown, base, {top: 6, right: 18.5, bottom: 38, left: 58}),
+      {top: 6, right: 5, bottom: 13, left: 13},
+    );
+    // A label that no longer overhangs the plot's right end: it sits 13.5px
+    // short of the bare panels' plots.
+    assert.strictEqual(
+      plotOffsets(grown, base, {top: 6, right: 5, bottom: 38, left: 58}).right,
+      -8.5,
+    );
+  });
+
+  it("sidesApart: the most two boxes' sides differ by", () => {
+    assert.strictEqual(sidesApart(NO_SIDES, NO_SIDES), 0);
+    assert.strictEqual(
+      sidesApart(
+        {top: 1, right: -4, bottom: 2, left: 0},
+        {top: 0, right: 3, bottom: 2, left: 0.5},
+      ),
+      7,
+    );
   });
 
   it("labelGutter: y-labeled room on the left, x-labeled room on the bottom, the most of any above and right", () => {

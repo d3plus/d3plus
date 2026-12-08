@@ -170,3 +170,7 @@ export function facetGrid(
   }
   return cells;
 }
+
+/** Whether two areas are the same size, within half a pixel. */
+export const sameSize = (a: FacetArea, b: FacetArea): boolean =>
+  Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5;

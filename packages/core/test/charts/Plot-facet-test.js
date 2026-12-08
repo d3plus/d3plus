@@ -5,6 +5,7 @@ import {
   applyPaddedDomains,
   frozenAxis,
   listAxis,
+  ownDomains,
   panelAxisConfig,
   plotFacetHooks,
   plotFacetInsets,
@@ -64,6 +65,18 @@ describe("Plot facet helpers", () => {
       [a, c],
     );
     assert.strictEqual(unionExtent([[], [undefined]]), undefined);
+  });
+
+  it("ownDomains: the x and y domains the panels can't share, from the first panel with one", () => {
+    const panels = [
+      {x: [1, 2], y: ["Alpha", "Delta"], x2: []},
+      {x: [3, 4], y: ["Bravo", "Charlie"]},
+    ];
+    assert.deepStrictEqual(ownDomains({x: [1, 4]}, panels), {
+      y: ["Alpha", "Delta"],
+    });
+    assert.deepStrictEqual(ownDomains({x: [1, 4], y: [0, 9]}, panels), {});
+    assert.deepStrictEqual(ownDomains({}, [{}, {y: [0, 1]}]), {y: [0, 1]});
   });
 
   it("panelAxisConfig: hides labels and title, always setting both keys", () => {

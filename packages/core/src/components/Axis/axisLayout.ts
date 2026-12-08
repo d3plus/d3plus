@@ -40,6 +40,7 @@ import {
 } from "./axisLayoutLabels.js";
 import {labelRoom} from "./axisLabelSize.js";
 import {strictMaxSize} from "./axisMaxSize.js";
+import {thinAxisTicks} from "./axisTickStride.js";
 import type {AxisTextDatum, TickGet} from "./axisLayoutLabels.js";
 import {buildTickFormat, labelSets, setAxisScale} from "./axisLayoutScale.js";
 import {FLAT, autoAngle, settingTurn, slantedReach} from "./axisLabelAngle.js";
@@ -176,6 +177,8 @@ export function layoutAxis(axis: Axis): AxisLayoutResult {
   hideTruncatedTicks(axis, textData, ticks);
   alignLabelOffsets(axis, textData);
   limitAxis(axis, textData, labelCtx);
+  // Crowded ticks thin to an even stride around the labels left shown.
+  ticks = thinAxisTicks(axis, ticks, labels, textData);
   axis._labelOverflow = slantedOverflow(axis, textData, range);
 
   // The title is drawn across the final range, which the label passes can
