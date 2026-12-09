@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Collapsible Clusters · Network</title>
+    <meta
+      name="description"
+      content="Networks with clusterCollapse: each cluster starts as one node, clicking it opens it, and Back or zooming out closes it again; Les Misérables, the HS4 product space sized by exports, and a dark theme closed only by Back."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+    <style>
+      body {
+        display: grid;
+        font-family: sans-serif;
+        gap: 24px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 20px;
+      }
+      h3 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+      .viz {
+        height: 460px;
+      }
+      .dark {
+        background: #1f2328;
+      }
+      .wide {
+        grid-column: 1 / -1;
+      }
+      .wide .viz {
+        height: 600px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wide">
+      <h3>Les Misérables: click a cluster to open it, zoom out to close it</h3>
+      <div class="viz" id="lesmis"></div>
+    </div>
+    <div>
+      <h3>Product space (HS4), clusters sized by summed exports</h3>
+      <div class="viz" id="products"></div>
+    </div>
+    <div>
+      <h3>Dark theme, closed only by Back (collapseZoom: false)</h3>
+      <div class="viz dark" id="dark"></div>
+    </div>
+  </body>
+
+  <script>
+    fetch("./lesmis.json")
+      .then(resp => resp.json())
+      .then(function (graph) {
+        new d3plus.Network()
+          .select("#lesmis")
+          .nodes(graph.nodes)
+          .links(graph.links)
+          .linkSize(d => d.value)
+          .clusterCollapse(true)
+          .render();
+
+        new d3plus.Network()
+          .select("#dark")
+          .theme("dark")
+          .nodes(graph.nodes)
+          .links(graph.links)
+          .linkSize(d => d.value)
+          .clusterCollapse(true)
+          .clusterConfig({collapseZoom: false})
+          .render();
+      });
+
+    new d3plus.Network()
+      .select("#products")
+      .data("./oec2018.json")
+      .nodes("./network_hs4.json", resp => resp.nodes)
+      .links("./network_hs4.json", resp => resp.edges)
+      .label(d => d.HS4)
+      .size("Trade Value")
+      .clusterCollapse(true)
+      .render();
+  </script>
+</html>

@@ -104,6 +104,7 @@ export interface TranslationStrings {
   "No Data": string;
   "No Data Available": string;
   "No Matches": string;
+  Nodes: string;
   Notch: string;
   Observations: string;
   "of first": string;
@@ -193,6 +194,9 @@ export interface TranslationStrings {
   "{0} shown": string;
   "{0} checked": string;
   "{0} unchecked": string;
+  "{0} nodes": string;
+  "{0} expanded": string;
+  "{0} collapsed": string;
 }
 
 /**
@@ -332,6 +336,7 @@ const translateLocale: Record<string, TranslationStrings> = {
       "\u0644\u0627 \u062a\u062a\u0648\u0641\u0631 \u0628\u064a\u0627\u0646\u0627\u062a",
     "No Matches":
       "\u0644\u0627 \u062a\u0648\u062c\u062f \u0646\u062a\u0627\u0626\u062c",
+    Nodes: "\u0627\u0644\u0639\u0642\u062f",
     "Majority: {0}": "\u0627\u0644\u0623\u063a\u0644\u0628\u064a\u0629: {0}",
     Match: "\u062a\u0637\u0627\u0628\u0642",
     Matches: "\u062a\u0637\u0627\u0628\u0642\u0627\u062a",
@@ -463,6 +468,9 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} checked": "\u062a\u0645 \u062a\u062d\u062f\u064a\u062f {0}",
     "{0} unchecked":
       "\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u062a\u062d\u062f\u064a\u062f {0}",
+    "{0} nodes": "{0} \u0639\u0642\u062f",
+    "{0} expanded": "\u062a\u0645 \u062a\u0648\u0633\u064a\u0639 {0}",
+    "{0} collapsed": "\u062a\u0645 \u0637\u064a {0}",
   },
   "es-ES": {
     "% of First Stage": "% de la Primera Etapa",
@@ -576,6 +584,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "No Data Available": "Datos No Disponibles",
     "No Matches": "Sin Coincidencias",
     Observations: "Observaciones",
+    Nodes: "Nodos",
     "of first": "de la primera",
     "of previous": "de la anterior",
     "Only in This Region": "Solo en Esta Regi\u00f3n",
@@ -665,6 +674,9 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} shown": "{0} mostrado",
     "{0} checked": "{0} marcado",
     "{0} unchecked": "{0} desmarcado",
+    "{0} nodes": "{0} nodos",
+    "{0} expanded": "{0} expandido",
+    "{0} collapsed": "{0} contra\u00eddo",
   },
   "pt-BR": {
     "% of First Stage": "% da Primeira Etapa",
@@ -778,6 +790,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "No Data Available": "Dados N\u00e3o Dispon\u00edveis",
     "No Matches": "Sem Correspond\u00eancias",
     Observations: "Observa\u00e7\u00f5es",
+    Nodes: "N\u00f3s",
     "of first": "da primeira",
     "of previous": "da anterior",
     "Only in This Region": "Apenas Nesta Regi\u00e3o",
@@ -867,6 +880,9 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} shown": "{0} exibido",
     "{0} checked": "{0} marcado",
     "{0} unchecked": "{0} desmarcado",
+    "{0} nodes": "{0} n\u00f3s",
+    "{0} expanded": "{0} expandido",
+    "{0} collapsed": "{0} recolhido",
   },
   "zh-CN": {
     "% of First Stage":
@@ -983,6 +999,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "No Data Available": "\u65e0\u53ef\u7528\u6570\u636e",
     "No Matches": "\u65e0\u5339\u914d\u9879",
     Observations: "\u89c2\u6d4b\u6570",
+    Nodes: "\u8282\u70b9",
     "of first": "\u5360\u7b2c\u4e00\u9636\u6bb5",
     "of previous": "\u5360\u4e0a\u4e00\u9636\u6bb5",
     "Only in This Region": "\u4ec5\u5728\u6b64\u533a\u57df",
@@ -1072,6 +1089,9 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} shown": "\u5df2\u663e\u793a{0}",
     "{0} checked": "\u5df2\u9009\u4e2d {0}",
     "{0} unchecked": "\u5df2\u53d6\u6d88\u9009\u4e2d {0}",
+    "{0} nodes": "{0} \u4e2a\u8282\u70b9",
+    "{0} expanded": "\u5df2\u5c55\u5f00 {0}",
+    "{0} collapsed": "\u5df2\u6298\u53e0 {0}",
   },
 };
 

@@ -45,7 +45,6 @@ import type {BottomRightBox} from "../drawSteps/bottomRightControlsMarkup.js";
 import type {SelectTool} from "../drawSteps/selectRegion.js";
 import type {SelectSurfaceState} from "../drawSteps/selectGesture.js";
 import type {ControlsState} from "../drawSteps/controlsState.js";
-import type {ControlsHistoryEntry} from "../drawSteps/controlsTypes.js";
 import type {LegendTargetState} from "../features/legendTarget.js";
 import type {ZoomTransform} from "d3-zoom";
 import type {TabStopTest} from "./focusTargets.js";
@@ -110,33 +109,14 @@ export interface Padding {
   right: number;
 }
 
-/** A drill-down entry on the Back history (`Viz._history`), pushed by a click.shape drill-down or a partition zoom and popped by Back. */
-export interface DrillDownHistoryEntry {
-  kind?: "drill";
-  depth: number;
-  filter?: (d: DataPoint, i: number) => boolean;
-  /** `groupBy[groupDepth]`'s value for the clicked node — identifies the reunion node the Back morph grows back into. */
-  groupId?: unknown;
-  /** The groupBy index `groupId` was read at (== `_drawDepth` when the node was clicked). */
-  groupDepth?: number;
-  /** The legend's hide/solo state a drill to a deeper level cleared, which Back puts back. */
-  legend?: LegendState;
-}
-
-/** The legend's hide/solo state: the legend ids hidden, and the ones shown alone. */
-export interface LegendState {
-  hidden: (string | number)[];
-  solo: (string | number)[];
-}
-
-/** A legend entry on the Back history (`Viz._history`): the legend's hide/solo state before a legend click changed it. */
-export interface LegendHistoryEntry extends LegendState {
-  kind: "legend";
-}
-
-/** One entry on the Back history (`Viz._history`). */
-export type HistoryEntry =
-  DrillDownHistoryEntry | LegendHistoryEntry | ControlsHistoryEntry;
+export type {
+  ChartHistoryEntry,
+  DrillDownHistoryEntry,
+  HistoryEntry,
+  LegendHistoryEntry,
+  LegendState,
+} from "./historyTypes.js";
+import type {HistoryEntry} from "./historyTypes.js";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**

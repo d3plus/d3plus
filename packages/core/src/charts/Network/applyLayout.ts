@@ -38,6 +38,8 @@ import {
   placeCircleNetworkLabels,
 } from "./circleLayout.js";
 import type {GraphLink, GraphNode} from "./graph.js";
+import {collapseClusters, collapsedCluster} from "./clusterCollapse.js";
+import type {CircleNetwork} from "./circleLayout.js";
 import {
   HIERARCHICAL_NODE_SHARE,
   layoutHierarchicalNetwork,
@@ -481,6 +483,46 @@ function keepNodesInside(
   return true;
 }
 
+/**
+    Stashes what the emitter draws on `viz.ctx.networkCtx`: the links, their
+    path and config, and the nodes by shape kind.
+*/
+function publishNetworkCtx(
+  v: Parameters<TransformStage>[0]["viz"],
+  nodes: NetworkNode[],
+  links: NetworkLink[],
+  circle?: CircleNetwork,
+): void {
+  const linkConfig = shapeConfigFor(v, "Path", v.schema.shapeConfig, "edge");
+  delete linkConfig.on;
+
+  const nodeShapeConfig = {
+    label: (d: NetworkNode) =>
+      nodes.length <= v.schema.dataCutoff ||
+      (v._hover && v._hover(d)) ||
+      (v._active && v._active(d))
+        ? (collapsedCluster(d.data)?.cluster.name ??
+          v._drawLabel(d.data || d.node, d.i))
+        : false,
+  };
+  const linkD = (d: NetworkLink) =>
+    d.loop
+      ? d.loop.d
+      : d.points
+        ? polylinePath(d.points)
+        : `M${d.source.x},${d.source.y} ${d.target.x},${d.target.y}`;
+  const nodeGroups = Array.from(groups(nodes, d => d.shape));
+
+  v.ctx.networkCtx = {
+    links,
+    linkConfig,
+    linkD,
+    nodeGroups,
+    nodeShapeConfig,
+    circle,
+  };
+}
+
 export const applyNetworkLayout: TransformStage = ({viz}) => {
   const v = viz;
   const {width, height} = chartBounds(v);
@@ -528,44 +570,24 @@ export const applyNetworkLayout: TransformStage = ({viz}) => {
     !circle &&
     !layered &&
     placeNetworkNodes(v, nodes, links, {width, height}, dataCoords);
-  normalizeLinkStrokes(v, links, r);
-  placeNetworkLoops(nodes, links, circle?.circle.center);
-  if (!circle && !placed && keepNodesInside(nodes, links, width, height, paths))
-    placeNetworkLoops(nodes, links);
+  // Closed clusters draw as single nodes, at their members' positions.
+  const shown = collapseClusters(v, nodes, links) ?? {nodes, links};
+  normalizeLinkStrokes(v, shown.links, r);
+  placeNetworkLoops(shown.nodes, shown.links, circle?.circle.center);
+  if (
+    !circle &&
+    !placed &&
+    keepNodesInside(shown.nodes, shown.links, width, height, paths)
+  )
+    placeNetworkLoops(shown.nodes, shown.links);
   if (!circle && !layered) rememberPositions(v, nodes);
   if (circle) placeCircleNetworkLabels(v, nodes, links, circle.circle);
   // The hierarchical layout's links follow its layers, unbundled.
   if (layered) for (const [l, points] of layered) l.points = points;
-  else bundleNetworkLinks(v, links);
+  else bundleNetworkLinks(v, shown.links);
   if (circle)
     curveCircleLinks(links, circle.circle.center, linkBowOf(v.schema.linkBow));
 
-  const linkConfig = shapeConfigFor(v, "Path", v.schema.shapeConfig, "edge");
-  delete linkConfig.on;
-
-  const nodeShapeConfig = {
-    label: (d: NetworkNode) =>
-      nodes.length <= v.schema.dataCutoff ||
-      (v._hover && v._hover(d)) ||
-      (v._active && v._active(d))
-        ? v._drawLabel(d.data || d.node, d.i)
-        : false,
-  };
-  const linkD = (d: NetworkLink) =>
-    d.loop
-      ? d.loop.d
-      : d.points
-        ? polylinePath(d.points)
-        : `M${d.source.x},${d.source.y} ${d.target.x},${d.target.y}`;
-  const nodeGroups = Array.from(groups(nodes, d => d.shape));
-
-  v.ctx.networkCtx = {
-    links,
-    linkConfig,
-    linkD,
-    nodeGroups,
-    nodeShapeConfig,
-    circle: circle?.circle,
-  };
-  return {shapeData: nodes as unknown as DataPoint[]};
+  publishNetworkCtx(v, shown.nodes, shown.links, circle?.circle);
+  return {shapeData: shown.nodes as unknown as DataPoint[]};
 };

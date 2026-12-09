@@ -1,0 +1,167 @@
+import {it} from "vitest";
+import assert from "~test/browser/assert.js";
+import {render} from "~test/browser/render.js";
+
+/**
+    Network's `clusterCollapse` in Chromium, on SVG and Canvas: each
+    cluster drawn as one node, named for its cluster; clicking it (or its
+    legend entry) opens it and shows Back, which closes it again, as does
+    zooming back out; and a collapsed node's tooltip and accessible name.
+*/
+
+const groups = [
+  ["Ada", "Ben", "Cleo", "Dev", "Eli"],
+  ["Fay", "Gus", "Hana", "Ivo", "Jun"],
+  ["Kai", "Lea", "Mo", "Nia", "Omar"],
+];
+const nodes = groups.flat().map(id => ({id}));
+const links = [
+  ...groups.flatMap(g =>
+    g.flatMap((a, i) => g.slice(i + 1).map(b => ({source: a, target: b}))),
+  ),
+  // Each ring's first node has one more link, so it names its cluster.
+  {source: "Ada", target: "Fay"},
+  {source: "Fay", target: "Kai"},
+  {source: "Kai", target: "Ada"},
+];
+
+const box = "<div id='viz' style='width:900px;height:560px'></div>";
+
+/**
+    Runs in the page: draws the chart, then `action` ("click", "legend",
+    "back", "zoom" or "legend zoom"), and reads back the nodes drawn after each step.
+*/
+const draw = ([data, config, renderer, action]) =>
+  new Promise((resolve, reject) => {
+    const viz = new window.d3plus.Network()
+      .select("#viz")
+      .renderer(renderer)
+      .duration(0)
+      .nodes(data.nodes)
+      .links(data.links)
+      .clusterCollapse(true)
+      .config(config);
+    const drawn = () => {
+      const out = [];
+      const walk = n => {
+        (n.children ?? []).forEach(walk);
+        if (n.type === "circle" && /^network-Circle-/.test(`${n.key}`))
+          out.push({
+            key: `${n.key}`.replace("network-Circle-", ""),
+            r: n.r,
+            aria: n.aria?.label,
+          });
+      };
+      walk(viz._paintedScene.root);
+      return out.sort((a, b) => a.key.localeCompare(b.key));
+    };
+    const rendered = () =>
+      new Promise(done => setTimeout(() => requestAnimationFrame(done), 250));
+    const backShown = () =>
+      !!document.querySelector("#viz .back-control") &&
+      getComputedStyle(document.querySelector("#viz .back-control")).display !==
+        "none";
+    viz.render(async () => {
+      try {
+        const steps = {collapsed: drawn(), backBefore: backShown()};
+        const node = viz._chartScene.find(
+          n => n.key === "network-Circle-Ada,Ben,Cleo,Dev,Eli",
+        );
+        const event = new MouseEvent("mousemove", {clientX: 20, clientY: 20});
+        viz.schema.on["mousemove.shape"](node.datum, 0, undefined, event);
+        await rendered();
+        steps.tooltip = Array.from(document.querySelectorAll(".d3plus-tooltip"))
+          .map(el => el.textContent.replace(/\s+/g, " "))
+          .join("|");
+        viz.schema.on["mouseleave.shape"](node.datum, 0);
+        if (action.startsWith("legend")) {
+          const entries = viz._legendClass._data;
+          const entry = entries.find(e => [].concat(e.id).includes("Ada"));
+          viz.schema.on["click.legend"](entry, 0, undefined, event);
+        } else {
+          const click = new MouseEvent("click", {clientX: 20, clientY: 20});
+          viz.schema.on["click.shape"](node.datum, 0, undefined, click);
+        }
+        await rendered();
+        steps.opened = drawn();
+        steps.backOpen = backShown();
+        steps.announce = viz._keyboardNav?.live?.textContent;
+        if (action === "back") {
+          document.querySelector("#viz .back-control").click();
+          await rendered();
+        }
+        if (action.endsWith("zoom")) {
+          for (let k = 0; k < 4; k++) {
+            document.querySelector("#viz button.zoom-out")?.click();
+            await rendered();
+          }
+        }
+        steps.closed = drawn();
+        steps.backAfter = backShown();
+        resolve(steps);
+      } catch (e) {
+        reject(e);
+      }
+    });
+  });
+
+const keys = list => list.map(n => n.key);
+
+for (const renderer of ["svg", "canvas"]) {
+  it(`Network clusterCollapse (${renderer}): one node per cluster, named for it`, async () => {
+    const r = await render(box, draw, [{nodes, links}, {}, renderer, "back"]);
+    assert.deepStrictEqual(keys(r.collapsed), [
+      "Ada,Ben,Cleo,Dev,Eli",
+      "Fay,Gus,Hana,Ivo,Jun",
+      "Kai,Lea,Mo,Nia,Omar",
+    ]);
+    if (renderer === "svg")
+      assert.strictEqual(r.collapsed[0].aria, "Ada cluster, 5 nodes.");
+    assert.match(r.tooltip, /Ada cluster/);
+    assert.match(r.tooltip, /Nodes ?5/);
+    assert.match(r.tooltip, /\+2 more/);
+    assert.match(r.tooltip, /Click to Expand/);
+    assert.strictEqual(r.backBefore, false);
+  });
+
+  it(`Network clusterCollapse (${renderer}): a click opens a cluster, Back closes it`, async () => {
+    const r = await render(box, draw, [{nodes, links}, {}, renderer, "back"]);
+    assert.deepStrictEqual(keys(r.opened), [
+      "Ada",
+      "Ben",
+      "Cleo",
+      "Dev",
+      "Eli",
+      "Fay,Gus,Hana,Ivo,Jun",
+      "Kai,Lea,Mo,Nia,Omar",
+    ]);
+    assert.strictEqual(r.backOpen, true);
+    assert.strictEqual(r.announce, "Ada cluster expanded");
+    assert.deepStrictEqual(keys(r.closed), keys(r.collapsed));
+    assert.strictEqual(r.backAfter, false);
+  });
+
+  it(`Network clusterCollapse (${renderer}): a legend click opens a cluster, zooming out closes it`, async () => {
+    const r = await render(box, draw, [
+      {nodes, links},
+      {},
+      renderer,
+      "legend zoom",
+    ]);
+    assert.strictEqual(r.opened.length, 7);
+    assert.deepStrictEqual(keys(r.closed), keys(r.collapsed));
+    assert.strictEqual(r.backAfter, false);
+  });
+
+  it(`Network clusterCollapse (${renderer}): collapseZoom false keeps it open when zooming out`, async () => {
+    const r = await render(box, draw, [
+      {nodes, links},
+      {clusterConfig: {collapseZoom: false}},
+      renderer,
+      "zoom",
+    ]);
+    assert.strictEqual(r.opened.length, 7);
+    assert.strictEqual(r.closed.length, 7);
+    assert.strictEqual(r.backAfter, true);
+  });
+}

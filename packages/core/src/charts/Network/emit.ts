@@ -55,13 +55,13 @@ import {networkClusterLabels} from "./clusterLabels.js";
 import type {ChartEmit} from "../definition/ChartDefinition.js";
 import {bundledLinkAnchor, bundledLinkEdge, bundledLinkPath} from "./bundle.js";
 import type {CircleNetwork} from "./circleLayout.js";
-import {pointLabelSettings} from "../features/circleLabels.js";
-import {emitSpokeLabels} from "../features/spokeLabels.js";
+import {circleNodeLabels} from "./circleNodeLabels.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {pairLabels} from "../features/labelLayering.js";
 import {polylineSegments} from "../features/labelSlots.js";
 import type {LabelSegment, LabelSlot} from "../features/labelSlots.js";
 import {networkLive} from "./liveForce.js";
+import {collapsedAriaLabel} from "./clusterCollapseEvents.js";
 
 export interface NetworkLink {
   source: DataPoint & {x: number; y: number};
@@ -473,36 +473,6 @@ function networkNodeLabels(
   return [...labelNodes, ...emitOutsideLabels(viz, beside)];
 }
 
-/**
-    Under `layout: "circle"`, the labels the layout placed along each node's
-    spoke (see `layoutCircleNetwork`), for the nodes whose label shows.
-*/
-function circleNodeLabels(
-  viz: VizInstance,
-  circle: CircleNetwork,
-  values: NetworkNode[],
-  labelFn: (d: NetworkNode, i: number) => unknown,
-): SceneNode[] {
-  const settings = pointLabelSettings(viz);
-  const labels = values.flatMap((d, i) => {
-    const label = circle.labels.get(d.id);
-    if (!label || !labelFn(d, i)) return [];
-    return [
-      {
-        ...label.place,
-        id: `network-label-${d.id}`,
-        text: label.text,
-        datum: (d.data ?? d) as DataPoint,
-        fontSize: label.fontSize,
-      },
-    ];
-  });
-  return emitSpokeLabels(viz, labels, {
-    fontSize: settings.fontSize,
-    text: settings.text,
-  });
-}
-
 export const networkEmit: ChartEmit = pairLabels(({viz}) => {
   const c = viz.ctx.networkCtx as NetworkCtx | undefined;
   if (!c) return [];
@@ -540,7 +510,11 @@ export const networkEmit: ChartEmit = pairLabels(({viz}) => {
         const sizeFn = viz._size as
           ((d: DataPoint, i: number) => unknown) | undefined;
         const validSize = sizeFn ? `, ${sizeFn(datum, d.i ?? i)}` : "";
-        const aria = {label: `${drawNodeLabel(viz, d, i)}${validSize}.`};
+        const aria = {
+          label:
+            collapsedAriaLabel(viz, datum) ??
+            `${drawNodeLabel(viz, d, i)}${validSize}.`,
+        };
         const node = networkNode(
           shapeKind,
           d,

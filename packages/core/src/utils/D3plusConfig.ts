@@ -994,6 +994,8 @@ export interface ClusterConfig {
   label?: (d: DataPoint, i: number, nodes: DataPoint[]) => string;
   /** Styles the cluster names a Network draws inside its clusters, or `false` for none. */
   labelConfig?: ClusterLabelConfig | false;
+  /** With `clusterCollapse`, how far zooming back out closes a cluster that was opened: as a share of the zoom scale it opened at (at least the chart's starting scale), or `false` to close clusters only through Back. Defaults to `0.5`. */
+  collapseZoom?: number | false;
 }
 
 export interface ColorScaleConfig {
@@ -1646,6 +1648,19 @@ export interface D3plusConfig {
       only while the chart's color is its default. Defaults to `true`.
   */
   cluster?: boolean;
+  /**
+      Draws each cluster (see `cluster`) as one node, sized by the area of
+      its members together and named and colored as its cluster is, with
+      the links between clusters rerouted to it and summed (links inside it
+      are left out). Clicking it, or its cluster's legend entry, opens it:
+      its members grow out of it as the chart zooms to them. Back closes it
+      again, and so does zooming back out (see
+      `clusterConfig.collapseZoom`). Its tooltip lists how many nodes it
+      holds, the largest (or most connected) of them, and their summed
+      `size`. Applies while clusters color the chart, with the `"force"`
+      layout, outside small multiples. Defaults to `false`.
+  */
+  clusterCollapse?: boolean;
   /**
       Network and ArcDiagram: names and styles the clusters (see `cluster`).
       `label` names each cluster: it receives the row of the cluster's

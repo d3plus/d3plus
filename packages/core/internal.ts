@@ -2971,7 +2971,9 @@ export {
 } from "./src/charts/Plot/zoomWindow.js";
 export type {ZoomWindow, ZoomWindows} from "./src/charts/Plot/zoomWindow.js";
 export {
+  dropChartEntries,
   dropLegendHistory,
+  isChartEntry,
   isLegendEntry,
   latestDrillEntry,
   legendSnapshot,
@@ -2982,6 +2984,7 @@ export {
   takeLegendState,
 } from "./src/charts/viz/history.js";
 export type {
+  ChartHistoryEntry,
   DrillDownHistoryEntry,
   HistoryEntry,
   LegendHistoryEntry,
@@ -3943,6 +3946,7 @@ export {
   clusterHubs,
   clusterLegendRows,
   clusterLegendSort,
+  mergeClusterRows,
   clusterName,
   clusterOf,
   clustersMeaningful,
@@ -4019,6 +4023,28 @@ export {
   networkLoops,
   placeNetworkLoops,
 } from "./src/charts/Network/networkLoops.js";
+export {
+  collapseClusters,
+  collapsedCluster,
+  collapsedRadius,
+  collapsesClusters,
+  openClusters,
+} from "./src/charts/Network/clusterCollapse.js";
+export type {CollapsedCluster} from "./src/charts/Network/clusterCollapse.js";
+export {
+  closeClusters,
+  closeOnZoom,
+  COLLAPSE_MEMBER_LIMIT,
+  COLLAPSE_ZOOM,
+  collapsedAriaLabel,
+  collapsedHover,
+  collapsedTooltipConfig,
+  collapsedTooltipRows,
+  collapseThreshold,
+  legendCollapsed,
+  openCluster,
+} from "./src/charts/Network/clusterCollapseEvents.js";
+export {circleNodeLabels} from "./src/charts/Network/circleNodeLabels.js";
 export {
   dagKey,
   hasSharedNodes,

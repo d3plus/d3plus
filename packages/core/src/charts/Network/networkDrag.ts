@@ -18,6 +18,7 @@ import {dragHeat, networkLive, reheat, scheduleRedraw} from "./liveForce.js";
 import type {Bounds, Position} from "./livePositions.js";
 import {isLinkDatum} from "../features/linkInteraction.js";
 import {graphNodeId} from "./graph.js";
+import {collapsedCluster} from "./clusterCollapse.js";
 
 /** How long a click on a pinned node waits to see if it is a double-click. */
 export const DOUBLE_CLICK_WAIT = 300;
@@ -65,8 +66,14 @@ export function networkNodeDrag(viz: VizInstance): NodeDrag {
   const simNode = (id: string) => simNodeOf(viz, id);
   return {
     nodeAt(node) {
-      const lookup = (viz.ctx.nodeLookup ?? {}) as Record<string, unknown>;
-      return networkNodeId(node, {has: id => id in lookup});
+      const lookup = (viz.ctx.nodeLookup ?? {}) as Record<
+        string,
+        {data?: unknown} | undefined
+      >;
+      // A collapsed cluster isn't dragged.
+      return networkNodeId(node, {
+        has: id => id in lookup && !collapsedCluster(lookup[id]?.data),
+      });
     },
     start(id, at) {
       const state = networkLive(viz);
