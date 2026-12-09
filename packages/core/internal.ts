@@ -4019,4 +4019,11 @@ export {
   networkLoops,
   placeNetworkLoops,
 } from "./src/charts/Network/networkLoops.js";
+export {
+  dagKey,
+  hasSharedNodes,
+  layoutSharedNodes,
+  mergeSharedNodes,
+} from "./src/charts/Tree/dag.js";
+export type {DagLink, DagNode} from "./src/charts/Tree/dag.js";
 export {CanvasRenderer, SvgRenderer} from "@d3plus/render";

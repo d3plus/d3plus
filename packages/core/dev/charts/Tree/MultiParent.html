@@ -1,0 +1,108 @@
+<!doctype html>
+<html dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Multiple Parents</title>
+    <meta
+      name="description"
+      content="Tree with data that isn't a strict tree: a groupBy value under more than one parent is drawn once, linked to each parent, and the levels are laid out in layers with few crossings; vertical and horizontal, beside the same data as a strict tree."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      .viz {
+        height: 460px;
+      }
+      h3 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="grid">
+      <div>
+        <h3>
+          orient("vertical"): Mobile, Growth, Auth, App and Onboarding have two
+          parents
+        </h3>
+        <div class="viz" id="vertical"></div>
+      </div>
+      <div>
+        <h3>orient("horizontal")</h3>
+        <div class="viz" id="horizontal"></div>
+      </div>
+      <div>
+        <h3>Two levels: courses and their prerequisites</h3>
+        <div class="viz" id="courses"></div>
+      </div>
+      <div>
+        <h3>A strict tree (each id under one parent) lays out as always</h3>
+        <div class="viz" id="strict"></div>
+      </div>
+    </div>
+  </body>
+
+  <script>
+    // Each row is one project of one team in one division; a team (or a
+    // project) shared by two parents appears in a row under each.
+    const data = [
+      {division: "Engineering", team: "Platform", project: "Auth", people: 6},
+      {
+        division: "Engineering",
+        team: "Platform",
+        project: "Billing",
+        people: 4,
+      },
+      {division: "Engineering", team: "Mobile", project: "App", people: 8},
+      {division: "Engineering", team: "Mobile", project: "Auth", people: 2},
+      {division: "Product", team: "Mobile", project: "App", people: 3},
+      {division: "Product", team: "Growth", project: "Billing", people: 2},
+      {division: "Product", team: "Growth", project: "Onboarding", people: 5},
+      {division: "Design", team: "Brand", project: "Website", people: 4},
+      {division: "Design", team: "Growth", project: "Onboarding", people: 2},
+    ];
+    const groupBy = ["division", "team", "project"];
+
+    new d3plus.Tree().select("#vertical").data(data).groupBy(groupBy).render();
+
+    new d3plus.Tree()
+      .select("#horizontal")
+      .data(data)
+      .groupBy(groupBy)
+      .orient("horizontal")
+      .render();
+
+    new d3plus.Tree()
+      .select("#courses")
+      .data([
+        {course: "Calculus I", next: "Calculus II"},
+        {course: "Calculus I", next: "Physics I"},
+        {course: "Programming", next: "Algorithms"},
+        {course: "Programming", next: "Physics I"},
+        {course: "Discrete Math", next: "Algorithms"},
+        {course: "Calculus I", next: "Linear Algebra"},
+        {course: "Discrete Math", next: "Linear Algebra"},
+      ])
+      .groupBy(["course", "next"])
+      .orient("horizontal")
+      .render();
+
+    new d3plus.Tree()
+      .select("#strict")
+      .data(data.filter((d, i) => [0, 1, 2, 6, 7].includes(i)))
+      .groupBy(groupBy)
+      .render();
+  </script>
+</html>

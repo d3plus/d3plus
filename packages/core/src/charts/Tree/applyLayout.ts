@@ -21,6 +21,8 @@ import type {TransformStage} from "../pipeline/stages.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 
 import {nameLevel, noKey, nodeId} from "./keys.js";
+import {hasSharedNodes, layoutSharedNodes, mergeSharedNodes} from "./dag.js";
+import type {DagLink} from "./dag.js";
 import {nodeHeights, rootDistances} from "./nodeHeight.js";
 import type {NodeHeightInfo} from "./nodeHeight.js";
 import {nodeLabel} from "./nodeLabel.js";
@@ -37,6 +39,10 @@ type TreeNode = DataPoint & {
   i?: number;
   /** The position of the row a leaf wraps in the drawn data (see `rowIndex`). */
   row?: number;
+  /** The data rows under the node. */
+  rows?: DataPoint[];
+  /** A link's scene key part, when its child has more than one parent. */
+  linkKey?: string;
   x?: number;
   y?: number;
   theta?: number;
@@ -150,6 +156,7 @@ function buildTreeData(
       rows.length === 1
         ? rowIndex(viz._filteredData, rows[0])
         : AGGREGATE_INDEX;
+    d.rows = rows;
     d.data = row;
     d.__d3plus__ = true;
     d.i = i;
@@ -315,20 +322,24 @@ function buildTreeShapeConfig(
 /**
     Build link descriptors + per-shape groupings and stash
     `linksData`/`linkD`/`shapeGroups`/`shapeConfig`/`previousShapes` on `viz.ctx`.
+    `shared` lists every parent-child link when a node has several parents.
 */
 function publishTreeCtx(
   viz: VizInstance,
   treeData: TreeNode[],
   labelHeight: number,
   labelWidths: number[],
-  isVertical: boolean,
-  isHorizontal: boolean,
+  orient: {isVertical: boolean; isHorizontal: boolean},
+  shared?: DagLink<TreeNode>[],
 ): void {
+  const {isVertical, isHorizontal} = orient;
   // Link descriptors. `linkD` is invoked at emit time, with how far out
   // from the child's and the parent's centers the link starts and ends.
-  const linksData = treeData
-    .filter(d => (d.depth ?? 0) > 1)
-    .map(d => assign({}, d) as TreeNode);
+  const linksData = shared
+    ? shared.map(l => ({...l.child, parent: l.parent, linkKey: l.key}))
+    : treeData
+        .filter(d => (d.depth ?? 0) > 1)
+        .map(d => assign({}, d) as TreeNode);
   const linkD = (
     d: TreeNode,
     reach: {child: number; parent: number},
@@ -493,7 +504,19 @@ export const applyTreeLayout: TransformStage = ({viz}) => {
     ? viz.schema.height - viz._margin.top - viz._margin.bottom
     : chartWidth(viz) - viz._margin.left - viz._margin.right;
 
-  const treeData = buildTreeData(viz, width, height);
+  let treeData = buildTreeData(viz, width, height);
+  // A node under more than one parent is drawn once, in layers.
+  const shared = hasSharedNodes(viz, treeData)
+    ? mergeSharedNodes(viz, treeData)
+    : undefined;
+  if (shared)
+    treeData = layoutSharedNodes(
+      viz,
+      shared.nodes,
+      shared.links,
+      width,
+      height,
+    );
   applyNodeHeights(viz, treeData, height);
 
   const {labelHeight, labelWidths} = measureTreeLabels(
@@ -510,8 +533,8 @@ export const applyTreeLayout: TransformStage = ({viz}) => {
     treeData,
     labelHeight,
     labelWidths,
-    isVertical,
-    isHorizontal,
+    {isVertical, isHorizontal},
+    shared?.links,
   );
 
   return {shapeData: treeData as DataPoint[]};
