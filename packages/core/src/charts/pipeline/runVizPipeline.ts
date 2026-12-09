@@ -49,6 +49,7 @@ import {registerFacetZoomPipeline} from "../drawSteps/facetZoomRedraw.js";
 import {rangeSelectorRange} from "../drawSteps/rangeSelector.js";
 import {registerZoomRange} from "../drawSteps/zoomControlsMarkup.js";
 import {alignLinkGroup} from "../viz/linkAlign.js";
+import {applyTimeInterval, settleTimeInterval} from "../viz/timeInterval.js";
 
 export function runVizPipeline(viz: Viz): void {
   // Every axis laid out in this draw shares its label measurements.
@@ -67,8 +68,11 @@ function runVizStages(viz: Viz): void {
   // directly) so subclass overrides (Plot._preDraw, Treemap._draw, Plot._draw,
   // Pack/Pie/Matrix/…) still run. The free functions `vizPreDraw` / `vizDraw`
   // hold the BASE Viz behavior, which subclasses reach through
-  // `super._preDraw()`/`super._draw()`.
+  // `super._preDraw()`/`super._draw()`. `timeInterval` floors the rows' dates
+  // before any of it reads them.
+  applyTimeInterval(viz);
   viz._preDraw();
+  settleTimeInterval(viz);
   // `_draw()`, possibly more than once: chrome that fits inside the chart's
   // negative space is placed there after layout (see insetPlacement.ts), and
   // a faceted chart draws its chrome once and its body once per panel (see

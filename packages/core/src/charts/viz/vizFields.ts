@@ -157,6 +157,8 @@ const fields = {
   theme: {},
   thresholdName: {coerce: "const"},
   timeFilter: {},
+  timeInterval: {},
+  timeIntervalConfig: {merge: true},
   timeline: {},
   timelineConfig: {merge: true},
   timelinePadding: {coerce: "const"},

@@ -2905,6 +2905,28 @@ export {
   unlinkedRows,
 } from "./src/charts/viz/linkBackdrop.js";
 export {
+  applyTimeInterval,
+  chartWeekStart,
+  floorRows,
+  isTimeInterval,
+  offeredIntervals,
+  periodCount,
+  settleTimeInterval,
+  TIME_INTERVALS,
+  timeIntervalFields,
+  timeIntervalOf,
+  timeIntervalSource,
+} from "./src/charts/viz/timeInterval.js";
+export type {
+  TimeIntervalConfig,
+  TimeIntervalName,
+} from "./src/charts/viz/timeIntervalTypes.js";
+export {
+  isTimeIntervalControl,
+  TIME_INTERVAL_LABELS,
+  timeIntervalControl,
+} from "./src/charts/drawSteps/timeIntervalControl.js";
+export {
   broadcastWindows,
   broadcastZoom,
   coversDims,
