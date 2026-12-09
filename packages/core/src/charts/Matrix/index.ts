@@ -27,6 +27,8 @@ import {
   matrixSizeValues,
 } from "./bubbles.js";
 import {matrixEmit} from "./emit.js";
+import {coerceGlyphBy} from "../glyph/glyphData.js";
+import type {GlyphViz} from "../glyph/glyphData.js";
 
 const defaultAxisConfig: Record<string, unknown> = {
   align: "start",
@@ -54,6 +56,8 @@ export const matrixDef: ChartDefinition = {
   chartTransform: (viz: VizInstance) => ({x: 0, y: viz._margin.top}),
 
   setup: (viz: VizInstance) => {
+    // A `"Pie"` or `"Donut"` cell draws as a glyph (see `glyph/glyphData.ts`).
+    (viz as GlyphViz)._glyphChart = true;
     /**
         Sizes each circle cell (a cell whose `shape` is `"Circle"`) by the
         absolute value of a data key or accessor function, so the largest
@@ -205,6 +209,13 @@ export const matrixDef: ChartDefinition = {
         @type {{size?: number, padding?: number, stroke?: string, strokeWidth?: number, strokeOpacity?: number}}
     */
     {key: "dendrogramConfig", merge: true, default: {}},
+    /**
+        Splits each `"Pie"` or `"Donut"` cell into wedges by this data key
+        or accessor function, in place of the `groupBy` level below the one
+        drawn (see `D3plusConfig.glyphBy`).
+        @type {string | function}
+    */
+    {key: "glyphBy", coerce: coerceGlyphBy},
     /** Config for the `Axis` that draws the row labels, merged over the defaults. */
     {
       key: "rowConfig",

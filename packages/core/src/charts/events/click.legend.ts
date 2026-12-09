@@ -2,6 +2,7 @@ import {merge} from "d3-array";
 import type {DataPoint} from "@d3plus/data";
 import {legendSnapshot, recordLegendChange} from "../viz/history.js";
 import {broadcastLegend} from "../viz/linkGroup.js";
+import {legendEntryIds} from "../glyph/glyphData.js";
 import {setCursor} from "../viz/setCursor.js";
 import {tooltipEnabled} from "../viz/tooltipEnabled.js";
 import type Viz from "../viz/Viz.js";
@@ -23,21 +24,19 @@ export default function (
   setCursor(this, "auto");
   if (tooltipEnabled(this, d, i, true)) this._tooltipClass.data([]).render();
 
-  let id = this._id(d, i);
-  if (!(id instanceof Array)) id = [id];
+  const viz = this as unknown as VizInstance;
+  // A chart drawing glyphs hides and solos wedge values (see `legendEntryIds`).
+  const id = legendEntryIds(viz, d, i) as (string | number)[];
   const hiddenIndex = this._hidden.indexOf(id[0]);
   const soloIndex = this._solo.indexOf(id[0]);
   const dataLength = merge(
-    this._legendClass.data().map((d: DataPoint, i: number) => {
-      let id = this._id(d, i);
-      if (!(id instanceof Array)) id = [id];
-      return id;
-    }),
+    this._legendClass
+      .data()
+      .map((d: DataPoint, i: number) => legendEntryIds(viz, d, i)),
   ).length;
 
   const inverted = this.schema.legendFilterInvert.bind(this)(this);
 
-  const viz = this as unknown as VizInstance;
   const before = legendSnapshot(viz);
   const rerender = (): void => {
     recordLegendChange(viz, before);

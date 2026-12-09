@@ -6,6 +6,7 @@ import {appendThresholdMembers} from "../features/thresholdMembers.js";
 import {appendPointConfidence} from "../Plot/confidenceTooltip.js";
 import {appendOutlier} from "../Plot/outlierTooltip.js";
 import {leadWithColorScaleRows} from "../features/colorScaleTooltip.js";
+import {leadWithGlyphWedge} from "../glyph/glyphInteraction.js";
 import {keyTooltipAnchor} from "../features/keyTooltip.js";
 import {leadTitleWithSwatch, pickSwatch} from "../features/tooltipSwatch.js";
 import {pointTooltipAnchor} from "../viz/pointTooltipAnchor.js";
@@ -107,6 +108,8 @@ export default function (
         this.schema.tooltipConfig,
       ),
     );
+  // A glyph's wedge leads with its name, value, and share.
+  leadWithGlyphWedge(this._tooltipClass, this as unknown as VizInstance);
   // The row's colorScale value (or a bivariate colorScale's two) leads
   // the rows.
   leadWithColorScaleRows(

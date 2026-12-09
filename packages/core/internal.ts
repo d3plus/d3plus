@@ -3997,3 +3997,40 @@ export type {
   ClusterLabelConfig,
 } from "./src/utils/D3plusConfig.js";
 export {CanvasRenderer, SvgRenderer} from "@d3plus/render";
+
+// ── Pie and donut glyphs ─────────────────────────────────────────────────────
+export {pieWedges} from "./src/charts/features/pieWedges.js";
+export type {PieWedge} from "./src/charts/features/pieWedges.js";
+export {
+  coerceGlyphBy,
+  DONUT_HOLE,
+  GLYPH_SHAPES,
+  GLYPH_WEDGE_KEY,
+  glyphRollup,
+  glyphWedgeAccessor,
+  glyphWedgeColor,
+  glyphWedgeOrder,
+  glyphWedgeShown,
+  glyphWedgesOf,
+  glyphWedgeValue,
+  glyphWedgeValues,
+  isGlyphShape,
+  legendEntryIds,
+} from "./src/charts/glyph/glyphData.js";
+export type {
+  GlyphRollup,
+  GlyphState,
+  GlyphViz,
+} from "./src/charts/glyph/glyphData.js";
+export {
+  glyphHover,
+  glyphTooltipRows,
+  leadWithGlyphWedge,
+} from "./src/charts/glyph/glyphInteraction.js";
+export {glyphNodes} from "./src/charts/glyph/glyphEmit.js";
+export type {GlyphPlacement} from "./src/charts/glyph/glyphEmit.js";
+export {
+  glyphsForCircles,
+  plotGlyphEmitter,
+  plotGlyphEmitters,
+} from "./src/charts/glyph/plotGlyphEmit.js";

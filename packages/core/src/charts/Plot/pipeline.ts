@@ -47,6 +47,7 @@ import type {D3Scale} from "../../utils/index.js";
 import type {SizeLegendScale} from "../../components/SizeLegend/sizeLegendLayout.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {withShapeAccessors} from "./shapeAccessors.js";
+import {GLYPH_SHAPES} from "../glyph/glyphData.js";
 
 export {computePlotInitialDomains} from "./pipelineDomains.js";
 export {measurePlotLineLabels} from "./pipelineLineLabels.js";
@@ -196,13 +197,16 @@ export function zeroAnchoredRadius(
 
 /**
     Whether rows of `shape` draw as circles sized by `size`, so the size
-    legend keys them: `"Circle"` rows, or the shapes a chart names in
-    `viz._plotCircleShapes`.
+    legend keys them: `"Circle"` rows and `"Pie"`/`"Donut"` glyphs, or the
+    shapes a chart names in `viz._plotCircleShapes`.
 */
 const drawsSizedCircle = (
   viz: Parameters<TransformStage>[0]["viz"],
   shape: unknown,
-): boolean => (viz._plotCircleShapes ?? ["Circle"]).includes(shape as string);
+): boolean =>
+  (viz._plotCircleShapes ?? ["Circle", ...GLYPH_SHAPES]).includes(
+    shape as string,
+  );
 
 /**
     Plot's size-legend scale, available before layout: the same scale
@@ -569,7 +573,9 @@ export const extendPlotOppScales: TransformStage = ({
       axisData,
       (d: Record<string, unknown>) => d.shape as string,
     );
-    allShapeData.forEach(([key, values]) => {
+    allShapeData.forEach(([shape, values]) => {
+      // A glyph takes the room its Circle would.
+      const key = GLYPH_SHAPES.includes(shape) ? "Circle" : shape;
       if (["Bar", "Box"].includes(key) && !viz._discreteExtent) {
         discreteBufferFn(
           vizDiscrete(viz) === "x" ? x : y,

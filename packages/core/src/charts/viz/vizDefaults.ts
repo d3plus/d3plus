@@ -22,6 +22,7 @@ import clickShape from "../events/click.shape.js";
 import clickLegend from "../events/click.legend.js";
 import {setOwnClick} from "./userClick.js";
 import mouseenter from "../events/mouseenter.js";
+import {glyphWedgeColor} from "../glyph/glyphData.js";
 import mouseleave from "../events/mouseleave.js";
 import mousemoveLegend from "../events/mousemove.legend.js";
 import mousemoveShape from "../events/mousemove.shape.js";
@@ -107,7 +108,9 @@ function initBackDefaults(viz: Viz): void {
     @private
 */
 function initColorDefaults(viz: Viz): void {
-  viz.schema.color = (d: DataPoint, i: number) => viz.schema.groupBy[0](d, i);
+  // A glyph's wedge takes its wedge value's color (see `glyph/glyphData.ts`).
+  viz.schema.color = (d: DataPoint, i: number) =>
+    glyphWedgeColor(d) ?? viz.schema.groupBy[0](d, i);
   // Each viz gets its own categorical scale so assignments don't leak
   // across charts on the same page.
   const scale = scaleOrdinal<string>().range(colorDefaults.scale.range());

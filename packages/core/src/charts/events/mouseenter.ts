@@ -2,6 +2,7 @@ import type {DataPoint} from "@d3plus/data";
 import {hoverColorScaleBucket} from "../features/colorScaleBucket.js";
 import {groupDepthOf, groupPath, inGroup} from "../viz/groupRow.js";
 import {shapeHoverEnabled} from "../viz/shapeHover.js";
+import {glyphHover} from "../glyph/glyphInteraction.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type Viz from "../viz/Viz.js";
 
@@ -33,6 +34,12 @@ export default function (this: Viz, d: DataPoint, i: number): void {
       const groupBy = this.schema.groupBy;
       const path = groupPath(groupBy, d, groupDepth);
       this.hover((h: DataPoint, x: number) => inGroup(groupBy, path, h, x));
+      return;
+    }
+    // A glyph's wedge lights its wedge value in every glyph.
+    const wedges = glyphHover(this as unknown as VizInstance, d);
+    if (wedges) {
+      this.hover(wedges);
       return;
     }
     let filterIds = this._id(d, i);

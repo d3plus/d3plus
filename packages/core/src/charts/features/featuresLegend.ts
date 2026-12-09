@@ -27,6 +27,7 @@ import type {VizInstance} from "../viz/vizTypes.js";
 import {insetFrame, insetOrient, isInsetPending} from "./insetState.js";
 import type {InsetOrient} from "./insetState.js";
 import {legendCategories, legendMergesIds} from "./legendCategory.js";
+import {isGlyphShape, legendEntryIds} from "../glyph/glyphData.js";
 import {legendKeys, legendRows} from "./legendKeys.js";
 import type {LegendEntry} from "./legendCategory.js";
 import {chartBackground} from "../viz/backgroundInk.js";
@@ -176,8 +177,7 @@ export function paintLegend(
   const {legendData, legendKey, getAttr} = built;
 
   const hidden = (d: DataPoint, i: number): boolean => {
-    let id = viz._id(d, i);
-    if (Array.isArray(id)) id = id[0];
+    const id = legendEntryIds(viz, d, i)[0] as string | number;
     return (
       viz._hidden.includes(id) ||
       (viz._solo.length > 0 && !viz._solo.includes(id))
@@ -230,6 +230,7 @@ export function paintLegend(
     .select(legendGroup)
     .shape((d: DataPoint, i: number) => {
       const shape = viz.schema.shape(d, i);
+      if (isGlyphShape(shape)) return "Circle";
       return shape === "Circle" || shape === "Line" ? shape : "Rect";
     })
     .verticalAlign(frame.verticalAlign)

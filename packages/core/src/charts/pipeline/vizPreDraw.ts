@@ -18,6 +18,8 @@ import type {DataPoint} from "@d3plus/data";
 import {formatAbbreviate} from "@d3plus/format";
 
 import {computeFilteredData, computeTimeFilter} from "./preDrawData.js";
+import {glyphWedgeAccessor} from "../glyph/glyphData.js";
+import type {GlyphViz} from "../glyph/glyphData.js";
 import type {VizPreDrawResult} from "./preDrawData.js";
 import {bareRegionName} from "../features/bareRegion.js";
 import {GROUP_LABEL_KEY, groupDepthOf} from "../viz/groupRow.js";
@@ -221,6 +223,7 @@ export function vizPreDraw(viz: Viz): void {
   // so pinning it would make a later render with newer data skip
   // re-synthesis and filter the newer rows out.
   const out: VizPreDrawResult = {};
+  (viz as GlyphViz)._glyphKey = glyphWedgeAccessor(viz, drawDepth);
   computeFilteredData(viz, out, drawDepth, id, computeTimeFilter(viz));
 
   viz._drawDepth = drawDepth;
