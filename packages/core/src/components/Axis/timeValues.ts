@@ -1,4 +1,5 @@
 import {extent} from "d3-array";
+import {timeDay, utcDay} from "d3-time";
 import {timeFormat, timeFormatLocale, utcFormat} from "d3-time-format";
 
 import {date} from "@d3plus/dom";
@@ -136,6 +137,77 @@ export function hasTimeNear(
     else hi = mid;
   }
   return lo < ms.length && ms[lo] <= t + within;
+}
+
+/** A day, in milliseconds. */
+const DAY = 864e5;
+
+/**
+    Whether `ticks` step a week apart, give or take a daylight-saving hour,
+    as d3's Sunday week ticks do.
+    @param ticks The ticks, in milliseconds.
+    @private
+*/
+export function isWeekTicks(ticks: number[]): boolean {
+  if (ticks.length < 2) return false;
+  for (let i = 1; i < ticks.length; i++)
+    if (Math.abs(ticks[i] - ticks[i - 1] - 7 * DAY) > 36e5) return false;
+  return true;
+}
+
+/**
+    The whole number of days, from -3 to 3, that moves the most week ticks
+    onto the data's times, so weeks that start on a day other than d3's
+    Sunday are ticked on their own dates. A tie goes to the smaller move,
+    then the later day (Monday over Saturday). 0 when no move lands more
+    ticks on the data than none does, as for dates stored at another time
+    zone's midnight, hours from the ticks.
+    @param data The axis's data (Dates or millisecond numbers).
+    @param ticks The week ticks, in milliseconds.
+    @param utc Whether to count days in UTC.
+    @private
+*/
+export function weekTickOffset(
+  data: unknown[],
+  ticks: number[],
+  utc: boolean,
+): number {
+  const times = new Set(data.map(Number));
+  const day = utc ? utcDay : timeDay;
+  const score = (d: number) =>
+    ticks.filter(t => times.has(+day.offset(new Date(t), d))).length;
+  let best = 0,
+    bestScore = score(0);
+  for (const d of [1, -1, 2, -2, 3, -3]) {
+    const s = score(d);
+    if (s > bestScore) [best, bestScore] = [d, s];
+  }
+  return best;
+}
+
+/**
+    A time axis's ticks that fall within `within` of its data. Week ticks
+    first move together by {@link weekTickOffset}: d3's week ticks are
+    Sundays, so weeks that start on another day would otherwise be ticked
+    days away from their dates, or not at all. Other ticks stay put.
+    @param data The axis's data (Dates or millisecond numbers).
+    @param ticks The scale's ticks.
+    @param within How far from a tick its data may be.
+    @param utc Whether to count days in UTC.
+    @private
+*/
+export function ticksOnData(
+  data: unknown[],
+  ticks: unknown[],
+  within: number,
+  utc: boolean,
+): unknown[] {
+  const ms = ticks.map(Number);
+  const offset = isWeekTicks(ms) ? weekTickOffset(data, ms, utc) : 0;
+  const day = utc ? utcDay : timeDay;
+  return ticks
+    .map((t, i) => (offset ? day.offset(new Date(ms[i]), offset) : t))
+    .filter(t => hasTimeNear(data, +(t as number), within));
 }
 
 /** Each data array's extent and closest step, by array. */
