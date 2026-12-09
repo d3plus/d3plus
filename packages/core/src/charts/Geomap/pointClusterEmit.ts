@@ -9,8 +9,6 @@
     @module
 */
 
-import {arc} from "d3-shape";
-
 import {colorContrast} from "@d3plus/color";
 import type {DataPoint} from "@d3plus/data";
 import {fontExists, textWidth} from "@d3plus/dom";
@@ -20,6 +18,7 @@ import {fontFamily as defaultFontFamily} from "@d3plus/text";
 
 import type {LabelCircle} from "../features/circleLabelPlacement.js";
 import {paintFromShapeConfig, shapeConfigFor} from "../features/emitHelpers.js";
+import {pieWedges} from "../features/pieWedges.js";
 import {backgroundImageNodes} from "../features/backgroundImageEmit.js";
 import {backgroundInk, chartBackground} from "../viz/backgroundInk.js";
 import type {VizInstance} from "../viz/vizTypes.js";
@@ -80,18 +79,10 @@ export function clusterWedges(
   colors: ClusterColor[],
   r: number,
 ): {fill: string; d: string}[] {
-  const total = colors.reduce((sum, c) => sum + c.count, 0);
-  const shape = arc<{a0: number; a1: number}>()
-    .innerRadius(0)
-    .outerRadius(r)
-    .startAngle(w => w.a0)
-    .endAngle(w => w.a1);
-  let a = 0;
-  return colors.map(c => {
-    const a0 = a;
-    a += (2 * Math.PI * c.count) / total;
-    return {fill: c.fill, d: shape({a0, a1: a}) ?? ""};
-  });
+  return pieWedges(
+    colors.map(c => c.count),
+    r,
+  ).map((w, k) => ({fill: colors[k].fill, d: w.d}));
 }
 
 /** What drawing a lone point reads. */
