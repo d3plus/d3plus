@@ -218,6 +218,8 @@ export const waterfallDef: ChartDefinition = {
         @type {CssColor | function}
     */
     {key: "decreaseColor"},
+    // Stands its bars on `x` unless `discrete` says otherwise, whatever the data.
+    {key: "discrete", default: "x"},
     /**
         Fill for bars that raise the running total. Defaults to `colorDefaults.on` (or the theme's `on`).
         @type {CssColor | function}

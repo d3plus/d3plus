@@ -40,7 +40,7 @@ import type {
 } from "./facetConfig.js";
 import {facetFilteredData, facetGroups, facetTimeFilter} from "./facetData.js";
 import type {FacetGroup} from "./facetData.js";
-import {facetGrid} from "./facetGrid.js";
+import {facetGrid, sameSize} from "./facetGrid.js";
 import {
   layoutDimensions,
   layoutTitleTexts,
@@ -66,6 +66,8 @@ import {
   NO_SIDES,
   panelBase,
   panelEdgeRoom,
+  plotOffsets,
+  sidesApart,
 } from "./facetGutter.js";
 import type {EdgeRoom, FacetLabels, FacetSides} from "./facetGutter.js";
 import {clearPanelSlots} from "./facetPanel.js";
@@ -182,6 +184,12 @@ function drawPanel(
 /** Each panel's labeled axes and edge room. */
 type PanelContexts = Pick<FacetPanelContext, "labels" | "edgeRoom">[];
 
+/** The most times the grid's labels are measured while its panels' base area settles. */
+const LAYOUT_PASSES = 3;
+
+/** The most times a panel draws while the panels' plot areas line up. */
+const ALIGN_PASSES = 6;
+
 /** The grid, and where each panel draws within it. */
 interface GridLayout {
   cells: FacetCell[];
@@ -263,49 +271,69 @@ function measureLabels(
   return {expansions, edges};
 }
 
+/** Where each panel draws: its cell, base area, chart area, labeled axes and edge room. */
+interface PanelPlaces {
+  cells: FacetCell[];
+  bases: FacetArea[];
+  areas: FacetArea[];
+  ctxs: PanelContexts;
+}
+
 /**
-    With one axis labeled on every panel and the other only on the grid's
-    edges, each panel's own labels can take a different amount of room (one
-    panel's category labels wrap or rotate where another's lie flat). Draws
-    a probe of every panel in its chart area (`areas`, grown from its base
-    area by `grows`, with its `ctxs`), and returns how far each area must grow (never positive) so that every
-    plot area comes out the same size and in the same place in its cell,
-    which the edge panels' axes then hold for all. Empty unless the axes
-    are split that way, or the chart asks for it (`FacetHooks.align`).
+    Draws every panel in its chart area and, when their plot areas come out
+    apart, lines them up: each panel whose plot sits less far in from its
+    base area than the furthest (see `alignInsets`) draws again in a chart
+    area shrunk by the difference, until every plot lines up or the panels
+    have drawn `ALIGN_PASSES` times. A panel's labels can take a different
+    amount of room than the probes measured (one panel's category labels
+    wrap or rotate where another's lie flat, or a narrower plot thins its
+    ticks so the last label no longer overhangs its end). Panels line up
+    whenever they share scales or an axis labels only the grid's outer
+    edges; panels fitting their own scales, each labeling its own axes,
+    keep their own plot areas. Returns each panel's draw and the chart
+    area it drew in.
 */
-function panelAlignment(
+function drawAligned(
   viz: VizInstance,
   plan: FacetPlan,
-  cells: FacetCell[],
-  areas: FacetArea[],
-  grows: FacetSides[],
-  ctxs: PanelContexts,
+  places: PanelPlaces,
   outer: FacetLabels,
-): FacetSides[] {
+): {draws: PanelDraw[]; areas: FacetArea[]} {
+  const {cells, bases, ctxs} = places;
   const insets = plan.hooks.insets;
-  if (!insets || (outer.x === outer.y && !plan.hooks.align)) return [];
-  const drawn = plan.panels.map((panel, i) => {
-    if (!panel.data.length) return undefined;
-    drawPanel(viz, plan, panel.data, areas[i], {
-      cell: cells[i],
-      shared: plan.shared,
-      ...ctxs[i],
-      scales: plan.scales,
+  const align = !!insets && (plan.shared || outer.x || outer.y);
+  const areas = [...places.areas];
+  const draws: PanelDraw[] = [];
+  const offsets: (FacetSides | undefined)[] = [];
+  let pending = plan.panels.map(() => true);
+  for (let pass = 0; pass < ALIGN_PASSES; pass++) {
+    plan.panels.forEach((panel, i) => {
+      if (!pending[i]) return;
+      draws[i] = drawPanel(viz, plan, panel.data, areas[i], {
+        cell: cells[i],
+        key: `facet-${panel.key}`,
+        shared: plan.shared,
+        ...ctxs[i],
+        scales: plan.scales,
+      });
+      // A panel that drew nothing has no plot to line up.
+      offsets[i] =
+        align && draws[i].scene.length
+          ? plotOffsets(areas[i], bases[i], insets!(viz))
+          : undefined;
     });
-    // How far the plot sits in from the panel's base area.
-    const grown = grows[i];
-    const inset = insets(viz);
-    return {
-      top: inset.top - grown.top,
-      right: inset.right - grown.right,
-      bottom: inset.bottom - grown.bottom,
-      left: inset.left - grown.left,
-    };
-  });
-  const offsets = drawn.filter((d): d is FacetSides => !!d);
-  const aligned = alignInsets(offsets);
-  let k = 0;
-  return drawn.map(d => (d ? aligned[k++] : NO_SIDES));
+    if (!align || pass === ALIGN_PASSES - 1) break;
+    const drawn = offsets.filter((d): d is FacetSides => !!d);
+    const aligned = alignInsets(drawn);
+    let k = 0;
+    const shifts = offsets.map(d => (d ? aligned[k++] : NO_SIDES));
+    pending = shifts.map(s => sidesApart(s, NO_SIDES) >= 0.5);
+    if (!pending.some(Boolean)) break;
+    shifts.forEach((s, i) => {
+      if (pending[i]) areas[i] = expandArea(areas[i], s);
+    });
+  }
+  return {draws, areas};
 }
 
 /**
@@ -340,8 +368,8 @@ function layoutGrid(
     style,
   );
   opts.titleHeight = titleHeight;
-  const first = facetGrid(panels.length, area, opts)[0];
-  const probeArea = panelBase(first, titleHeight, NO_SIDES, 1);
+  let first = facetGrid(panels.length, area, opts)[0];
+  let probeArea = panelBase(first, titleHeight, NO_SIDES, 1);
   if (plan.shared && hooks.share) {
     // Scales are shared at the panels' size, which is what pixel-sized
     // domain padding (a bubble's radius) is measured in.
@@ -352,23 +380,38 @@ function layoutGrid(
     );
   }
   const outer = facetOuterAxes(viz, config, hooks, plan.shared);
-  const {expansions, edges} =
-    outer.x || outer.y
-      ? measureLabels(viz, plan, first, probeArea, outer)
-      : {expansions: {}, edges: {}};
-  const gutter = labelGutter(expansions);
-  const edge = edgeReserve(expansions, edges, gutter);
-  opts.gutter = {
-    left: gutter.left,
-    right: gutter.right + edge.right,
-    bottom: gutter.bottom,
-    top: edge.top,
-  };
-  opts.columnPadding = config.padding + labelOverhang(expansions);
-  opts.titleHeight = titleHeight + gutter.top;
-  const cells = facetGrid(panels.length, area, opts);
-  const columns =
-    opts.grid?.columns ?? Math.max(1, ...cells.map(c => c.column + 1));
+  let expansions: Record<string, FacetSides> = {},
+    edges: Record<string, EdgeRoom> = {},
+    gutter = NO_SIDES,
+    edge = NO_EDGE,
+    cells: FacetCell[] = [],
+    columns = 1;
+  // The gutter shrinks every panel's base area, and a narrower plot can
+  // thin its axis's ticks so that labels overhang its ends differently, so
+  // the labels are measured again in the base area the gutter leaves until
+  // that area settles.
+  for (let pass = 0; pass < LAYOUT_PASSES; pass++) {
+    if (outer.x || outer.y)
+      ({expansions, edges} = measureLabels(viz, plan, first, probeArea, outer));
+    gutter = labelGutter(expansions);
+    edge = edgeReserve(expansions, edges, gutter);
+    opts.gutter = {
+      left: gutter.left,
+      right: gutter.right + edge.right,
+      bottom: gutter.bottom,
+      top: edge.top,
+    };
+    opts.columnPadding = config.padding + labelOverhang(expansions);
+    opts.titleHeight = titleHeight + gutter.top;
+    cells = facetGrid(panels.length, area, opts);
+    columns =
+      opts.grid?.columns ?? Math.max(1, ...cells.map(c => c.column + 1));
+    if (!cells.length || !(outer.x || outer.y)) break;
+    const base = panelBase(cells[0], titleHeight, gutter, columns);
+    if (sameSize(base, probeArea)) break;
+    first = cells[0];
+    probeArea = base;
+  }
   return {
     cells,
     columns,
@@ -407,30 +450,24 @@ function drawPanels(
     labels: panelLabels(cell, outer),
     edgeRoom: panelEdgeRoom(cell, columns, outer),
   }));
-  const grows = cells.map((cell, i) => {
+  const areas = cells.map((cell, i) => {
     const key = labelKey(ctxs[i].labels);
-    return addSides(
+    const grow = addSides(
       expansions[key] ?? NO_SIDES,
       edgeGrowth(cell, columns, outer, edges[key] ?? NO_EDGE),
     );
+    return expandArea(bases[i], grow);
   });
-  const areas = cells.map((_cell, i) => expandArea(bases[i], grows[i]));
-  const aligned = panelAlignment(viz, plan, cells, areas, grows, ctxs, outer);
+  const aligned = drawAligned(viz, plan, {cells, bases, areas, ctxs}, outer);
   let t = 0;
   const states: FacetPanelState[] = [];
   const scene: SceneNode[] = [];
   const zoomShapes: SceneNode[] = [];
   plan.panels.forEach((panel, i) => {
     const cell = cells[i];
-    const area = aligned[i] ? expandArea(areas[i], aligned[i]) : areas[i];
+    const area = aligned.areas[i];
     const key = `facet-${panel.key}`;
-    const drawn = drawPanel(viz, plan, panel.data, area, {
-      cell,
-      key,
-      shared: plan.shared,
-      ...ctxs[i],
-      scales: plan.scales,
-    });
+    const drawn = aligned.draws[i];
     const title = texts[i] ? titles[t++] : undefined;
     const body = drawn.scene.length
       ? facetBodyNode(

@@ -1,6 +1,6 @@
 /**
-    Small multiples: each panel's title, its style, and the band every
-    panel reserves for it.
+    Small multiples: each panel's title — its text, style, the band every
+    panel reserves for it, and where it goes.
 
     @module
 */
