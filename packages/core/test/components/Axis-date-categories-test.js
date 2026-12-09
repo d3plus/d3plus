@@ -23,7 +23,8 @@ useJsdom();
     axis's ticks: at the interval the dates step by, in the axis's locale,
     with the year on the first label drawn and on the first drawn after each
     change of year (and, at hourly steps, the date on the first drawn each
-    day). An axis `tickFormat` still wins.
+    day). An axis `tickFormat` still wins. These axes draw one tier
+    (`timeLevels: false`); Axis-time-levels-test covers two.
 */
 
 const range = (n, step) => Array.from({length: n}, (_, i) => step(i));
@@ -48,6 +49,7 @@ function draw(
     .domain(domain)
     .width(width)
     .height(100)
+    .timeLevels(false)
     .duration(0);
   if (data) axis.data(data);
   if (locale) axis.locale(locale);

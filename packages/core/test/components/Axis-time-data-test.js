@@ -19,6 +19,8 @@ useJsdom();
     A time-scale Axis parses its `data` (Date objects, timestamps, or any
     string `date()` reads) before the scale uses it, so every input form draws
     the same ticks and labels, and values that do not parse are dropped.
+    These axes draw one tier (`timeLevels: false`); Axis-time-levels-test
+    covers two.
 */
 
 /** Renders a standalone time-scale axis and returns its painted markup and label text. */
@@ -33,7 +35,12 @@ function draw({
   Ctor = AxisBottom,
 }) {
   document.body.innerHTML = "";
-  const axis = new Ctor().scale("time").width(width).height(height).duration(0);
+  const axis = new Ctor()
+    .scale("time")
+    .width(width)
+    .height(height)
+    .timeLevels(false)
+    .duration(0);
   if (data) axis.data(data);
   if (domain) axis.domain(domain);
   if (ticks) axis.ticks(ticks);

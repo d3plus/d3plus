@@ -88,13 +88,31 @@ export function rugSegments(
   size: number,
   range: [number, number] = [-Infinity, Infinity],
 ): [number, number][][] {
+  return rugTicks(values, x, [base + RUG_GAP, base + RUG_GAP + size], range);
+}
+
+/**
+    Each observation's tick as `[[along, from], [along, to]]`: at its pixel
+    position along the axis, spanning `[from, to]` across it. Observations
+    outside `range` (zoomed out of view) get none.
+    @param values The observations.
+    @param x Maps a value to pixels along the axis.
+    @param across The pixel positions each tick runs between, across the axis.
+    @param range The `[min, max]` pixels the plot spans along the axis.
+*/
+export function rugTicks(
+  values: number[],
+  x: (v: number) => number,
+  [from, to]: [number, number],
+  range: [number, number] = [-Infinity, Infinity],
+): [number, number][][] {
   const [lo, hi] = [Math.min(...range), Math.max(...range)];
   return values
     .map(v => x(v))
     .filter(px => Number.isFinite(px) && px >= lo - 0.5 && px <= hi + 0.5)
     .map(px => [
-      [px, base + RUG_GAP],
-      [px, base + RUG_GAP + size],
+      [px, from],
+      [px, to],
     ]);
 }
 

@@ -68,7 +68,29 @@ export type FacetConfig = {
       hovered, and above the title of each of its marks' tooltips.
   */
   layout?: FacetLayout;
+  /**
+      Draws the other panels' marks faded behind each panel's own, so each
+      panel reads against the whole: `true`, or `{opacity, color}` to set
+      their opacity (0.25 by default) and color (the theme's `context`
+      gray by default). The faded marks take no hover, tooltips, keyboard
+      focus, or labels. Bars, boxes and areas draw as thin solid outlines
+      in that color mixed into the background, so overlapping ones never
+      build up darker. Applies to the Plot family (lines, areas, points,
+      bars, …) when panels share scales. Off by default.
+  */
+  context?: boolean | FacetContextConfig;
 };
+
+/** The object form of `facetConfig.context`. */
+export type FacetContextConfig = {
+  /** The faded marks' opacity, from 0 to 1. Defaults to `0.25`. */
+  opacity?: number;
+  /** The faded marks' color. Defaults to the theme's `context` gray. */
+  color?: string;
+};
+
+/** Default opacity of the other panels' faded marks (see `FacetConfig.context`). */
+export const FACET_CONTEXT_OPACITY = 0.25;
 
 /** `facetConfig` with every option resolved. */
 export interface ResolvedFacetConfig {
@@ -85,6 +107,8 @@ export interface ResolvedFacetConfig {
   titleConfig: Record<string, unknown>;
   /** The map-shaped grid's cells (see `FacetConfig.layout`), when it names a valid one. */
   layout?: FacetLayoutCell[];
+  /** The other panels' faded marks (see `FacetConfig.context`), when on. */
+  context?: {opacity: number; color?: string};
 }
 
 /** Which edges of the grid a panel sits on. A panel with no panel below it is on the bottom edge. */
@@ -195,6 +219,8 @@ export interface FacetPanelState {
   chartTransform?: Transform;
   /** The panel's own chart nodes (before key prefixing). */
   scene: SceneNode[];
+  /** The panel's plot area, for a chart that has one. */
+  plotArea?: {x: number; y: number; width: number; height: number};
   /** Chart state captured by `FacetHooks.capture`. */
   state: Record<string, unknown>;
   /** The panel's place name on a named map-shaped grid (see `FacetConfig.layout`), which heads its marks' tooltips. */
@@ -252,6 +278,23 @@ export function resolveFacetConfig(
       c.title === false || typeof c.title === "function" ? c.title : undefined,
     titleConfig: {...FACET_TITLE_DEFAULTS, ...(c.titleConfig ?? {})},
     layout: resolveFacetLayout(c.layout),
+    context: resolveFacetContext(c.context),
+  };
+}
+
+/** `facetConfig.context` resolved: its opacity (clamped to 0–1) and any color, or `undefined` when off. */
+export function resolveFacetContext(
+  value: unknown,
+): {opacity: number; color?: string} | undefined {
+  if (value === true) return {opacity: FACET_CONTEXT_OPACITY};
+  if (!value || typeof value !== "object") return undefined;
+  const {opacity, color} = value as FacetContextConfig;
+  return {
+    opacity:
+      typeof opacity === "number" && Number.isFinite(opacity)
+        ? Math.min(1, Math.max(0, opacity))
+        : FACET_CONTEXT_OPACITY,
+    ...(typeof color === "string" && color ? {color} : {}),
   };
 }
 

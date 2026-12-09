@@ -161,7 +161,12 @@ it("rangeBreakOpenedDay and datesDays label a tick that opens its day as the day
   for (let d = 1; d <= 3; d++)
     for (let h = 9.5; h < 16; h += 0.5)
       data.push(jan(d, Math.floor(h), (h % 1) * 60));
-  const axis = measure(data, {rangeBreaks: {hours: [16, 9.5]}});
+  // In one tier, the tick opening a day names the day; two tiers name it
+  // in the outer row.
+  const axis = measure(data, {
+    rangeBreaks: {hours: [16, 9.5]},
+    timeLevels: false,
+  });
   assert.deepStrictEqual(rangeBreakOpenedDay(axis, jan(2, 9, 30)), jan(2));
   assert.deepStrictEqual(rangeBreakOpenedDay(axis, +jan(2, 9, 30)), jan(2));
   assert.strictEqual(rangeBreakOpenedDay(axis, jan(2, 10)), undefined);

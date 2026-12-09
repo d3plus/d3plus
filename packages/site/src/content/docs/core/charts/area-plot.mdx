@@ -12,6 +12,7 @@ import timeAxis from "~/examples/core/charts/area-plot/time-axis.js?raw";
 import stackedLabels from "~/examples/core/charts/area-plot/stacked-labels.js?raw";
 import aboveAndBelowTarget from "~/examples/core/charts/area-plot/above-and-below-target.js?raw";
 import valueBands from "~/examples/core/charts/area-plot/value-bands.js?raw";
+import connectGapsZero from "~/examples/core/charts/area-plot/connect-gaps-zero.js?raw";
 
 Creates an area plot based on an array of data.
 
@@ -56,5 +57,13 @@ Pointing `x` and `time` at a field of date strings makes the x axis a time scale
 With several thresholds the area fills in bands, each in its own `colors` entry. Stacked areas keep their series colors (and start at `growFrom` when it is set).
 
 <Playground chart="AreaPlot" code={valueBands} controls={["valueColors"]} />
+
+## Zero-filled gaps
+
+`connectGaps: "zero"` runs an area down to 0 at each step it skips (or holds `null`) between its first and last points, the way it does [a line](/core/charts/line-plot/#zero-filled-gaps); before its first point and after its last the area stays open. The filled steps are drawing only: hovering the area still finds its own points.
+
+A stacked band stacks a missing value read straight across from its values either side, so the bands above it keep their shape. By default it draws across the gap; `connectGaps: false` leaves a hole where it is missing, and `"zero"` pinches it shut there (stacking 0 instead). Before its first value and after its last, a band stacks 0. Switch `stacked` on in the example below and try each setting.
+
+<Playground chart="AreaPlot" code={connectGapsZero} controls={["connectGaps","stacked"]} />
 
 <ApiReference name="AreaPlot" pkg="core" />

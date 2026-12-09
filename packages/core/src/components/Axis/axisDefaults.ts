@@ -4,6 +4,7 @@ import {constant} from "../../utils/index.js";
 import {inkAxis, inkGrid} from "../../utils/themeInk.js";
 import {rotatedTextAnchor} from "./axisLabelAngle.js";
 import type Axis from "./Axis.js";
+import {insideLabels} from "./axisInside.js";
 import {textEllipsis} from "../textEllipsis.js";
 
 /** The axis color of the axis's chart theme, or one that contrasts with the background behind it. */
@@ -85,6 +86,9 @@ export function axisShapeConfig(axis: Axis): Record<string, unknown> {
         if (axis._labelRotation && axis._labelSlant)
           return rotatedTextAnchor(axis.schema.orient, axis._labelAngle);
         const rtl = detectRTL();
+        // Inline labels line up with the axis line, inside the plot.
+        if (insideLabels(axis))
+          return (axis.schema.orient === "left") === !rtl ? "start" : "end";
         return axis.schema.orient === "left"
           ? rtl
             ? "start"
@@ -98,13 +102,15 @@ export function axisShapeConfig(axis: Axis): Record<string, unknown> {
               : "middle";
       },
       verticalAlign: () =>
-        axis.schema.orient === "bottom"
-          ? "top"
-          : axis.schema.orient === "top"
-            ? axis._labelRotation
-              ? "top"
-              : "bottom"
-            : "middle",
+        insideLabels(axis)
+          ? "bottom"
+          : axis.schema.orient === "bottom"
+            ? "top"
+            : axis.schema.orient === "top"
+              ? axis._labelRotation
+                ? "top"
+                : "bottom"
+              : "middle",
     },
     r: (d: Record<string, unknown>) => (d.tick ? 4 : 0),
     stroke: contrastInk(axis),

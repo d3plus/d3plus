@@ -12,6 +12,7 @@ import {max} from "d3-array";
 import type Axis from "../../components/Axis/Axis.js";
 import {defaultMaxSize, pinMaxSize} from "../../components/Axis/axisMaxSize.js";
 import {plotAxisConfig} from "../Plot/baselineBreak.js";
+import {crossRoom, crossValue} from "../Plot/axisCross.js";
 import type {PlotMeasureResult, PlotPaintContext} from "./plotPaint.js";
 import type {VizInstance as Viz} from "../viz/vizTypes.js";
 import {
@@ -105,14 +106,16 @@ function solveFinalYAxes(
   const yBounds = yTest.outerBounds() as AxisBounds;
   const yWidth = yBounds.width ? yBounds.width + yTest.padding() : undefined;
   const {startLabelSpace} = pCtx;
-  const xOffsetLeft = max([
-    0,
-    yWidth,
-    xTestRange[0],
-    x2TestRange[0],
-    viz._plotMinLeft?.(),
-    startLabelSpace && (yWidth ?? 0) + startLabelSpace,
-  ] as number[])!;
+  const leftOffset = (claim: number | undefined) =>
+    max([
+      0,
+      claim,
+      xTestRange[0],
+      x2TestRange[0],
+      viz._plotMinLeft?.(),
+      startLabelSpace && (claim ?? 0) + startLabelSpace,
+    ] as number[])!;
+  let xOffsetLeft = leftOffset(yWidth);
 
   if (y2Exists) {
     y2Test
@@ -134,11 +137,17 @@ function solveFinalYAxes(
   const y2Width = y2Bounds.width
     ? y2Bounds.width + y2Test.padding()
     : undefined;
-  xOffsetRight = xRightInset(
-    {...pCtx, insetRight: insetRight(viz)},
-    xOffsetLeft,
-    y2Width,
-  );
+  const inset = {...pCtx, insetRight: insetRight(viz)};
+  xOffsetRight = xRightInset(inset, xOffsetLeft, y2Width);
+  // A y axis crossing the plot claims only its overhang.
+  const crossed =
+    showY && pCtx.showX
+      ? crossRoom(yWidth ?? 0, crossValue(viz._yConfig), pCtx.xTest, "start")
+      : undefined;
+  if (crossed !== undefined && crossed < (yWidth ?? 0)) {
+    xOffsetLeft = leftOffset(crossed);
+    xOffsetRight = xRightInset(inset, xOffsetLeft, y2Width);
+  }
 
   return {yBounds, yWidth, y2Bounds, y2Width, xOffsetLeft, xOffsetRight};
 }
@@ -218,6 +227,17 @@ export function solveFinalAxes(
     viz._padding.bottom += xHeight - pCtx.xHeight;
     pCtx = {...pCtx, xHeight};
     fit = bottom(xHeight);
+    solved = solveFinalYAxes(viz, pCtx, fit.yRange);
+  }
+  // An x axis crossing the plot claims only its overhang.
+  const crossed =
+    frozen || !pCtx.showY || (pCtx.xLabelMode && pCtx.xLabelMode !== "axis")
+      ? undefined
+      : crossRoom(pCtx.xHeight, crossValue(viz._xConfig), pCtx.yTest, "end");
+  if (crossed !== undefined && crossed < pCtx.xHeight) {
+    viz._padding.bottom += crossed - pCtx.xHeight;
+    pCtx = {...pCtx, xHeight: crossed};
+    fit = bottom(crossed);
     solved = solveFinalYAxes(viz, pCtx, fit.yRange);
   }
   const below = frozen ? 0 : slantedLabelsBelow(pCtx, fit.insetBottom);

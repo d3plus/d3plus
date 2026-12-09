@@ -167,9 +167,10 @@ for (const renderer of ["svg", "canvas"]) {
     it(`LinePlot (${renderer}) — ${name} on a time axis read like the axis ticks in the tooltip`, async function () {
       const shared = await run("LinePlot", xs, {time: "date"}, renderer, 2);
       assert.strictEqual(shared.scale, "time");
+      // The axis writes "Q3" under "2026"; the tooltip, alone, both.
       assert.ok(
-        shared.ticks.includes("Q3 2026"),
-        `the axis labels Q3 2026 (got ${shared.ticks})`,
+        shared.ticks.includes("Q3") && shared.ticks.includes("2026"),
+        `the axis labels Q3 under 2026 (got ${shared.ticks})`,
       );
       assert.deepStrictEqual(
         shared.thead,
@@ -246,9 +247,11 @@ for (const renderer of ["svg", "canvas"]) {
       1,
     );
     assert.strictEqual(r.scale, "time");
+    // Quarters beside a column naming their year (see `timeLevels`); the
+    // tooltip writes the quarter in full.
     assert.ok(
-      r.ticks.includes("Q3 2026"),
-      `the axis labels Q3 2026 (got ${r.ticks})`,
+      r.ticks.includes("Q3") && r.ticks.includes("2026"),
+      `the axis labels Q3 in 2026 (got ${r.ticks})`,
     );
     assert.deepStrictEqual(r.tbody[1], ["date", "Q3 2026"]);
   });

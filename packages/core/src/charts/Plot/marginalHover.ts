@@ -28,7 +28,7 @@ export function marginalTitle(viz: VizInstance, mark: MarginalMark): string {
     The tooltip's rows for a marginal mark, its values formatted as its axis
     formats them: a bin's range and count; a box's whisker ends, quartiles,
     median and count; an outlier's value; a density curve's value under the
-    pointer (`value`, in marginal space) and count.
+    pointer (`value`, in marginal space) and count; a rug tick's value.
     @param viz The chart.
     @param mark The hovered mark.
     @param value The marginal-space value under the pointer, for a curve.
@@ -48,6 +48,15 @@ export function marginalTooltipRows(
   ];
   const name = axisName(viz, mark.axis) || t("Value");
   if (mark.outlier) return [[name, at(mark.outlier.value)]];
+  if (mark.tick)
+    return [
+      [
+        name,
+        mark.tick.category !== undefined
+          ? axisValue(viz, mark.axis, mark.tick.category)
+          : at(mark.tick.value),
+      ],
+    ];
   if (mark.bin)
     return [[name, `${at(mark.bin.x0)} – ${at(mark.bin.x1)}`], count];
   if (mark.box) {

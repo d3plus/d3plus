@@ -12,6 +12,10 @@ import type Axis from "../../components/Axis/Axis.js";
 import configValue from "../../utils/configValue.js";
 import {barLabelsNeedAxis, type BarLabelCheck} from "../Plot/barLabelFit.js";
 import {defaultMaxSize} from "../../components/Axis/axisMaxSize.js";
+import {
+  INSIDE_LABEL_GAP,
+  insideLabels,
+} from "../../components/Axis/axisInside.js";
 import {plotAxisConfig} from "../Plot/baselineBreak.js";
 import type {VizInstance as Viz} from "../viz/vizTypes.js";
 import {insetRight, xRightInset} from "./axesFinal.js";
@@ -448,18 +452,30 @@ function provisionalTopOffset(viz: Viz, inputs: AxisMeasureInputs): number {
 }
 
 /**
-    The room above the plot for half of the y axis's top label: its font
-    size (a constant or a function, as label config accepts) over 2, plus
-    the chart's own top inset and the room its marginal strip and the
-    brackets above the plot take.
+    The room above the plot for the y axis's top label: half its font size
+    (a constant or a function, as label config accepts) for a label
+    centered on its tick, or a whole line for an inline label sitting above
+    the top grid line (`tickLabelPosition: "inside"`, on y or y2), plus the
+    chart's own top inset and the room its marginal strip and the brackets
+    above the plot take.
 */
 function yLabelTopOffset(viz: Viz, yTest: Axis, showY: boolean): number {
-  const {fontSize} = yTest.shapeConfig().labelConfig as {
+  const {fontSize, lineHeight} = yTest.shapeConfig().labelConfig as {
     fontSize: number | (() => number);
+    lineHeight?: number | (() => number);
   };
-  const half = showY ? configValue(fontSize) / 2 : 0;
+  const size = configValue(fontSize);
+  const inside =
+    (showY && insideLabels(yTest)) ||
+    viz._y2Config?.tickLabelPosition === "inside";
+  const room = inside
+    ? (lineHeight === undefined ? size * 1.2 : configValue(lineHeight)) +
+      INSIDE_LABEL_GAP
+    : showY
+      ? size / 2
+      : 0;
   return (
-    half +
+    room +
     (viz._plotInsetTop ?? 0) +
     (viz._plotMarginals?.top ?? 0) +
     (viz._plotBrackets?.room.top ?? 0)

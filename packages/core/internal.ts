@@ -518,6 +518,8 @@ export {
 export {
   GAP_DASH,
   complementIntervals,
+  gapSpan,
+  gapSteps,
   gapsAfter,
   intersectIntervals,
   intervalsDash,
@@ -526,19 +528,30 @@ export {
   resolveConnectGaps,
   runIndices,
   runPath,
+  seriesSkipStep,
+  splitGaps,
 } from "./src/charts/Plot/connectGaps.js";
 export type {
   ConnectGaps,
   ConnectGapsConfig,
   GapBridge,
+  GapSetting,
   Interval,
 } from "./src/charts/Plot/connectGaps.js";
 export {
   breakLines,
   clipBands,
   lineGaps,
+  areaGaps,
+  zeroAreas,
 } from "./src/charts/Plot/connectGapsScene.js";
-export type {LineGaps, SeriesGaps} from "./src/charts/Plot/connectGapsScene.js";
+export {stackGaps} from "./src/charts/Plot/stackGaps.js";
+export type {StackGap} from "./src/charts/Plot/stackGaps.js";
+export type {
+  AreaAccessors,
+  LineGaps,
+  SeriesGaps,
+} from "./src/charts/Plot/connectGapsScene.js";
 export {
   lineLabelKey,
   lineLabelName,
@@ -635,6 +648,7 @@ export type {
   MarginalScale,
 } from "./src/charts/Plot/marginalStats.js";
 export {
+  allowedMarginals,
   marginalBands,
   marginalSize,
   plotMarginalLayout,
@@ -2189,6 +2203,7 @@ export {
   rugSegments,
   rugSettings,
   rugTickSize,
+  rugTicks,
 } from "./src/charts/DensityPlot/rug.js";
 export type {RugConfig} from "./src/charts/DensityPlot/rug.js";
 export {
@@ -2714,6 +2729,47 @@ export {
 } from "./src/charts/Plot/openDomainEnds.js";
 export {xAxisRounding} from "./src/charts/features/xAxisConfig.js";
 export {roundedDomain} from "./src/components/Axis/axisRounding.js";
+export {
+  INSIDE_LABEL_GAP,
+  insideLabelBox,
+  insideLabels,
+  tickUnitOf,
+  topLabel,
+  withTickUnit,
+} from "./src/components/Axis/axisInside.js";
+export type {TickUnit} from "./src/components/Axis/axisInside.js";
+export {
+  axisTimeTier,
+  drawnTimeTier,
+  layoutTimeLevels,
+  outerLevels,
+  planTimeLevels,
+  timeLevelsAllowed,
+  timePeriods,
+  timeTierFor,
+  timeTierFormat,
+  timeTierSpecifier,
+  timeTierUnit,
+} from "./src/components/Axis/axisTimeLevels.js";
+export type {
+  TimeTier,
+  TimeTierUnit,
+} from "./src/components/Axis/axisTimeLevels.js";
+export {
+  levelColumnFits,
+  levelTextWidths,
+  measureLevelRow,
+} from "./src/components/Axis/axisLevels.js";
+export {
+  axisLine,
+  crossChildren,
+  crossClaim,
+  crossedEdges,
+  crossFraction,
+  crossOffset,
+  crossRoom,
+  crossValue,
+} from "./src/charts/Plot/axisCross.js";
 export {
   clipToPlotArea,
   DOMAIN_CLIP_KEY,
@@ -3453,6 +3509,7 @@ export type {KeyboardNavState} from "./src/charts/viz/keyboardNav.js";
 export {
   coerceFacet,
   FACET_ASPECT,
+  FACET_CONTEXT_OPACITY,
   FACET_PADDING,
   FACET_TITLE_DEFAULTS,
   facetActive,
@@ -3460,12 +3517,14 @@ export {
   facetScalesShared,
   resolveFacetAxes,
   resolveFacetConfig,
+  resolveFacetContext,
 } from "./src/charts/facet/facetConfig.js";
 export type {
   FacetAccessor,
   FacetAxes,
   FacetAxesMode,
   FacetCell,
+  FacetContextConfig,
   FacetEdges,
   FacetHooks,
   FacetPanelContext,
@@ -3486,6 +3545,13 @@ export {
   toFacetValue,
 } from "./src/charts/facet/facetData.js";
 export type {FacetGroup} from "./src/charts/facet/facetData.js";
+export {
+  FACET_CONTEXT_KEY,
+  contextMarks,
+  facetContextSlot,
+  fillFacetContext,
+} from "./src/charts/facet/facetContext.js";
+export type {ContextPanel} from "./src/charts/facet/facetContext.js";
 export {
   facetDimensions,
   facetGrid,

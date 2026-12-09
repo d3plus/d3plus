@@ -31,7 +31,13 @@ import {emitPointConfidence} from "../Plot/pointConfidence.js";
 import {plotCircleLabels} from "../Plot/circleLabels.js";
 import {emitLineBands} from "../Plot/lineBands.js";
 import {lineLabelConfig} from "../Plot/lineLabelEmit.js";
-import {breakLines, clipBands, lineGaps} from "../Plot/connectGapsScene.js";
+import {
+  breakLines,
+  clipBands,
+  lineGaps,
+  areaGaps,
+  type AreaAccessors,
+} from "../Plot/connectGapsScene.js";
 import {clampBarConfig, valueAxis} from "../Plot/baselineBreak.js";
 import {barSeries, seriesSlot} from "../Plot/barWidth.js";
 import {
@@ -171,6 +177,9 @@ function buildInner(
     const along = opp === "x" ? "horizontal" : "vertical";
     inner.orient = (d: PlotDatum) => d.orient ?? along;
   }
+  // A stacked area leaves the steps `connectGaps` keeps open undrawn.
+  if (viz.schema.stacked && key === "Area")
+    inner.defined = (d: PlotDatum) => !d.gapOpen;
   if (viz.schema.stacked && ["Area", "Bar"].includes(key)) {
     const scale = opp === "x" ? x : y;
     inner[`${opp}`] = inner[`${opp}0`] = (d: PlotDatum) => {
@@ -261,13 +270,19 @@ function markNodes(
   ]);
 }
 
-/** Generic path — every shape key without a dedicated emitter (incl. stacked Area). */
+/**
+    Generic path — every shape key without a dedicated emitter (incl. Area,
+    whose gaps `connectGaps` sets, see `areaGaps`).
+*/
 export const genericEmit: ShapeEmitter = (ctx, key) => {
   const s = makeShape(key)
     .renderMode("compute")
     .config(buildInner(ctx, key))
     .data(ctx.values);
-  return finishShape(ctx, key, s);
+  const nodes = finishShape(ctx, key, s);
+  return key === "Area"
+    ? areaGaps(ctx, nodes, s.schema as AreaAccessors)
+    : nodes;
 };
 
 /**

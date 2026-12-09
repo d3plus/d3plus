@@ -14,6 +14,7 @@ import type {VizInstance} from "../viz/vizTypes.js";
 import type {AxisHoverBadge, AxisHoverState} from "./axisHover.js";
 import type {AxisName} from "./axisHoverAnchors.js";
 import {themed} from "../../utils/theme.js";
+import {crossedEdges} from "./axisCross.js";
 
 /** The plot area's edges in chart content space, where each axis line sits. */
 export interface PlotEdges {
@@ -449,7 +450,7 @@ export function axisHoverNodes(
 ): {guides: SceneNode[]; badges: SceneNode[]} {
   const area = viz._plotArea;
   if (!area) return {guides: [], badges: []};
-  const edges = plotEdges(area);
+  const edges = crossedEdges(plotEdges(area), viz._plotCross);
   const color =
     state.color || themed(viz._theme, t => t.textMuted, colorGray[500]);
   return {

@@ -6,7 +6,8 @@ import {render} from "~test/browser/render.js";
 /**
     Date values on a Plot's discrete axis without `time()` stay a category
     axis, but label like a time axis: at the interval the dates step by, in
-    the chart's locale, never as `Date.toString()`. Tooltips read the hovered
+    two tiers (each label its unit alone, each period named once beneath),
+    in the chart's locale, never as `Date.toString()`. Tooltips read the hovered
     Date at that interval with the year; an axis `tickFormat` still wins.
     Driven in Chromium through real pointer events, on both renderers.
 */
@@ -141,35 +142,27 @@ for (const renderer of ["svg", "canvas"]) {
     );
     assert.deepStrictEqual(
       [r.labels[0], r.labels[1], r.labels[12], r.labels[29]],
-      ["Jan 2023", "Feb", "Jan 2024", "Jun"],
+      ["Jan", "Feb", "Jan", "Jun"],
     );
     assert.ok(
       r.ticks.length > 2 && r.ticks.every(t => !rawDate.test(t)),
       `painted labels read as dates (got ${r.ticks})`,
     );
-    // Too many to paint, the months thin evenly (see the Axis's thinEvenly), and the first painted month of each year names it.
-    const step = r.labels.indexOf(r.ticks[1], 1);
-    assert.ok(step > 1, `the labels thin (got ${r.ticks})`);
+    // Written alone, all 30 months fit (too many to paint, they thin evenly:
+    // see the Axis's thinEvenly), over a row naming each year once.
+    const months = r.ticks.filter(t => !/^\d{4}$/.test(t));
+    const step = r.labels.indexOf(months[1], 1);
+    assert.strictEqual(step, 1, `every month is painted (got ${r.ticks})`);
     assert.deepStrictEqual(
-      r.ticks,
+      months,
       r.labels.filter((_, i) => i % step === 0),
       `evenly, every ${step} months`,
     );
-    assert.strictEqual(
-      r.ticks[0],
-      "Jan 2023",
-      "the first label carries the year",
+    assert.deepStrictEqual(
+      r.ticks.filter(t => /^\d{4}$/.test(t)),
+      ["2023", "2024", "2025"],
+      "each year named once",
     );
-    r.ticks.forEach((t, i) => {
-      // The i-th painted label is month step * i from Jan 2023.
-      const opens =
-        !i || Math.floor((step * i) / 12) !== Math.floor((step * (i - 1)) / 12);
-      assert.strictEqual(
-        /\d{4}$/.test(t),
-        opens,
-        `"${t}" ${opens ? "names" : "leaves out"} its year (got ${r.ticks})`,
-      );
-    });
     assert.deepStrictEqual(
       r.thead,
       [["date", "Mar 2024"]],
@@ -187,8 +180,9 @@ for (const renderer of ["svg", "canvas"]) {
     const r = await run("LinePlot", daily, {}, renderer, 1, 4);
     assert.deepStrictEqual(
       [r.labels[0], r.labels[4], r.labels[13]],
-      ["Mar 1, 2026", "Mar 5", "Mar 14"],
+      ["1", "5", "14"],
     );
+    assert.ok(r.ticks.includes("March 2026"), `under the month (${r.ticks})`);
     assert.ok(
       r.ticks.every(t => !/…|\.\.\./.test(t)),
       `painted labels are whole (got ${r.ticks})`,
@@ -226,11 +220,13 @@ for (const renderer of ["svg", "canvas"]) {
       1,
       3,
     );
+    // Months beside a column naming their year (see `timeLevels`).
     assert.deepStrictEqual(
       r.labels,
-      ["Jun", "May", "Apr", "Mar", "Feb", "Jan 2025"],
+      ["Jun", "May", "Apr", "Mar", "Feb", "Jan"],
       "top to bottom",
     );
+    assert.ok(r.ticks.includes("2025"), `the year is painted (got ${r.ticks})`);
     assert.ok(
       r.ticks.every(t => !rawDate.test(t)),
       `painted labels read as dates (got ${r.ticks})`,
@@ -255,7 +251,7 @@ for (const renderer of ["svg", "canvas"]) {
     );
     assert.deepStrictEqual(
       [r.labels[0], r.labels[1], r.labels[29]],
-      ["ene 2023", "feb", "jun"],
+      ["ene", "feb", "jun"],
     );
     assert.deepStrictEqual(r.tbody[0][1], "mar 2024");
   });
@@ -310,14 +306,14 @@ it("LinePlot — a facet's panels label Date categories as months", async functi
     `no raw Date strings (got ${r})`,
   );
   assert.strictEqual(
-    r.filter(t => t === "Jan 2023").length,
-    3,
-    `each panel starts at Jan 2023 (got ${r})`,
+    r.filter(t => t === "Jan").length >= 3,
+    true,
+    `each panel labels months (got ${r})`,
   );
-  // Thinned evenly, each panel names each year on the first label it shows in it.
-  ["2024", "2025"].forEach(year =>
+  // Each panel names each year once, beneath its months.
+  ["2023", "2024", "2025"].forEach(year =>
     assert.strictEqual(
-      r.filter(t => t.endsWith(year)).length,
+      r.filter(t => t === year).length,
       3,
       `each panel names ${year} once (got ${r})`,
     ),

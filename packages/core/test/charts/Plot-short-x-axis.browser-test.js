@@ -288,9 +288,11 @@ it("end labels use the axis's own format for numbers, years, and time", async fu
     y.endLabels.map(l => l.text),
     ["2010", "2024"],
   );
+  // The axis labels its ticks in two tiers ("Jan" under "2024"): its ends,
+  // standing alone, read in full.
   assert.deepStrictEqual(
     d.endLabels.map(l => l.text),
-    d.formatted.slice(0, 1).concat(d.formatted.slice(-1)),
+    ["Jan 2024", "Dec 2024"],
   );
   assert.ok(
     d.endLabels.every(l => !/^\d{6,}$/.test(l.text)),

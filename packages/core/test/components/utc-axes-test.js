@@ -125,7 +125,20 @@ function draw(domain, config = {}) {
 
 it("a UTC axis ticks and labels UTC days", () => {
   const {labels, ticks} = draw([utcDay(1), utcDay(8)], {utc: true});
+  // Day numbers, under their UTC month.
   assert.deepStrictEqual(labels, [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "March 2024",
+  ]);
+  const single = draw([utcDay(1), utcDay(8)], {utc: true, timeLevels: false});
+  assert.deepStrictEqual(single.labels, [
     "Mar 1, 2024",
     "Mar 2",
     "Mar 3",
@@ -178,7 +191,8 @@ it("a UTC axis's rangeBreaks hide UTC weekends", () => {
     const day = new Date(t).getUTCDay();
     assert.ok(day !== 0 && day !== 6, `${new Date(t)} is a UTC weekday`);
   });
-  assert.ok(labels.includes("Mar 4"), `Monday is labeled (${labels})`);
+  assert.ok(labels.includes("4"), `Monday is labeled (${labels})`);
+  assert.ok(labels.includes("March 2024"), `under its month (${labels})`);
 });
 
 it("rangeBreakTime and rule gaps read zoneless values in UTC with utc", () => {

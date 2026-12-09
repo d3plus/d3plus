@@ -71,6 +71,7 @@ import {
 } from "./facetGutter.js";
 import type {EdgeRoom, FacetLabels, FacetSides} from "./facetGutter.js";
 import {clearPanelSlots} from "./facetPanel.js";
+import {fillFacetContext} from "./facetContext.js";
 import {
   facetBodyNode,
   facetPanelNode,
@@ -97,6 +98,8 @@ interface PanelDraw {
   zoomShapes: SceneNode[];
   chartTransform?: Transform;
   chartClip?: ClipShape;
+  /** The panel's plot area, for a chart that has one (see `facetContext.ts`). */
+  plotArea?: VizInstance["_plotArea"];
   state: Record<string, unknown>;
 }
 
@@ -159,6 +162,7 @@ function drawPanel(
   viz._chartTransform = undefined;
   viz._chartClip = undefined;
   viz._zoomShapes = undefined;
+  viz._plotArea = undefined;
   if (!data.length || area.width <= 0 || area.height <= 0)
     return {scene: [], zoomShapes: [], state: {}};
   const undo = plan.hooks.panel ? plan.hooks.panel(viz, ctx) : undefined;
@@ -177,6 +181,7 @@ function drawPanel(
     zoomShapes: viz._zoomShapes || nodes,
     chartTransform: viz._chartTransform,
     chartClip: viz._chartClip,
+    plotArea: viz._plotArea,
     state: plan.hooks.capture ? plan.hooks.capture(viz) : {},
   };
 }
@@ -493,10 +498,12 @@ function drawPanels(
       area,
       chartTransform: drawn.chartTransform,
       scene: drawn.scene,
+      plotArea: drawn.plotArea,
       state: drawn.state,
       ...(plan.places?.[i]?.name ? {name: plan.places[i].name} : {}),
     });
   });
+  fillFacetContext(viz, scene, states, plan.shared);
   viz._chartScene = scene;
   return {states, zoomShapes};
 }

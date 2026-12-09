@@ -42,6 +42,7 @@ const axisSchema: ConfigField[] = [
   {key: "baseline", coerce: "identity", default: 0},
   {key: "baselineBreak", coerce: "identity", default: false},
   {key: "break", coerce: "identity", default: false},
+  {key: "crossAt", coerce: "identity"},
   {key: "domain", coerce: "identity", default: [0, 10]},
   {key: "domainTicks", coerce: "identity", default: true},
   {key: "duration", coerce: "identity", default: 600},
@@ -83,7 +84,9 @@ const axisSchema: ConfigField[] = [
   {key: "ticks", coerce: "identity"},
   {key: "tickSize", coerce: "identity", default: 8},
   {key: "tickSuffix", coerce: "identity", default: "normal"},
+  {key: "tickUnit", coerce: "identity"},
   {key: "tickTooltip", coerce: "identity"},
+  {key: "timeLevels", coerce: "identity", default: true},
   {key: "timeLocale", coerce: "identity", default: undefined},
   {key: "title", coerce: "identity"},
   {key: "titleTooltip", coerce: "identity"},
@@ -134,6 +137,12 @@ export default class Axis extends BaseClass {
   _levelLayout?: AxisLevelLayout;
   /** How far past the axis line the room `outerSize` keeps starts, as the last layout pass left it. */
   _outerStart?: number;
+  /**
+      The label that writes the axis's unit at `tickUnit.position: "top"`: the
+      top of the labels drawn, once the paint pass knows them (see
+      `withTickUnit`).
+  */
+  _unitLabel?: unknown;
   /**
       How far slanted labels reach past the start and end of the range, set
       by the layout pass (see `labelRotation`). A Plot makes room for them

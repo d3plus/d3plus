@@ -171,6 +171,7 @@ describe("Plot facet helpers", () => {
       _other: 6,
     };
     assert.deepStrictEqual(plotFacetHooks.capture(viz), {
+      _plotCross: undefined,
       _plotBrackets: undefined,
       _plotArea: 1,
       _plotAxisDomains: 2,

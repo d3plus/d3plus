@@ -85,7 +85,9 @@ it('scale "utc" is a time scale read in UTC', () => {
   assert.strictEqual(axis.utc(), true);
   assert.strictEqual(new AxisBottom().scale("time").utc(), false);
   const {labels} = draw("utc", domains.utc);
-  assert.strictEqual(labels[0], "Jan 2024");
+  // Months under their UTC year.
+  assert.strictEqual(labels[0], "Jan");
+  assert.ok(labels.includes("2024"), `${labels}`);
 });
 
 it("a name the Axis doesn't draw warns once and draws linear", () => {

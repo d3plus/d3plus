@@ -42,6 +42,8 @@ import aspectRatio from "~/examples/core/charts/plot/aspect-ratio.js?raw";
 import outliers from "~/examples/core/charts/plot/outliers.js?raw";
 import outlierMethods from "~/examples/core/charts/plot/outlier-methods.js?raw";
 import outlierStyling from "~/examples/core/charts/plot/outlier-styling.js?raw";
+import rugMarks from "~/examples/core/charts/plot/rug-marks.js?raw";
+import crossAt from "~/examples/core/charts/plot/cross-at.js?raw";
 import plotControls from "~/examples/core/charts/plot/controls.js?raw";
 
 Creates an x/y plot based on an array of data.
@@ -219,6 +221,18 @@ An `outlier` object picks the `method`: `"iqr"` (the default, `k` interquartile 
 A function flags each row itself. `outlierConfig` styles the ring (`stroke`, `strokeWidth`, `strokeDasharray`, `gap` from the mark, and `r` around a line's point) and the label (`label` returns its text, or `false` hides it, and `labelConfig` styles it). `tooltip: false` leaves "Outlier" out of the tooltip and aria label.
 
 <Playground chart="Plot" code={outlierStyling} controls={["outlier","outlierConfig"]} />
+
+## Rug marks
+
+`marginals: "rug"` draws a short tick for each plotted point in a thin strip beside the plot: the x values above it and the y values to its right, in their series' colors. Unlike the other marginal kinds (see [Scatter](/core/charts/scatter/#marginal-distributions)), a rug draws along any axis of any Plot, so a line chart can show where its values gather; on a category axis, each point's tick sits at its category's center. `{x, y}` picks each strip, and `marginalConfig.rug` styles the ticks, its `size` setting their length (8 pixels by default). Hover a tick for its value, or a point to light its tick.
+
+<Playground chart="Plot" code={rugMarks} controls={["marginals","marginalConfig"]} />
+
+## Axes that cross at a value
+
+`xConfig: {crossAt: 0}` draws the x axis across the plot where y is 0, and `yConfig: {crossAt: 0}` draws the y axis where x is 0, so the plot reads in quadrants around the origin. The axis line, its ticks (drawn on both sides of the line), its labels, and its title move there, over the marks, along with the hover badges, while the grid lines stay at the plot's edges. On a time axis, `crossAt` takes a Date. A value outside the other axis's domain pins the axis to the plot's edge. The axis claims room at the edge only for labels and a title that would reach past the plot, so the plot grows into the rest.
+
+<Playground chart="Plot" code={crossAt} controls={["xConfig","yConfig"]} />
 
 ## Multiple shapes
 

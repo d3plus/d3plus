@@ -1,0 +1,155 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Rug · Plot</title>
+    <meta
+      name="description"
+      content="Rug marks (marginals: rug): a tick per plotted point beside any axis (category axes too), on lines, bars, and scatters."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 10px;
+      }
+      h3 {
+        font-size: 13px;
+        font-weight: normal;
+        margin: 12px 0 0;
+      }
+      .chart {
+        height: 280px;
+        width: 620px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h3>LinePlot, y rug</h3>
+    <div class="chart" id="line"></div>
+    <h3>Plot of lines, rug styled by marginalConfig.rug</h3>
+    <div class="chart" id="plot"></div>
+    <h3>Scatter, rugs on both axes</h3>
+    <div class="chart" id="scatter"></div>
+    <h3>
+      BarChart, rugs on both axes (a category axis's ticks sit at each year)
+    </h3>
+    <div class="chart" id="bars"></div>
+    <h3>Horizontal BarChart, x rug</h3>
+    <div class="chart" id="hbars"></div>
+    <h3>Scatter, histogram on x and rug on y</h3>
+    <div class="chart" id="mixed"></div>
+
+    <script>
+      var weekly = [];
+      ["North", "South"].forEach(function (region, r) {
+        for (var week = 1; week <= 26; week++)
+          weekly.push({
+            region: region,
+            week: week,
+            date: new Date(2024, 0, week * 7),
+            orders: Math.round(
+              120 +
+                r * 40 +
+                30 * Math.sin((week + r * 4) / 4) +
+                ((week * 17) % 23),
+            ),
+          });
+      });
+
+      new d3plus.LinePlot()
+        .select("#line")
+        .config({
+          data: weekly,
+          duration: 0,
+          groupBy: "region",
+          x: "date",
+          y: "orders",
+          marginals: {y: "rug"},
+        })
+        .render();
+
+      new d3plus.Plot()
+        .select("#plot")
+        .config({
+          data: weekly,
+          duration: 0,
+          groupBy: "region",
+          shape: "Line",
+          x: "week",
+          y: "orders",
+          marginals: {y: "rug"},
+          marginalConfig: {rug: {size: 12, strokeOpacity: 0.5}},
+        })
+        .render();
+
+      var points = [];
+      for (var i = 0; i < 60; i++)
+        points.push({
+          id: "p" + i,
+          group: i % 3 ? "a" : "b",
+          x: ((i * 37) % 50) / 5 + (i % 2) * 4,
+          y: ((i * 13) % 40) / 4 + (i % 2 ? 0 : 6),
+        });
+
+      new d3plus.Scatter()
+        .select("#scatter")
+        .config({
+          data: points,
+          duration: 0,
+          groupBy: ["group", "id"],
+          x: "x",
+          y: "y",
+          marginals: "rug",
+        })
+        .render();
+
+      var bars = [];
+      ["2021", "2022", "2023", "2024"].forEach(function (year, y) {
+        ["A", "B", "C"].forEach(function (id, k) {
+          bars.push({year: year, id: id, value: 20 + y * 7 + k * 11});
+        });
+      });
+
+      new d3plus.BarChart()
+        .select("#bars")
+        .config({
+          data: bars,
+          duration: 0,
+          groupBy: "id",
+          x: "year",
+          y: "value",
+          marginals: "rug",
+        })
+        .render();
+
+      new d3plus.BarChart()
+        .select("#hbars")
+        .config({
+          data: bars,
+          duration: 0,
+          discrete: "y",
+          groupBy: "id",
+          x: "value",
+          y: "year",
+          marginals: {x: "rug"},
+        })
+        .render();
+
+      new d3plus.Scatter()
+        .select("#mixed")
+        .config({
+          data: points,
+          duration: 0,
+          groupBy: ["group", "id"],
+          x: "x",
+          y: "y",
+          marginals: {x: "histogram", y: "rug"},
+        })
+        .render();
+    </script>
+  </body>
+</html>
