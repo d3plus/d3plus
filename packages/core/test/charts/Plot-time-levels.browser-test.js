@@ -181,6 +181,7 @@ for (const renderer of ["svg", "canvas"]) {
         .xConfig({tickLabelPosition: "period", minorTicks: true});
       await done(chart);
       const periods = axisState(chart);
+      periods.years = [2022, 2023].map(y => chart._xAxis._getPosition(new Date(y, 0, 1)));
       const weekdays = series(60, DAY, new Date(2024, 0, 1)).filter(d => d.date.getDay() % 6 !== 0);
       chart.data(weekdays).xConfig({tickLabelPosition: "tick", minorTicks: false, rangeBreaks: ["weekends"]});
       await done(chart);
@@ -193,6 +194,17 @@ for (const renderer of ["svg", "canvas"]) {
       r.periods.ticks.join(", "),
     );
     assert.deepStrictEqual(r.periods.outer, ["2021", "2022", "2023"]);
+    // Each year's divider sits at its first quarter's tick, reaching in
+    // to the axis line past the quarter labels centered beside it.
+    assert.deepStrictEqual(
+      r.periods.dividers.map(([[x]]) => Math.round(x)),
+      r.periods.years.map(Math.round),
+    );
+    const quarterTop = Math.min(
+      ...r.periods.texts.filter(t => /^Q[1-4]$/.test(t.text)).map(t => t.y),
+    );
+    for (const [[, y0]] of r.periods.dividers)
+      assert.ok(y0 < quarterTop, `${y0} starts above ${quarterTop}`);
     assert.ok(
       r.breaks.ticks.every(t => /^\d+$/.test(t)),
       r.breaks.ticks.join(", "),

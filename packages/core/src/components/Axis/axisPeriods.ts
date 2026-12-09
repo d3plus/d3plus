@@ -142,11 +142,20 @@ function categoryPeriods(
   const scale = axis._d3Scale!;
   if (!labels.length || !labels.every(namesPeriod) || !scale.step)
     return undefined;
-  const range = scale.range() as number[];
-  const half = (scale.step() / 2) * (range[1] < range[0] ? -1 : 1);
+  const half = labelHalfStep(scale);
   return new Map(
     labels.map(d => [Number(d), axis._getPosition(d) + half] as const),
   );
+}
+
+/**
+    How far past its tick a point axis centers a period label: half a
+    step, toward the end of the range.
+    @param scale The axis's point scale.
+*/
+export function labelHalfStep(scale: NonNullable<Axis["_d3Scale"]>): number {
+  const range = scale.range() as number[];
+  return ((scale.step?.() ?? 0) / 2) * (range[1] < range[0] ? -1 : 1);
 }
 
 /**

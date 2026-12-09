@@ -27,6 +27,7 @@ import {dateInterval} from "@d3plus/format";
 
 import type Axis from "./Axis.js";
 import {extent} from "d3-array";
+import {labelHalfStep} from "./axisPeriods.js";
 
 import {
   groupSpan,
@@ -384,10 +385,19 @@ function categorySpans(
   const scale = axis._d3Scale!;
   const entry = INTERVALS[outer];
   const interval = utc ? entry.utc : entry.local;
-  const band = scale.bandwidth ? scale.bandwidth() / 2 : 0;
-  const centers = domain.map(d => axis._getPosition(d) + band);
   const step = scale.step ? scale.step() : 0;
-  const range = extent(scale.range() as number[]) as [number, number];
+  // Period labels (see `periodLabelPositions`) center each category in the
+  // step after its tick, so its period begins at the tick.
+  const periodic = !!axis._periodPositions?.size;
+  const half = periodic ? labelHalfStep(scale) : 0;
+  const band = scale.bandwidth ? scale.bandwidth() / 2 : 0;
+  const centers = domain.map(d => axis._getPosition(d) + band + half);
+  // Under period labels the last period reaches a step past its tick.
+  const range = extent(
+    periodic
+      ? [centers[0] - half, centers[centers.length - 1] + half]
+      : (scale.range() as number[]),
+  ) as [number, number];
   const groups: AxisLevelGroup[] = [];
   let previous: number | undefined;
   domain.forEach((d, i) => {
@@ -401,7 +411,8 @@ function categorySpans(
     return {start: group.value as Date, lo, hi};
   });
   // A divider sits where one period's categories end and the next's
-  // begin, halfway between their neighboring categories.
+  // begin, halfway between their neighboring categories (at the next
+  // period's first tick, under period labels).
   const dividers = groups
     .slice(1)
     .map((group, k) => (centers[groups[k].last] + centers[group.first]) / 2);
@@ -425,7 +436,13 @@ export function layoutTimeLevels(
   const row = measureLevelRow(axis, planned.boxes, axis._position.horizontal);
   return {
     rows: [row],
-    dividers: planned.dividers.map(at => ({at, row: 0, clear: true})),
+    // Under period labels no tick label sits at a divider, so it reaches
+    // in to the axis line, extending its tick.
+    dividers: planned.dividers.map(at => ({
+      at,
+      row: 0,
+      clear: !axis._periodPositions?.size,
+    })),
     room: row.depth,
     start: hBuff,
   };
