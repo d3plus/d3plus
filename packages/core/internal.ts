@@ -3975,4 +3975,48 @@ export type {
   ClusterConfig,
   ClusterLabelConfig,
 } from "./src/utils/D3plusConfig.js";
+export {
+  assignLayers,
+  breakCycles,
+  splitLongEdges,
+} from "./src/charts/features/layeredGraph.js";
+export type {
+  LayeredEdge,
+  LayeredGraph,
+} from "./src/charts/features/layeredGraph.js";
+export {
+  barycenterOrder,
+  countCrossings,
+  orderLayers,
+  transposeLayers,
+} from "./src/charts/features/layeredOrder.js";
+export {
+  layerCoordinates,
+  layerGap,
+  packInOrder,
+  segmentWeight,
+} from "./src/charts/features/layeredCoords.js";
+export {
+  LAYER_DIRECTIONS,
+  layerCurvePoints,
+  layeredLayout,
+  orientLayerPoint,
+  weakComponents,
+} from "./src/charts/features/layeredLayout.js";
+export type {
+  LayerDirection,
+  LayeredLayout,
+  LayerPoint,
+} from "./src/charts/features/layeredLayout.js";
+export {
+  HIERARCHICAL_GAP_MAX,
+  HIERARCHICAL_NODE_SHARE,
+  hierarchicalLayerGap,
+  layoutDirectionOf,
+  layoutHierarchicalNetwork,
+} from "./src/charts/Network/hierarchicalLayout.js";
+export {
+  networkLoops,
+  placeNetworkLoops,
+} from "./src/charts/Network/networkLoops.js";
 export {CanvasRenderer, SvgRenderer} from "@d3plus/render";

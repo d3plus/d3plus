@@ -21,14 +21,8 @@ import type {SizeLegendScale} from "../../components/SizeLegend/sizeLegendLayout
 import {publishLinkGraph} from "../features/linkInteraction.js";
 import {linkWidthRange} from "../features/linkWidths.js";
 import {polylinePath} from "../features/polyline.js";
-import {
-  awayFromAngle,
-  isSelfLoop,
-  layoutSelfLoops,
-  selfLoopReach,
-  widestGapAngle,
-} from "../features/selfLoops.js";
-import type {LoopNode, SelfLoopGeometry} from "../features/selfLoops.js";
+import {isSelfLoop} from "../features/selfLoops.js";
+import {networkLoops, placeNetworkLoops} from "./networkLoops.js";
 import type {FocusBox} from "../features/linkFocus.js";
 import {bundleNetworkLinks} from "./bundle.js";
 import {containNodes} from "./containNodes.js";
@@ -44,6 +38,11 @@ import {
   placeCircleNetworkLabels,
 } from "./circleLayout.js";
 import type {GraphLink, GraphNode} from "./graph.js";
+import {
+  HIERARCHICAL_NODE_SHARE,
+  layoutHierarchicalNetwork,
+} from "./hierarchicalLayout.js";
+import type {Point} from "../features/polyline.js";
 
 /** Single laid-out node — accreted across the layout's passes. */
 type NetworkNode = GraphNode;
@@ -170,15 +169,15 @@ export function networkSizeLegendScale(
   if (v.schema.layout === "circle")
     return layoutCircleNetwork(v, nodes, links, width, height)
       .r as unknown as SizeLegendScale;
-  const laidOut = positionNetworkNodes(v, nodes, links);
-  return scaleNetworkNodes(
-    v,
-    nodes,
-    width,
-    height,
-    links,
+  const paths =
+    v.schema.layout === "hierarchical"
+      ? layoutHierarchicalNetwork(v, nodes, links, width, height)
+      : undefined;
+  const laidOut = !!paths || positionNetworkNodes(v, nodes, links);
+  return scaleNetworkNodes(v, nodes, width, height, links, {
     laidOut,
-  ) as unknown as SizeLegendScale;
+    paths: paths ? [...paths.values()] : [],
+  }) as unknown as SizeLegendScale;
 }
 
 /**
@@ -256,14 +255,18 @@ const MAX_RADIUS_SHARE = 1 / 12;
     undefined for a single node.
     @param width The chart area's width.
     @param height The chart area's height.
+    @param share The share of that distance a radius takes, in place of half.
 */
 export function layoutMaxRadius(
   minDistance: number | undefined,
   width: number,
   height: number,
+  share = 0.5,
 ): number {
   const spacing =
-    minDistance === undefined ? Infinity : Math.max(1, minDistance / 2 || 0);
+    minDistance === undefined
+      ? Infinity
+      : Math.max(1, minDistance * share || 0);
   return Math.min(spacing, Math.min(width, height) * MAX_RADIUS_SHARE);
 }
 
@@ -290,12 +293,22 @@ export function axisFitShare(
   return needed > available ? available / needed : 1;
 }
 
+/** How `scaleNetworkNodes` fits a layout. */
+interface FitOptions {
+  /** Whether the layout placed the nodes (rather than the data's x/y). */
+  laidOut?: boolean;
+  /** Link paths in the nodes' space, fit (and moved) with them. */
+  paths?: Point[][];
+}
+
 /**
     Positions nodes within bounds and assigns final r/width/height via a
     fitted radius scale. Nodes with a link in `links` to themselves keep
-    room for their loops, strokes included. Nodes the force layout placed
-    (`laidOut`) are capped by `layoutMaxRadius` and fit by `axisFitShare`;
-    nodes at their data's x/y are sized by their spacing alone.
+    room for their loops, strokes included. Nodes a layout placed
+    (`laidOut`) are capped by `layoutMaxRadius` (a smaller share of their
+    spacing in the hierarchical layout) and fit by `axisFitShare`; nodes at
+    their data's x/y are sized by their spacing alone. `paths` fit with the
+    nodes and move with them.
 */
 function scaleNetworkNodes(
   v: Parameters<TransformStage>[0]["viz"],
@@ -303,10 +316,16 @@ function scaleNetworkNodes(
   width: number,
   height: number,
   links: NetworkLink[] = [],
-  laidOut = false,
+  {laidOut = false, paths = []}: FitOptions = {},
 ): RScale {
-  const xExtent = extent(nodes.map(n => n.fx)) as unknown as [number, number];
-  const yExtent = extent(nodes.map(n => n.fy)) as unknown as [number, number];
+  const bends = paths.flat();
+  const [xExtent, yExtent] = [0, 1].map(
+    axis =>
+      extent([
+        ...nodes.map(n => (axis ? n.fy : n.fx)),
+        ...bends.map(p => p[axis]),
+      ]) as unknown as [number, number],
+  );
 
   const x = scales.scaleLinear().domain(xExtent).range([0, width]);
   const y = scales.scaleLinear().domain(yExtent).range([0, height]);
@@ -329,10 +348,12 @@ function scaleNetworkNodes(
 
   const rExtent = extent(nodes.map(n => n.r)) as unknown as [number, number];
   const minDistance = minNodeDistance(nodes);
+  const share =
+    v.schema.layout === "hierarchical" ? HIERARCHICAL_NODE_SHARE : 0.5;
   let rMax =
     v.schema.sizeMax ||
     (laidOut
-      ? layoutMaxRadius(minDistance, width, height)
+      ? layoutMaxRadius(minDistance, width, height, share)
       : Math.max(1, (minDistance ?? 0) / 2 || 0));
 
   const r: RScale = (scales as unknown as Record<string, () => RScale>)
@@ -394,6 +415,10 @@ function scaleNetworkNodes(
     n.width = n.r * 2;
     n.height = n.r * 2;
   });
+  for (const p of bends) {
+    p[0] = x(p[0]);
+    p[1] = y(p[1]);
+  }
 
   return r;
 }
@@ -412,92 +437,17 @@ function normalizeLinkStrokes(
 }
 
 /**
-    The loops for each link from a node to itself, pointing into the widest
-    gap between the node's other links, or away from the middle of the
-    network when it has none (or always away from `center`, when given). A
-    node's loops fan out side by side.
-    @param at A node's position and radius.
-    @param strokeWidth A loop's stroke width.
-    @param center The point every loop points away from, instead.
-*/
-function networkLoops(
-  nodes: NetworkNode[],
-  links: NetworkLink[],
-  at: (n: NetworkNode) => LoopNode & {id: string},
-  strokeWidth: (l: NetworkLink) => number,
-  center?: [number, number],
-): Map<NetworkLink, SelfLoopGeometry> {
-  const loops = links.filter(l => l.datum && isSelfLoop(l));
-  if (!loops.length) return new Map();
-  const neighbors = new Map<string, [number, number][]>();
-  for (const l of links) {
-    if (!l.source || !l.target || isSelfLoop(l)) continue;
-    for (const [a, b] of [
-      [l.source, l.target],
-      [l.target, l.source],
-    ]) {
-      if (!neighbors.has(a.id)) neighbors.set(a.id, []);
-      const p = at(b);
-      neighbors.get(a.id)!.push([p.x, p.y]);
-    }
-  }
-  const points = nodes.map(at);
-  const middle: [number, number] = [
-    points.reduce((sum, n) => sum + n.x, 0) / points.length,
-    points.reduce((sum, n) => sum + n.y, 0) / points.length,
-  ];
-  return layoutSelfLoops(loops, {
-    node: l => at(l.source),
-    angle: n =>
-      center
-        ? awayFromAngle([n.x, n.y], center)
-        : widestGapAngle(
-            [n.x, n.y],
-            neighbors.get(n.id) ?? [],
-            awayFromAngle([n.x, n.y], middle),
-          ),
-    reach: l => selfLoopReach(at(l.source).r),
-    strokeWidth,
-  });
-}
-
-/**
-    Shapes each link from a node to itself as a loop (see `networkLoops`),
-    pointing away from `center` when given.
-*/
-function placeNetworkLoops(
-  nodes: NetworkNode[],
-  links: NetworkLink[],
-  center?: [number, number],
-): void {
-  const placed = networkLoops(
-    nodes,
-    links,
-    n => ({
-      id: n.id,
-      x: n.x ?? NaN,
-      y: n.y ?? NaN,
-      r: n.r ?? 0,
-      shape: n.shape,
-      width: n.width,
-      height: n.height,
-    }),
-    l => l.size as number,
-    center,
-  );
-  for (const [link, loop] of placed) link.loop = loop;
-}
-
-/**
-    Moves the nodes in (see `containNodes`) when a box or loop reaches past
-    the chart's edge: a Rect node's set size doesn't shrink with the radius
-    scale the fit settles. Returns whether any node moved.
+    Moves the nodes (and `paths`, with them) in (see `containNodes`) when a
+    box or loop reaches past the chart's edge: a Rect node's set size
+    doesn't shrink with the radius scale the fit settles. Returns whether
+    any node moved.
 */
 function keepNodesInside(
   nodes: NetworkNode[],
   links: NetworkLink[],
   width: number,
   height: number,
+  paths: Point[][] = [],
 ): boolean {
   const reach = new Map<string, NodeReach>(
     nodes.map(n => {
@@ -524,6 +474,10 @@ function keepNodesInside(
     n.x = n.fx = (n.x ?? 0) * scale + dx;
     n.y = n.fy = (n.y ?? 0) * scale + dy;
   });
+  for (const p of paths.flat()) {
+    p[0] = p[0] * scale + dx;
+    p[1] = p[1] * scale + dy;
+  }
   return true;
 }
 
@@ -555,24 +509,34 @@ export const applyNetworkLayout: TransformStage = ({viz}) => {
         : [],
     ),
   );
-  const laidOut = !circle && positionNetworkNodes(v, nodes, links);
-  if (circle) stopLive(v);
+  const layered =
+    !circle && v.schema.layout === "hierarchical"
+      ? layoutHierarchicalNetwork(v, nodes, links, width, height)
+      : undefined;
+  const paths = layered ? [...layered.values()] : [];
+  const laidOut =
+    !circle && (!!layered || positionNetworkNodes(v, nodes, links));
+  if (circle || layered) stopLive(v);
 
   const r = circle
     ? circle.r
-    : scaleNetworkNodes(v, nodes, width, height, links, laidOut);
+    : scaleNetworkNodes(v, nodes, width, height, links, {laidOut, paths});
   v._sizeLegendFinal = v._size ? (r as unknown as SizeLegendScale) : null;
   sizeRectNodes(v, nodes);
   // Nodes kept where they were drawn, dropped, or simulated stay put.
   const placed =
-    !circle && placeNetworkNodes(v, nodes, links, {width, height}, dataCoords);
+    !circle &&
+    !layered &&
+    placeNetworkNodes(v, nodes, links, {width, height}, dataCoords);
   normalizeLinkStrokes(v, links, r);
   placeNetworkLoops(nodes, links, circle?.circle.center);
-  if (!circle && !placed && keepNodesInside(nodes, links, width, height))
+  if (!circle && !placed && keepNodesInside(nodes, links, width, height, paths))
     placeNetworkLoops(nodes, links);
-  if (!circle) rememberPositions(v, nodes);
+  if (!circle && !layered) rememberPositions(v, nodes);
   if (circle) placeCircleNetworkLabels(v, nodes, links, circle.circle);
-  bundleNetworkLinks(v, links);
+  // The hierarchical layout's links follow its layers, unbundled.
+  if (layered) for (const [l, points] of layered) l.points = points;
+  else bundleNetworkLinks(v, links);
   if (circle)
     curveCircleLinks(links, circle.circle.center, linkBowOf(v.schema.linkBow));
 

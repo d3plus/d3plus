@@ -392,6 +392,7 @@ export const networkDef: ChartDefinition = {
     const draggable = () =>
       viz.schema.nodeDrag !== false &&
       viz.schema.layout !== "circle" &&
+      viz.schema.layout !== "hierarchical" &&
       !viz._facetPanels?.length;
     installNodeKeys(viz, {
       nodeAt: key => drag.nodeAt({key}),
@@ -474,10 +475,25 @@ export const networkDef: ChartDefinition = {
         `nodeSort`), with links bowing in toward the center and each label
         turned outward along its node's spoke past the circle. A node's
         loops point outward. With `linkBundle`, the bundled paths replace
-        the bowed ones.
-        @type {"force" | "circle"}
+        the bowed ones. `"hierarchical"` places them in layers along the
+        links' direction, from each link's `source` to its `target`, the
+        first layer at the side `layoutDirection` names: links that close a
+        cycle run back against the flow, links that span several layers
+        curve through the layers between, the order within each layer keeps
+        links from crossing where it can, and unlinked parts of the network
+        sit side by side, nodes with no links in rows after the last layer.
+        Nodes can't be dragged in it, `linkBundle` is ignored, and clusters
+        color the nodes without naming them on the chart.
+        @type {"force" | "circle" | "hierarchical"}
     */
     {key: "layout", default: "force"},
+    /**
+        Which way the layers run when `layout` is `"hierarchical"`:
+        `"down"` (the first layer at the top, the default), `"up"`,
+        `"right"` (the first layer at the left), or `"left"`.
+        @type {"down" | "up" | "right" | "left"}
+    */
+    {key: "layoutDirection", default: "down"},
     /**
         How far links bow in toward the center when `layout` is
         `"circle"`, from `0` (straight lines) to `1` (each link curves

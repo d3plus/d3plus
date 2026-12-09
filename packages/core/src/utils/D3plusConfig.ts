@@ -2601,9 +2601,22 @@ export interface D3plusConfig {
       none. `"circle"` spaces them evenly around a circle, ordered by
       cluster and then most connected first (see `nodeSort`), with links
       bowing in toward the center and each label turned outward along its
-      node's spoke past the circle.
+      node's spoke past the circle. `"hierarchical"` places them in layers
+      along the links' direction, from each link's `source` to its
+      `target` (see `layoutDirection`), with few crossings: links that
+      close a cycle run back against the flow, links that span several
+      layers curve through the layers between, and unlinked parts sit side
+      by side. Nodes can't be dragged in it, `linkBundle` is ignored, and
+      clusters color the nodes without naming them on the chart.
   */
-  layout?: "force" | "circle";
+  layout?: "force" | "circle" | "hierarchical";
+  /**
+      Network's hierarchical layout (`layout: "hierarchical"`): which way
+      the layers run. `"down"` (the default) puts the first layer at the
+      top, `"up"` at the bottom, `"right"` at the left, and `"left"` at the
+      right.
+  */
+  layoutDirection?: "down" | "up" | "right" | "left";
   /**
       Dashboard: the grid its charts are placed on. `columns` and `rows` set
       the track count, or each track's size relative to the others
