@@ -2,6 +2,78 @@
 
 All notable changes to D3plus are documented here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 4.15.0
+
+This release adds `controls`, buttons, dropdowns, checkboxes, sliders, and text inputs that change a chart's config, and `legendTarget`, which draws a chart's legend in an element of your own. Callouts place themselves clear of the marks, and new `Enclose` and `Bracket` annotations outline groups of marks and label stretches of an axis. Time axes name their periods once in a second tier, lines can bridge only short gaps or drop to zero, and axes can cross the plot at a value, carry rug marks, and draw their labels inside the plot. Small multiples can show the other panels faded behind each one. Time axes, stacked areas, and BarChart's category axis change their defaults; see the breaking changes.
+
+### Added
+
+#### Controls and legends
+
+- **`controls`** adds buttons, dropdowns (`select`), checkboxes, sliders, and text inputs that change the chart's config. Option controls take `options: [{label, config}]`, and sliders and text inputs take `config: value => ({…})`. A control's `filter` applies on top of the chart's own, a checkbox keeps the rows any checked option's filter keeps, and unchecking undoes the keys an option set. Sliders show their value while dragged and apply on release or a key step; text inputs apply on Enter or blur. (#1266) [Example ↗](https://d3plus.org/core/charts/viz/#controls) · [Guide ↗](https://d3plus.org/guides/interactivity/#controls)
+- **Where controls sit.** Controls show in the "More Controls" (⋯) menu by default, which now appears on a chart with controls whether or not it zooms. `controlsConfig.position` (or a control's own `position`) moves them to `"top-left"` or `"top-right"`, and top-right controls fold into the menu when there isn't room. (#1266) [Example ↗](https://d3plus.org/core/charts/plot/#controls)
+- **Controls go on the Back history.** Each change is a Back step and is announced to screen readers ("Measure: GDP", "Americas checked"). Repeated changes to one control are one step, and none when they end where they started. `history: false` keeps a control off the history. (#1266) [Guide ↗](https://d3plus.org/guides/interactivity/#controls)
+- **Controls on a Dashboard** merge their config into the Dashboard's: a control's `chartConfig` applies to every chart and its `filter` to every chart's rows. (#1266) [Example ↗](https://d3plus.org/core/charts/dashboard/#controls)
+- **`legendTarget`** draws the chart's legend in another element (or selector), and the chart takes back the legend's room. The legend works as it does inside the chart (hover highlights, click hides or solos, tooltips, its own Tab stop), lays out from `legendConfig` (a column in a tall element, else centered rows), and saved images draw it back in on the `legendPosition` side. (#1266) [Example ↗](https://d3plus.org/core/charts/viz/#legend-in-another-element) · [Guide ↗](https://d3plus.org/guides/legends/#in-another-element)
+
+#### Annotations
+
+- **Callouts place themselves.** A `"Callout"` annotation with no `dx`/`dy` takes the spot around its anchor that stays clearest of marks, labels, other annotations, and other callouts (above the anchor when that is clear), and keeps it through redraws and zooms while it stays clear. A callout with `dx`/`dy` stays at that offset. `connectorCurve` is `true`, `false`, or `"auto"` (the default, which curves when the box lands far from its anchor). (#1267) [Example ↗](https://d3plus.org/core/charts/plot/#placed-callouts)
+- **Callout `priority`.** Callouts without one are placed first and always drawn; prioritized ones are placed highest first and dropped when no clear spot is left, so they give way on small charts. (#1267) [Example ↗](https://d3plus.org/core/charts/line-plot/#callout-priority)
+- **Enclosures.** `shape: "Enclose"` outlines the marks it names by `ids` and/or `filter` as a `"hull"` (the default), `"ellipse"`, or `"rect"`, shaded, with an optional label at the open spot nearest the marks' middle. It follows its marks through redraws and zooms, outlines each small-multiple panel separately, and is read by screen readers as an image named by its label. (#1267) [Example ↗](https://d3plus.org/core/charts/plot/#enclosures)
+- **Brackets.** `shape: "Bracket"` draws a bracket outside the plot spanning `from`–`to` on an axis, below the x labels or left of the y labels (`side` moves it to the top or right), and the plot shrinks to make room. Brackets on one side share a row and stack outward when their spans or labels would meet. On a category axis they span whole bars, and ends past a zoom are cut off and left open. In small multiples they draw on the grid's outer edges, or on every panel when each panel labels its own axis. (#1267) [Example ↗](https://d3plus.org/core/charts/line-plot/#brackets)
+
+#### Axes
+
+- **Two-tier time axes.** `timeLevels` labels each tick with its unit alone (`5`, `Feb`, `Q2`) and names the period once in a row beneath (a column beside, on a vertical axis), between short dividers. Names that don't fit are left out. It is on by default; see the breaking changes. (#1268) [Example ↗](https://d3plus.org/core/components/axis/#two-tier-time-axes)
+- **Axes that cross the plot.** `xConfig: {crossAt: 0}` draws the x axis where y is 0, and `yConfig.crossAt` the y axis at an x value (a Date on a time axis). The line, ticks, labels, title, and hover badges move, grid lines stay, and a value outside the domain pins the axis to the plot's edge. (#1268) [Example ↗](https://d3plus.org/core/charts/plot/#axes-that-cross-at-a-value)
+- **Inline y labels.** `tickLabelPosition: "inside"` on a vertical axis draws its labels inside the plot above their grid lines, on a background halo, and claims no edge room. (#1268) [Example ↗](https://d3plus.org/core/charts/line-plot/#inline-y-labels)
+- **Tick units.** `tickUnit: {prefix, suffix, position}` writes a unit once on the far-end label (`position: "top"`, the default) or on every label (`"all"`). (#1268) [Example ↗](https://d3plus.org/core/components/axis/#tick-units)
+- **Rug marks.** `marginals: "rug"` draws a short tick per point along any Plot axis, including a LinePlot's values and a BarChart's value axis. On a category axis the ticks stack at the category's center, and hovering a tick highlights its point and the reverse. (#1268) [Example ↗](https://d3plus.org/core/charts/plot/#rug-marks)
+- Axes take `outerSize`, room kept past the tick labels before the title. Plot sets it to fit brackets. (#1267)
+
+#### Lines, areas, and small multiples
+
+- **Zero-filled gaps.** `connectGaps: "zero"` draws missing values at 0 on lines and areas, stretching the value axis to 0; before a series' first value and after its last, the line stays open. On stacked areas it pinches the band to 0. (#1268) [LinePlot ↗](https://d3plus.org/core/charts/line-plot/#zero-filled-gaps) · [AreaPlot ↗](https://d3plus.org/core/charts/area-plot/#zero-filled-gaps)
+- **Bridging only short gaps.** `connectGaps: {maxSpan}` bridges gaps no wider than `maxSpan` (milliseconds on a time axis, units on a numeric one, steps on a category one) and leaves wider ones broken; its style keys style the bridge. (#1268) [Example ↗](https://d3plus.org/core/charts/line-plot/#bridging-only-short-gaps)
+- **Faded context in small multiples.** `facetConfig.context` (`true` or `{opacity, color}`) draws the other panels' marks faded behind each panel's own. Faded marks take no hover, tooltip, focus, or label, and bars, boxes, and areas draw as thin outlines so overlaps don't darken. They stay aligned under zoom. (#1268) [Guide ↗](https://d3plus.org/guides/small-multiples/#faded-context)
+- **Steady hover in Waffle and Parliament charts.** Each category gets a transparent hit area behind its cells, so moving the pointer through the gaps between a category's cells keeps it hovered and its tooltip still. `shapeConfig.hitArea: false` turns them off. (#1270)
+- New strings are translated in every locale: "Controls", "{0} checked", "{0} unchecked", "{0}: {1}", "Bracket", "Enclosure", "Legend", "interactive legend", and the legend's keyboard instructions.
+
+### Changed
+
+- **Line markers take their line's color.** Drawn markers (`lineMarkers`) and hover markers fill with their line's stroke, so they follow `color`, `colorScale`, and `shapeConfig.Line.stroke`. They were colored by series id, so they didn't match their lines whenever `color` named another field or was a function. (#1269)
+- **Crowded axis ticks thin to an even stride.** An axis whose ticks would sit closer than 5px apart keeps a tick under every label it shows and, between labels, draws ticks at the smallest step that divides the labels' step and keeps them 5px apart (only the labeled ticks when none does). Grid lines follow the thinned ticks. Axes with room for every tick are unchanged. (#1274)
+- **Weekly time axes tick on the data's own days.** Weeks that start on a day other than Sunday (`date_trunc('week', …)` gives Mondays) are ticked, gridlined, and labeled on their own dates, using one offset per axis chosen to land the most ticks on the data. Weeks starting Tuesday to Friday, whose ticks were dropped, now draw too. Month and year ticks stay on the 1st. (#1273)
+- **Small multiples line up at every width.** A facet grid whose panels share scales, or whose axes are labeled only on the grid's outer edges, lines up every panel's plot area at any chart width. Panels with their own scales that each label their own axes keep their own plot areas. (#1271)
+
+### Fixed
+
+- PNG and JPG downloads of a chart in a padded container came out shifted down and to the right, cropping the bottom and right edges (and sometimes the legend), on SVG and Canvas. A `style` in `saveControlConfig` still applies to the saved copy. (#1272)
+- A faceted Plot whose continuous axis holds text failed with "could not draw"; it draws as it does unfaceted. (#1271)
+- An axis drawn with no tick labels (common in small multiples) put its hover badge past the plot's edge, where it was cropped; the badge now rests just inside the plot. (#1269)
+- On a crowded time axis, a hidden label whose tick was thinned drew a short mark of its own. (#1274)
+- A weekly time axis dropped its last week's label. (#1273)
+
+### Documentation
+
+- A new Controls section in the Interactivity guide and an "In another element" section in the Legends guide. (#1266)
+- New sections on the Viz (controls, legend in another element), Plot (placed callouts, enclosures, rug marks, crossing axes, controls), LinePlot (callout priority, brackets, zero-filled gaps, short gaps, inline y labels), AreaPlot (zero-filled gaps), Dashboard (controls), and Axis (two-tier time axes, tick units) pages, and a Faded context section in the Small multiples guide. (#1266, #1267, #1268)
+- The BarChart horizontal-bars example puts text categories on `y` with no `discrete`. The Waffle and Parliament pages note their hit areas. (#1270, #1271)
+
+### Developer & tooling
+
+- `FacetHooks.align` is removed from `@d3plus/core/internal`; panels line up by the rule above, ScatterMatrix included. (#1271)
+- Marimekko, Pareto, and Waterfall set `discrete: "x"` in their definitions (Pyramid keeps `"y"`), so they draw as before under BarChart's inferred axis. (#1271)
+
+### Breaking changes
+
+Most charts upgrade without code changes, but time axes, stacked areas with missing values, and BarCharts with text on `y` draw differently, and visual-regression snapshots of time axes, crowded axes, weekly data, line markers, and small multiples will change.
+
+- **Time axes draw two tiers by default.** A tick shows its unit alone with the period named in a row beneath. An axis falls back to one tier of full dates when no period name fits, for year ticks, or when `tickFormat` or `levels` is set. `timeLevels: false` restores one tier. (#1268) [Example ↗](https://d3plus.org/core/components/axis/#two-tier-time-axes)
+- **Stacked areas follow `connectGaps`.** An interior missing value now bridges by default, interpolated from its neighbors so the bands above keep their shape. It used to pinch the band to 0, which is now `connectGaps: "zero"`; `false`, `"dashed"`, and gaps wider than `maxSpan` leave the band open. (#1268) [Example ↗](https://d3plus.org/core/charts/area-plot/#zero-filled-gaps)
+- **BarChart infers its category axis.** Without `discrete`, a BarChart puts its categories on the axis holding text, so `{x: "value", y: "category"}` draws horizontal bars with no `discrete: "y"`. Numbers or dates on both axes still default to `"x"`, and a `discrete` you set wins. BoxWhisker's tooltip category follows the inferred axis. `discrete()` returns your setting, else the axis the last draw inferred (`undefined` before the first draw), and `config()` lists it. (#1271) [Example ↗](https://d3plus.org/core/charts/bar-chart/#horizontal-bars)
+
 ## 4.14.0
 
 This release adds `Dashboard`, which draws charts of any type together as one figure, under one title and one legend, with their plots lined up. Zoom can follow one axis, linked charts share their zoom, and an overview chart with range buttons (1M, 6M, YTD, 1Y, All) steers the charts linked to it. Reference lines can sit at a statistic, split a scatter into quadrants, and be dragged, recoloring the marks around them through the new `valueColors`. Charts can keep their shape with `sizeRatio` and change their config at `responsive` breakpoints, and a box or lasso selection shows one tooltip for its marks. Several defaults change what existing charts show and what their handlers receive; see the breaking changes.
