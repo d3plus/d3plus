@@ -337,6 +337,12 @@ margins win and each chart pads its own (charts side by side are left alone;
 `align: false` opts a chart out). See the
 [linked zoom example](/core/charts/line-plot/#linked-zoom).
 
+With `link: {group: "dashboard", filter: true}`, a pick in one chart filters
+the others in place of dimming them: a box or lasso selection, or clicking a
+mark (Shift+click adds or removes marks). The filtered Plots keep their
+unfiltered marks behind, gray and faded, on unchanged axes; `filterBackdrop:
+false` leaves them out. See [filtering linked charts](/core/charts/viz/#linked-charts-filtering).
+
 ## Timeline
 
 Adding a `time` accessor enables a timeline beneath the chart. Viewers can scrub
@@ -354,6 +360,11 @@ or play through time periods, and the chart filters to the selected window:
 
 Set `timeline: false` to keep the `time` filtering behavior without rendering the
 timeline control.
+
+`timeInterval: "month"` (or `"day"`, `"week"`, `"quarter"`, `"year"`) rolls
+the dates up to that period before the rows aggregate, so daily rows draw one
+point a month, and adds an Interval switcher to the chart's controls. See
+[time interval](/core/charts/plot/#time-interval).
 
 A chart starts on its latest period; `timeFilter` (or `timelineDefault`)
 starts it on another, and `timelineConfig.on.end` receives each period the

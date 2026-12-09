@@ -10,6 +10,7 @@ import bubbleChart from "~/examples/core/charts/plot/bubble-chart.js?raw";
 import axisHoverGuides from "~/examples/core/charts/plot/axis-hover-guides.js?raw";
 import nearestPointHover from "~/examples/core/charts/plot/nearest-point-hover.js?raw";
 import timelineMotionTrails from "~/examples/core/charts/plot/timeline-motion-trails.js?raw";
+import timeInterval from "~/examples/core/charts/plot/time-interval.js?raw";
 import squareMotionTrails from "~/examples/core/charts/plot/square-motion-trails.js?raw";
 import persistentMotionTrails from "~/examples/core/charts/plot/persistent-motion-trails.js?raw";
 import shapeBackgroundImages from "~/examples/core/charts/plot/shape-background-images.js?raw";
@@ -275,6 +276,14 @@ When `color` is a category that isn't one of the `groupBy` levels, here each cou
 `controls` switches what a plot shows from buttons, dropdowns, checkboxes, sliders, and text inputs: here buttons at the top-right switch the measure, and checkboxes in the "More Controls" (⋯) menu pick the plans to show. Each control merges its chosen option's `config` into the chart, and a control's `filter` applies on top of the chart's own. See [Viz controls](/core/charts/viz/#controls) for every type and placement.
 
 <Playground chart="Plot" code={plotControls} controls={[]} />
+
+## Time interval
+
+`timeInterval` rolls dates up to a `"day"`, `"week"`, `"month"`, `"quarter"`, or `"year"` before the rows aggregate: here two years of daily sales sum to one point per store per month. It floors the `time` key and every axis that plots dates, so the axis, the tooltip, and the timeline read one date per period. Weeks start on the first day of the week in the chart's `locale` (Monday for `"es-ES"`), and an axis in UTC floors in UTC.
+
+Setting it also adds an **Interval** switcher to the chart's [controls](/core/charts/viz/#controls), offering each period that splits the dates into more than one. It sits in the "More Controls" (⋯) menu unless `controlsConfig.position` says otherwise; `timeIntervalConfig: {position: "top-left"}` places it on its own, `intervals: ["month", "quarter"]` picks the periods it offers, and `control: false` leaves it out. Switching periods clears the timeline's selection.
+
+<Playground chart="LinePlot" code={timeInterval} controls={[]} height={340} />
 
 ## Plot background
 
