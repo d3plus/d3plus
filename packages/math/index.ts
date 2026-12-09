@@ -3,6 +3,13 @@ export {default as clamp} from "./src/clamp.js";
 export {default as closest} from "./src/closest.js";
 export {default as finite} from "./src/finite.js";
 export {
+  default as hierarchicalCluster,
+  distanceMatrix,
+  leafOrder,
+  optimalLeafOrder,
+  vectorDistance,
+} from "./src/hierarchicalCluster.js";
+export {
   default as kernelDensity,
   epanechnikovKernel,
   gaussianKernel,
@@ -54,6 +61,13 @@ export type {
   LouvainLink,
   LouvainOptions,
 } from "./src/louvain.js";
+export type {
+  ClusterDistance,
+  ClusterLinkage,
+  ClusterNode,
+  ClusterValue,
+  HierarchicalClusterOptions,
+} from "./src/hierarchicalCluster.js";
 export type {PathCommand} from "./src/pathParse.js";
 export type {
   DensityPoint,
