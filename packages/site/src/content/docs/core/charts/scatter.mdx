@@ -7,6 +7,8 @@ import Playground from "~/components/Playground/Playground.astro";
 import ApiReference from "~/components/ApiReference.astro";
 import basicExample from "~/examples/core/charts/scatter/basic-example.js?raw";
 import sizedPoints from "~/examples/core/charts/scatter/sized-points.js?raw";
+import pieGlyphs from "~/examples/core/charts/scatter/pie-glyphs.js?raw";
+import donutGlyphs from "~/examples/core/charts/scatter/donut-glyphs.js?raw";
 import trendLine from "~/examples/core/charts/scatter/trend-line.js?raw";
 import pointLabels from "~/examples/core/charts/scatter/point-labels.js?raw";
 import connectedPoints from "~/examples/core/charts/scatter/connected-points.js?raw";
@@ -46,6 +48,18 @@ When the `x` or `y` values are text, that axis is the chart's discrete axis, exa
 A `size` accessor scales each point's radius between `sizeMin` and `sizeMax` and adds a size legend. To size points by area, so a value twice as large draws twice the area, use BubbleChart.
 
 <Playground chart="Scatter" code={sizedPoints} controls={["size","sizeMin","sizeMax"]} />
+
+## Pie glyphs
+
+Set `shape` to `"Pie"` to draw each point as a small pie of the rows it merges. Here `depth: 0` draws a point per country, placed by its total imports and exports and sized by exports as a circle would be, and its wedges split those exports by the next `groupBy` level, the sector. Wedges are colored by sector, so the legend keys the sectors: click one to drop it from every pie (the pies re-size to what's left), and hover a wedge or a legend entry to highlight that sector in every pie. The tooltip names the country, then the hovered wedge's value and its share of the pie. Wedges run clockwise from the top in the order their values first appear in the data. Without a `size`, every wedge takes an equal share.
+
+<Playground chart="Scatter" code={pieGlyphs} controls={["shape","size","depth"]} />
+
+## Donut glyphs
+
+`"Donut"` draws a ring instead, with a hole half its radius. `glyphBy` picks the key the wedges split by, so `groupBy` can stay at one level. Glyph labels are off by default; set `shapeConfig.Donut.label` (or `Pie.label`) to show one beside each glyph. `shape` can also be a function, to draw some points as glyphs and the rest as circles.
+
+<Playground chart="Scatter" code={donutGlyphs} controls={["shape","glyphBy","sizeMax"]} />
 
 ## Trend line
 
