@@ -10,6 +10,7 @@ import horizontalOrientation from "~/examples/core/charts/tree/horizontal-orient
 import changingShapes from "~/examples/core/charts/tree/changing-shapes.js?raw";
 import radialOrientation from "~/examples/core/charts/tree/radial-orientation.js?raw";
 import dendrogram from "~/examples/core/charts/tree/dendrogram.js?raw";
+import multipleParents from "~/examples/core/charts/tree/multiple-parents.js?raw";
 
 Uses d3's tree layout to create a tidy tree chart based on an array of data.
 
@@ -30,6 +31,12 @@ Set `orient` to `"horizontal"` to grow the tree left-to-right instead of top-dow
 Set `orient` to `"radial"` to lay the tree around a circle: the root at the center, the leaves around the edge, and labels turned along their spokes. [RadialTree](/core/charts/radial-tree/) draws this by default.
 
 <Playground chart="Tree" code={radialOrientation} controls={["orient"]} height={480} />
+
+## Multiple parents
+
+A node can have more than one parent: the same `groupBy` value at the same level under two or more parents, one row for each (here the "Design" project belongs to both the Web and Mobile teams). The node is drawn once, with a link from each parent, and its rows are merged as `aggs` sets (numbers summed). With any shared node, the levels are laid out in layers that keep the links crossing as little as they can, the same layered layout as Network's `layout: "hierarchical"`: `"vertical"` runs down, `"horizontal"` runs right. A tree with no shared node is laid out as a tidy tree, and a radial tree draws a shared node once under each parent.
+
+<Playground chart="Tree" code={multipleParents} controls={["orient","groupBy"]} />
 
 ## Dendrogram
 

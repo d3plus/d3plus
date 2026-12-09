@@ -23,6 +23,8 @@ import clusterNames from "~/examples/core/charts/network/cluster-names.js?raw";
 import circleLayout from "~/examples/core/charts/network/circle-layout.js?raw";
 import circleNodeSort from "~/examples/core/charts/network/circle-node-sort.js?raw";
 import circleLinkBow from "~/examples/core/charts/network/circle-link-bow.js?raw";
+import hierarchicalLayout from "~/examples/core/charts/network/hierarchical-layout.js?raw";
+import collapsibleClusters from "~/examples/core/charts/network/collapsible-clusters.js?raw";
 import liveLayout from "~/examples/core/charts/network/live-layout.js?raw";
 import overTime from "~/examples/core/charts/network/over-time.js?raw";
 
@@ -66,6 +68,12 @@ When `time` names a key on the `nodes` or `links`, they follow the timeline too:
 
 <Playground chart="Network" code={circleNodeSort} controls={["nodeSort","layout"]} height={520} />
 
+## Hierarchical layout
+
+`layout: "hierarchical"` places the nodes in layers along the direction of their links, for dependency graphs, flows, and other networks where direction matters: each link's `source` sits in a layer above its `target`. `layoutDirection` sets where the first layer goes, `"down"` (the default, sources at the top), `"up"`, `"right"`, or `"left"`. A link that closes a cycle (here `auth` → `store`) runs back against the flow, and a link that skips layers curves around the nodes between its ends. The layers are ordered to cross as few links as they can, and parts of the network with no links between them sit side by side, with nodes that have no links in a row after the last layer. Arrows, link labels, tooltips, click focus, and zoom work as in the force layout; nodes can't be dragged, `linkBundle` is ignored, and clusters color the nodes without writing their names.
+
+<Playground chart="Network" code={hierarchicalLayout} controls={["layoutDirection","layout","arrows"]} height={520} />
+
 ## Clusters
 
 A network with no colors of its own is colored by the clusters in it: groups of nodes linked more to each other than to the rest, found with the [Louvain method](https://en.wikipedia.org/wiki/Louvain_method) and weighted by `linkSize`, so here the heaviest collaborations pull hardest. Each cluster is named after its most-connected node ("Fay cluster"). The legend lists the clusters largest first, even though this network has only `nodes` and no `data`, and clicking one zooms to it. At most `clusterConfig.max` clusters are kept (12 by default, so each gets its own palette color): while there are more, the smallest joins the cluster it shares the most link weight with, or the largest cluster when it has no links to another. Each name is also written inside its cluster, where it fits clear of the nodes and their labels, shrinking down to `clusterConfig.labelConfig.fontMin` (10px) before it is left off; the legend still names every cluster.
@@ -77,6 +85,14 @@ Clusters apply only while the chart's color is its default. Setting `color`, `co
 `clusterConfig.label` names each cluster: it receives the row of the cluster's most-connected node, the cluster's index (0 is the largest), and every member's row. `clusterConfig.labelConfig` styles the names written on the chart (`fontMax`, `fontMin`, `padding`, and TextBox settings such as `fontColor` or `fontWeight`), or `false` leaves them to the legend.
 
 <Playground chart="Network" code={clusterNames} controls={["clusterConfig"]} />
+
+### Collapsible clusters
+
+`clusterCollapse: true` starts each cluster as a single node, so a large network opens as an overview of its clusters. A collapsed node is named and colored as its cluster, and its area is its members' areas together (so with `size` it grows with their summed size). The links between two clusters become one link each way, their `linkSize` values summed, and the links inside a cluster are left out. Its tooltip lists how many nodes it holds, the three largest (or, without `size`, the most connected) and how many more, and their summed `size`.
+
+Click a collapsed node, or its cluster's legend entry, and it opens: its members grow out of it as the chart zooms to them, and the Back button appears. Back closes it again, and so does zooming back out: past `clusterConfig.collapseZoom` (`0.5`, half the zoom it opened at, by default) it closes on its own. Set `collapseZoom` to `false` to close clusters only with Back. Opening and closing are announced to screen readers, and Enter on a focused collapsed node opens it. Collapsing applies with the force layout, outside small multiples.
+
+<Playground chart="Network" code={collapsibleClusters} controls={["clusterCollapse","clusterConfig","size"]} height={520} />
 
 ## Data driven link size
 
