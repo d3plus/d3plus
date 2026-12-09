@@ -91,6 +91,8 @@ import type {FacetHooks, FacetPanelState} from "../facet/facetConfig.js";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type {ResolvedSpec} from "../pipeline/resolveSpec.js";
 
+import type {VizLinkState} from "./vizLinkTypes.js";
+
 /** Reads one `confidence` bound from a data row. */
 export type ConfidenceAccessor = (d: DataPoint, i: number) => unknown;
 
@@ -182,7 +184,7 @@ export interface TickHoverMatch {
     Class instances satisfy it via their `[key: string]: any` signature;
     chart-specific extensions (TreeViz, PieViz, etc.) add stash slots.
 */
-export interface VizInstance {
+export interface VizInstance extends VizLinkState {
   /**
       Post-coercion fluent storage. `any` is deliberate (see BaseClass.schema):
       accessor/const fields are stored as functions and called as such.
@@ -406,20 +408,6 @@ export interface VizInstance {
   _highlight?: ((d: DataPoint, i?: number) => boolean) | false;
   /** The data rows reference lines with `highlight` emphasize, while no `_highlight` is set. */
   _referenceHighlight?: Set<DataPoint> | null;
-  /** The `link` group this chart is registered under (see `linkGroup.ts`). */
-  _linkGroup?: string;
-  /** The value a row matches other linked charts' rows on, when it isn't the chart's id (a Dashboard's legend rows match on their entry and every chart's id). */
-  _linkBy?: (d: DataPoint, i: number) => unknown;
-  /** The padding its margins take to line its plot up with its link group's (see `linkAlign.ts`). */
-  _linkAlign?: {left: number; right: number};
-  /** The padding its last draw took (see `linkAlign.ts`). */
-  _linkAlignDrawn?: {left: number; right: number};
-  /** Redraws in a row its link group has asked of it to line up (see `linkAlign.ts`). */
-  _linkAlignRuns?: number;
-  /** Whether the coming draw is one its link group asked for to line up. */
-  _linkAlignRedraw?: boolean;
-  /** The categorical scale `initColorDefaults` created; linked charts still using it share their group's instead. */
-  _autoColorScale?: unknown;
   /** The `controls`' current values and filters (see `controlsState.ts`). */
   _controls?: ControlsState;
   /** The row filter the chart's `controls` add on top of its `filter`. */

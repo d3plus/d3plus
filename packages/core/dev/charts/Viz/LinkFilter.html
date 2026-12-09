@@ -1,0 +1,166 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Link Filter · Viz</title>
+    <meta
+      name="description"
+      content="Linked charts in filter mode (link.filter): a lasso selection or a clicked bar filters the other charts in the group, which draw their unfiltered marks faded behind (link.filterBackdrop)."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      h3 {
+        font-size: 13px;
+        font-weight: normal;
+        margin: 16px 16px 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        gap: 16px;
+        padding: 8px 16px 16px;
+      }
+      .viz {
+        height: 340px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h3>
+      Lasso countries in the scatter plot, or click a region's bar (Shift adds
+      more): the other charts filter to the countries picked, with their
+      unfiltered marks faded behind. Click the bar again, or press Escape in the
+      scatter plot, to clear.
+    </h3>
+    <div class="grid">
+      <div class="viz" id="scatter"></div>
+      <div class="viz" id="bars"></div>
+      <div class="viz" id="lines"></div>
+    </div>
+    <h3>
+      Click a region's bar to filter a Treemap (no backdrop: it just filters)
+      and a StackedArea with <code>filterBackdrop: false</code>.
+    </h3>
+    <div class="grid">
+      <div class="viz" id="pick"></div>
+      <div class="viz" id="treemap"></div>
+      <div class="viz" id="area"></div>
+    </div>
+
+    <script>
+      var seed = 11;
+      function random() {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      }
+      var regions = {
+        Americas: ["Brazil", "Canada", "Chile", "Mexico"],
+        Europe: ["France", "Germany", "Poland", "Spain"],
+        Asia: ["India", "Japan", "Korea", "Vietnam"],
+        Africa: ["Egypt", "Kenya", "Nigeria"],
+      };
+      var data = [];
+      Object.keys(regions).forEach(function (region, r) {
+        regions[region].forEach(function (country) {
+          var gdp = 4 + random() * 40;
+          var life = 58 + random() * 24;
+          var population = Math.round(10 + random() * 140);
+          for (var year = 2015; year <= 2024; year++) {
+            gdp *= 1 + (random() - 0.3) * 0.08;
+            life += random() * 0.4;
+            data.push({
+              region: region,
+              country: country,
+              year: year,
+              gdp: Math.round(gdp * 10) / 10,
+              life: Math.round(life * 10) / 10,
+              population: population,
+            });
+          }
+        });
+      });
+      var latest = data.filter(function (d) {
+        return d.year === 2024;
+      });
+      var link = {group: "dev-filter", filter: true, by: "country"};
+
+      var scatter = new d3plus.Plot()
+        .select("#scatter")
+        .data(latest)
+        .groupBy("country")
+        .color("region")
+        .x("gdp")
+        .y("life")
+        .size("population")
+        .sizeMin(5)
+        .sizeMax(14)
+        .selectMode("lasso")
+        .title("GDP per capita vs. life expectancy, 2024")
+        .link(link)
+        .render();
+
+      var bars = new d3plus.BarChart()
+        .select("#bars")
+        .data(latest)
+        .groupBy("region")
+        .x("region")
+        .y("population")
+        .title("Population by region")
+        .link(link)
+        .render();
+
+      var lines = new d3plus.LinePlot()
+        .select("#lines")
+        .data(data)
+        .groupBy("region")
+        .x("year")
+        .y("gdp")
+        .title("GDP by region")
+        .link(link)
+        .render();
+
+      var second = {group: "dev-filter-click", filter: true, by: "country"};
+      var pick = new d3plus.BarChart()
+        .select("#pick")
+        .data(latest)
+        .groupBy("region")
+        .x("region")
+        .y("gdp")
+        .title("Click a region")
+        .link(second)
+        .render();
+
+      var treemap = new d3plus.Treemap()
+        .select("#treemap")
+        .data(latest)
+        .groupBy("country")
+        .color("region")
+        .sum("population")
+        .title("Population")
+        .link(second)
+        .render();
+
+      var area = new d3plus.StackedArea()
+        .select("#area")
+        .data(data)
+        .groupBy("region")
+        .x("year")
+        .y("gdp")
+        .title("GDP, stacked")
+        .link({
+          group: "dev-filter-click",
+          filter: true,
+          by: "country",
+          filterBackdrop: false,
+        })
+        .render();
+    </script>
+  </body>
+</html>

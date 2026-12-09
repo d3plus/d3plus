@@ -2891,6 +2891,20 @@ export {
 } from "./src/charts/viz/linkGroup.js";
 export type {LinkKind, ResolvedLink} from "./src/charts/viz/linkGroup.js";
 export {
+  broadcastLinkFilter,
+  clickLinkFilter,
+  joinLinkFilters,
+  linkFilterSource,
+  linkRowFilter,
+  setLinkFilter,
+} from "./src/charts/viz/linkFilter.js";
+export {
+  drawWithLinkBackdrop,
+  LINK_BACKDROP_KEY,
+  linkBackdropNodes,
+  unlinkedRows,
+} from "./src/charts/viz/linkBackdrop.js";
+export {
   broadcastWindows,
   broadcastZoom,
   coversDims,

@@ -12,12 +12,19 @@
     on differently-named fields, and a coarse chart (regions) can drive a fine
     one (countries) when the fine rows carry the coarse field.
 
+    With `filter` on, a chart's `active` marks and box or lasso selection
+    filter the rows of the group's other charts in filter mode instead of
+    dimming them (see `linkFilter.ts`).
+
     @module
 */
 import {scaleOrdinal} from "d3-scale";
 
 import type {ColorDefaults} from "@d3plus/color";
 import type {DataPoint} from "@d3plus/data";
+
+import {resolveFacetContext} from "../facet/facetConfig.js";
+import type {FacetContextConfig} from "../facet/facetConfig.js";
 
 import {accessor} from "../../utils/index.js";
 import {themedColorDefaults} from "../../utils/theme.js";
@@ -62,6 +69,25 @@ export interface LinkConfig {
       where its own layout puts it.
   */
   align?: boolean;
+  /**
+      Filter mode: `active` marks (a click on a mark) and a box or lasso
+      selection in this chart filter the rows of every other chart in the
+      group that is in filter mode too, matched through `by`, and those
+      charts' own picks filter this one. Each chart is filtered by the
+      others' picks, never its own, and clearing a pick clears its filter.
+      Between two charts in filter mode, `active` filters rather than dims.
+      Defaults to `false`.
+  */
+  filter?: boolean;
+  /**
+      While filter mode filters this chart, it draws its unfiltered marks
+      faded behind the filtered ones, on the same scales, so they read
+      against the whole: `true`, or `{opacity, color}` to set their opacity
+      (0.25 by default) and color (the theme's `context` gray by default).
+      The axes keep the unfiltered domains while filtered. Applies to the
+      Plot family; other charts just filter. Defaults to `true`.
+  */
+  filterBackdrop?: boolean | FacetContextConfig;
 }
 
 /** `link` as a group name, the full object form, or `false` for unlinked. */
@@ -82,6 +108,10 @@ export interface ResolvedLink {
   overview: boolean;
   /** Lines its plot up with the group's (see `linkAlign.ts`). */
   align: boolean;
+  /** Filter mode (see `linkFilter.ts`). */
+  filter: boolean;
+  /** The faded unfiltered marks a filtered chart draws, or undefined when off. */
+  backdrop?: {opacity: number; color?: string};
 }
 
 const groups = new Map<string, Set<VizInstance>>();
@@ -126,6 +156,10 @@ export function resolveLink(viz: LinkTarget): ResolvedLink | null {
     zoom: cfg.zoom !== false,
     overview: cfg.zoom === "overview",
     align: cfg.align !== false,
+    filter: cfg.filter === true,
+    backdrop: resolveFacetContext(
+      cfg.filterBackdrop === undefined ? true : cfg.filterBackdrop,
+    ),
   };
 }
 
@@ -140,13 +174,20 @@ export function registerLink(viz: VizInstance): void {
   viz._linkGroup = link.group;
 }
 
-/** Removes the chart from its `link` group, if any. */
+/**
+    Removes the chart from its `link` group, if any: the filters it set on
+    the group's other charts are cleared (each redraws), and so are those it
+    took from them.
+*/
 export function unregisterLink(viz: VizInstance): void {
   const group = viz._linkGroup;
   if (group === undefined) return;
+  viz._linkFilters = undefined;
   const members = groups.get(group);
   if (members) {
     members.delete(viz);
+    for (const member of members)
+      if (member._linkFilters?.delete(viz) && member._select) member.render?.();
     if (!members.size) {
       groups.delete(group);
       groupColorScales.delete(group);
@@ -304,6 +345,8 @@ export function broadcastLink(
   let values: Set<string> | null = null;
   dispatchLinked(viz, link, (target, targetLink) => {
     if (!targetLink[kind]) return;
+    // Between charts in filter mode, `active` filters (see `linkFilter.ts`).
+    if (kind === "active" && link.filter && targetLink.filter) return;
     const setter = target[kind] as
       ((_: Predicate | false) => unknown) | undefined;
     if (!setter) return;

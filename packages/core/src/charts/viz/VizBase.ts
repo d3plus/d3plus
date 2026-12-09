@@ -11,6 +11,7 @@ import {coerceFacet} from "../facet/facetConfig.js";
 import type {FacetConfig} from "../facet/facetConfig.js";
 import {dropLegendHistory} from "./history.js";
 import {broadcastLink} from "./linkGroup.js";
+import {broadcastLinkFilter} from "./linkFilter.js";
 import {shapeHoverEnabled} from "./shapeHover.js";
 import {appendData} from "./appendRows.js";
 import type {AppendOptions} from "./appendRows.js";
@@ -77,6 +78,7 @@ class VizBase extends BaseClass {
       this._scheduleSceneRepaint();
 
     broadcastLink(this as unknown as VizInstance, "active", _);
+    broadcastLinkFilter(this as unknown as VizInstance);
     return this;
   }
 
