@@ -5,6 +5,8 @@
       - `applyLayout.ts` — `TransformStage` that runs the row+column axes.
       - `emit.ts` — Rect (or Circle) cells positioned by the stashed scales.
       - `bubbles.ts` — Circle cells sized by `size`.
+      - `seriation.ts` — `rowSort`/`columnSort` by `"total"` or `"cluster"`.
+      - `dendrogram.ts` — the clustered axes' dendrograms in the margins.
 */
 
 import type {DataPoint} from "@d3plus/data";
@@ -163,10 +165,46 @@ export const matrixDef: ChartDefinition = {
         @type {(string | number | boolean)[]}
     */
     {key: "rowList"},
-    /** A sort comparator run on the unique set of column values. */
+    /**
+        How the columns are ordered: a sort comparator run on the unique
+        column values (by name, by default), `"total"` (the largest sum of
+        cell values first, left to right), or `"cluster"` (the leaf order of
+        an average-linkage hierarchical clustering of each column's cell
+        values by Euclidean distance, with optimal leaf ordering, drawn as a
+        dendrogram above the column labels; see `dendrogram`). A cell's
+        value is its `colorScale` value, else its `size` value, else whether
+        it holds data; a cell without one is left out of the distances.
+        @type {"total" | "cluster" | function}
+    */
     {key: "columnSort", default: localeCompare},
-    /** A sort comparator run on the unique set of row values. */
+    /**
+        How the rows are ordered: a sort comparator run on the unique row
+        values (by name, by default), `"total"` (the largest sum of cell
+        values first, top to bottom), or `"cluster"` (the leaf order of an
+        average-linkage hierarchical clustering of each row's cell values by
+        Euclidean distance, with optimal leaf ordering, drawn as a
+        dendrogram left of the row labels; see `dendrogram`). A cell's value
+        is its `colorScale` value, else its `size` value, else whether it
+        holds data; a cell without one is left out of the distances.
+        @type {"total" | "cluster" | function}
+    */
     {key: "rowSort", default: localeCompare},
+    /**
+        Which clustered axes (`rowSort` or `columnSort` set to `"cluster"`)
+        draw their dendrogram in the margin, each branch as tall as the
+        distance at which it merged: `true` (the default) for both, `"row"`
+        or `"column"` for one, or `false` for neither.
+        @type {boolean | "row" | "column"}
+    */
+    {key: "dendrogram", default: true},
+    /**
+        The dendrograms' style, merged over the defaults: `size` (how far
+        each reaches, in pixels, default `60`), `padding` (the gap before
+        the labels, default `4`), `stroke` (default the chart's text color),
+        `strokeWidth` (default `1`), and `strokeOpacity` (default `0.6`).
+        @type {{size?: number, padding?: number, stroke?: string, strokeWidth?: number, strokeOpacity?: number}}
+    */
+    {key: "dendrogramConfig", merge: true, default: {}},
     /** Config for the `Axis` that draws the row labels, merged over the defaults. */
     {
       key: "rowConfig",

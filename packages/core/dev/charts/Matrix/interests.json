@@ -1,0 +1,657 @@
+[
+{
+"City": "Seattle",
+"Interest": "Surfing",
+"Score": 0.2
+},
+{
+"City": "Nashville",
+"Interest": "Coffee",
+"Score": 3.3
+},
+{
+"City": "Miami",
+"Interest": "Music",
+"Score": 4.5
+},
+{
+"City": "Chicago",
+"Interest": "Coffee",
+"Score": 8.1
+},
+{
+"City": "Tampa",
+"Interest": "Games",
+"Score": 4.7
+},
+{
+"City": "Denver",
+"Interest": "Movies",
+"Score": 4.9
+},
+{
+"City": "Boston",
+"Interest": "Bikes",
+"Score": 5.5
+},
+{
+"City": "Atlanta",
+"Interest": "Yoga",
+"Score": 1.5
+},
+{
+"City": "Raleigh",
+"Interest": "Yoga",
+"Score": 2.6
+},
+{
+"City": "Portland",
+"Interest": "Music",
+"Score": 4.1
+},
+{
+"City": "Chicago",
+"Interest": "Books",
+"Score": 7.0
+},
+{
+"City": "Tampa",
+"Interest": "Coffee",
+"Score": 3.5
+},
+{
+"City": "Portland",
+"Interest": "Coffee",
+"Score": 8.6
+},
+{
+"City": "Atlanta",
+"Interest": "Movies",
+"Score": 6.5
+},
+{
+"City": "Portland",
+"Interest": "Jazz",
+"Score": 1.7
+},
+{
+"City": "Austin",
+"Interest": "Hiking",
+"Score": 0.5
+},
+{
+"City": "Seattle",
+"Interest": "Hiking",
+"Score": 5.6
+},
+{
+"City": "Houston",
+"Interest": "Surfing",
+"Score": 9.5
+},
+{
+"City": "Denver",
+"Interest": "Jazz",
+"Score": 3.9
+},
+{
+"City": "Tampa",
+"Interest": "Music",
+"Score": 2.5
+},
+{
+"City": "Houston",
+"Interest": "Coffee",
+"Score": 4.3
+},
+{
+"City": "Phoenix",
+"Interest": "Books",
+"Score": 1.1
+},
+{
+"City": "Portland",
+"Interest": "Yoga",
+"Score": 5.1
+},
+{
+"City": "Austin",
+"Interest": "Bikes",
+"Score": 0.9
+},
+{
+"City": "Tucson",
+"Interest": "Hiking",
+"Score": 3.7
+},
+{
+"City": "Boston",
+"Interest": "Music",
+"Score": 4.0
+},
+{
+"City": "Nashville",
+"Interest": "Jazz",
+"Score": 7.3
+},
+{
+"City": "Tucson",
+"Interest": "Games",
+"Score": 5.0
+},
+{
+"City": "Atlanta",
+"Interest": "Jazz",
+"Score": 7.7
+},
+{
+"City": "Miami",
+"Interest": "Surfing",
+"Score": 8.1
+},
+{
+"City": "Seattle",
+"Interest": "Coffee",
+"Score": 8.7
+},
+{
+"City": "Boston",
+"Interest": "Jazz",
+"Score": 1.7
+},
+{
+"City": "Chicago",
+"Interest": "Bikes",
+"Score": 8.5
+},
+{
+"City": "Denver",
+"Interest": "Bikes",
+"Score": 7.1
+},
+{
+"City": "Houston",
+"Interest": "Yoga",
+"Score": 8.4
+},
+{
+"City": "Chicago",
+"Interest": "Jazz",
+"Score": 2.6
+},
+{
+"City": "Raleigh",
+"Interest": "Music",
+"Score": 9.5
+},
+{
+"City": "Tampa",
+"Interest": "Books",
+"Score": 3.1
+},
+{
+"City": "Portland",
+"Interest": "Hiking",
+"Score": 6.9
+},
+{
+"City": "Portland",
+"Interest": "Surfing",
+"Score": 0.2
+},
+{
+"City": "Tampa",
+"Interest": "Bikes",
+"Score": 2.4
+},
+{
+"City": "Austin",
+"Interest": "Yoga",
+"Score": 3.2
+},
+{
+"City": "Phoenix",
+"Interest": "Music",
+"Score": 4.3
+},
+{
+"City": "Houston",
+"Interest": "Movies",
+"Score": 4.8
+},
+{
+"City": "Phoenix",
+"Interest": "Bikes",
+"Score": 3.2
+},
+{
+"City": "Denver",
+"Interest": "Yoga",
+"Score": 6.0
+},
+{
+"City": "Tucson",
+"Interest": "Movies",
+"Score": 6.2
+},
+{
+"City": "Austin",
+"Interest": "Movies",
+"Score": 4.8
+},
+{
+"City": "Austin",
+"Interest": "Music",
+"Score": 7.8
+},
+{
+"City": "Nashville",
+"Interest": "Movies",
+"Score": 4.6
+},
+{
+"City": "Tucson",
+"Interest": "Music",
+"Score": 1.7
+},
+{
+"City": "Austin",
+"Interest": "Jazz",
+"Score": 5.6
+},
+{
+"City": "Miami",
+"Interest": "Hiking",
+"Score": 2.2
+},
+{
+"City": "Miami",
+"Interest": "Yoga",
+"Score": 6.0
+},
+{
+"City": "Boston",
+"Interest": "Coffee",
+"Score": 7.6
+},
+{
+"City": "Houston",
+"Interest": "Jazz",
+"Score": 1.5
+},
+{
+"City": "Atlanta",
+"Interest": "Hiking",
+"Score": 2.1
+},
+{
+"City": "Atlanta",
+"Interest": "Music",
+"Score": 8.7
+},
+{
+"City": "Austin",
+"Interest": "Books",
+"Score": 1.6
+},
+{
+"City": "Tucson",
+"Interest": "Yoga",
+"Score": 7.9
+},
+{
+"City": "Denver",
+"Interest": "Coffee",
+"Score": 10.5
+},
+{
+"City": "Raleigh",
+"Interest": "Coffee",
+"Score": 4.6
+},
+{
+"City": "Phoenix",
+"Interest": "Movies",
+"Score": 5.9
+},
+{
+"City": "Houston",
+"Interest": "Hiking",
+"Score": 4.5
+},
+{
+"City": "Austin",
+"Interest": "Coffee",
+"Score": 3.6
+},
+{
+"City": "Miami",
+"Interest": "Coffee",
+"Score": 1.5
+},
+{
+"City": "Nashville",
+"Interest": "Games",
+"Score": 2.8
+},
+{
+"City": "Tampa",
+"Interest": "Movies",
+"Score": 5.0
+},
+{
+"City": "Boston",
+"Interest": "Surfing",
+"Score": 0.3
+},
+{
+"City": "Houston",
+"Interest": "Games",
+"Score": 4.9
+},
+{
+"City": "Phoenix",
+"Interest": "Coffee",
+"Score": 2.3
+},
+{
+"City": "Boston",
+"Interest": "Movies",
+"Score": 4.2
+},
+{
+"City": "Chicago",
+"Interest": "Hiking",
+"Score": 5.4
+},
+{
+"City": "Phoenix",
+"Interest": "Hiking",
+"Score": 2.7
+},
+{
+"City": "Chicago",
+"Interest": "Surfing",
+"Score": 1.6
+},
+{
+"City": "Tucson",
+"Interest": "Bikes",
+"Score": 0.5
+},
+{
+"City": "Denver",
+"Interest": "Music",
+"Score": 2.1
+},
+{
+"City": "Atlanta",
+"Interest": "Games",
+"Score": 3.2
+},
+{
+"City": "Seattle",
+"Interest": "Movies",
+"Score": 2.6
+},
+{
+"City": "Tampa",
+"Interest": "Surfing",
+"Score": 10.5
+},
+{
+"City": "Nashville",
+"Interest": "Hiking",
+"Score": 3.0
+},
+{
+"City": "Raleigh",
+"Interest": "Books",
+"Score": 4.2
+},
+{
+"City": "Seattle",
+"Interest": "Games",
+"Score": 5.4
+},
+{
+"City": "Houston",
+"Interest": "Books",
+"Score": 0.8
+},
+{
+"City": "Raleigh",
+"Interest": "Jazz",
+"Score": 6.9
+},
+{
+"City": "Atlanta",
+"Interest": "Books",
+"Score": 2.9
+},
+{
+"City": "Boston",
+"Interest": "Yoga",
+"Score": 4.5
+},
+{
+"City": "Miami",
+"Interest": "Bikes",
+"Score": 2.8
+},
+{
+"City": "Denver",
+"Interest": "Surfing",
+"Score": 2.6
+},
+{
+"City": "Atlanta",
+"Interest": "Coffee",
+"Score": 4.9
+},
+{
+"City": "Tampa",
+"Interest": "Yoga",
+"Score": 6.7
+},
+{
+"City": "Boston",
+"Interest": "Books",
+"Score": 6.9
+},
+{
+"City": "Tampa",
+"Interest": "Hiking",
+"Score": 4.3
+},
+{
+"City": "Raleigh",
+"Interest": "Bikes",
+"Score": 2.8
+},
+{
+"City": "Tampa",
+"Interest": "Jazz",
+"Score": 2.8
+},
+{
+"City": "Chicago",
+"Interest": "Music",
+"Score": 3.0
+},
+{
+"City": "Raleigh",
+"Interest": "Games",
+"Score": 4.3
+},
+{
+"City": "Miami",
+"Interest": "Books",
+"Score": 2.1
+},
+{
+"City": "Nashville",
+"Interest": "Bikes",
+"Score": 3.5
+},
+{
+"City": "Boston",
+"Interest": "Games",
+"Score": 3.8
+},
+{
+"City": "Tucson",
+"Interest": "Jazz",
+"Score": 1.4
+},
+{
+"City": "Chicago",
+"Interest": "Games",
+"Score": 5.3
+},
+{
+"City": "Nashville",
+"Interest": "Music",
+"Score": 7.6
+},
+{
+"City": "Chicago",
+"Interest": "Movies",
+"Score": 5.4
+},
+{
+"City": "Atlanta",
+"Interest": "Bikes",
+"Score": 1.4
+},
+{
+"City": "Phoenix",
+"Interest": "Jazz",
+"Score": 3.3
+},
+{
+"City": "Phoenix",
+"Interest": "Surfing",
+"Score": 10.3
+},
+{
+"City": "Portland",
+"Interest": "Movies",
+"Score": 3.5
+},
+{
+"City": "Raleigh",
+"Interest": "Movies",
+"Score": 3.6
+},
+{
+"City": "Portland",
+"Interest": "Books",
+"Score": 7.2
+},
+{
+"City": "Miami",
+"Interest": "Movies",
+"Score": 7.4
+},
+{
+"City": "Raleigh",
+"Interest": "Hiking",
+"Score": 3.1
+},
+{
+"City": "Tucson",
+"Interest": "Books",
+"Score": 1.0
+},
+{
+"City": "Seattle",
+"Interest": "Jazz",
+"Score": 1.9
+},
+{
+"City": "Houston",
+"Interest": "Bikes",
+"Score": 2.7
+},
+{
+"City": "Portland",
+"Interest": "Games",
+"Score": 6.1
+},
+{
+"City": "Phoenix",
+"Interest": "Yoga",
+"Score": 7.1
+},
+{
+"City": "Seattle",
+"Interest": "Books",
+"Score": 9.0
+},
+{
+"City": "Raleigh",
+"Interest": "Surfing",
+"Score": 2.0
+},
+{
+"City": "Miami",
+"Interest": "Jazz",
+"Score": 3.5
+},
+{
+"City": "Atlanta",
+"Interest": "Surfing",
+"Score": 0.2
+},
+{
+"City": "Portland",
+"Interest": "Bikes",
+"Score": 7.4
+},
+{
+"City": "Denver",
+"Interest": "Games",
+"Score": 5.6
+},
+{
+"City": "Seattle",
+"Interest": "Yoga",
+"Score": 3.5
+},
+{
+"City": "Denver",
+"Interest": "Hiking",
+"Score": 6.6
+},
+{
+"City": "Boston",
+"Interest": "Hiking",
+"Score": 6.7
+},
+{
+"City": "Seattle",
+"Interest": "Bikes",
+"Score": 7.9
+},
+{
+"City": "Nashville",
+"Interest": "Yoga",
+"Score": 3.6
+},
+{
+"City": "Austin",
+"Interest": "Surfing",
+"Score": 1.4
+},
+{
+"City": "Phoenix",
+"Interest": "Games",
+"Score": 6.3
+},
+{
+"City": "Tucson",
+"Interest": "Surfing",
+"Score": 8.2
+}
+]

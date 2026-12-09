@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Seriation</title>
+    <meta
+      name="description"
+      content="A messy Matrix ordered by name, by total, and by hierarchical clustering with dendrograms."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+    <style>
+      .chart {
+        height: 460px;
+        width: 560px;
+        display: inline-block;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="chart" id="byName"></div>
+    <div class="chart" id="byTotal"></div>
+    <div class="chart" id="byCluster"></div>
+    <div class="chart" id="byClusterRows"></div>
+    <script>
+      const base = {
+        colorScale: "Score",
+        colorScaleConfig: {scale: "linear"},
+        colorScalePosition: "right",
+        column: "Interest",
+        data: "./interests.json",
+        groupBy: ["City", "Interest"],
+        row: "City",
+      };
+
+      new d3plus.Matrix()
+        .config({
+          ...base,
+          select: "#byName",
+          title: "Sorted by name (default)",
+        })
+        .render();
+
+      new d3plus.Matrix()
+        .config({
+          ...base,
+          columnSort: "total",
+          rowSort: "total",
+          select: "#byTotal",
+          title: "Sorted by total",
+        })
+        .render();
+
+      new d3plus.Matrix()
+        .config({
+          ...base,
+          columnSort: "cluster",
+          rowSort: "cluster",
+          select: "#byCluster",
+          title: "Clustered, with dendrograms",
+        })
+        .render();
+
+      new d3plus.Matrix()
+        .config({
+          ...base,
+          columnSort: "cluster",
+          dendrogram: "row",
+          dendrogramConfig: {size: 40, strokeWidth: 1.5},
+          rowSort: "cluster",
+          select: "#byClusterRows",
+          title: "Clustered, row dendrogram only",
+        })
+        .render();
+    </script>
+  </body>
+</html>

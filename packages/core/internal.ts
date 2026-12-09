@@ -2407,6 +2407,27 @@ export {
   matrixSizeValues,
 } from "./src/charts/Matrix/bubbles.js";
 export type {MatrixCell} from "./src/charts/Matrix/bubbles.js";
+export {
+  localeCompare as matrixLocaleCompare,
+  matrixCellValue,
+  matrixOrder,
+  matrixVectors,
+} from "./src/charts/Matrix/seriation.js";
+export type {
+  MatrixAxis,
+  MatrixOrder,
+  MatrixSort,
+} from "./src/charts/Matrix/seriation.js";
+export {
+  branchPath,
+  DENDROGRAM_DEFAULTS,
+  dendrogramBranches,
+  dendrogramConfig,
+  dendrogramNode,
+  dendrogramRoom,
+  showsDendrogram,
+} from "./src/charts/Matrix/dendrogram.js";
+export type {DendrogramConfig} from "./src/charts/Matrix/dendrogram.js";
 export {networkDef} from "./src/charts/Network/index.js";
 export {arcDiagramDef, arcTableData} from "./src/charts/ArcDiagram/index.js";
 export {ringsDef} from "./src/charts/Rings/index.js";

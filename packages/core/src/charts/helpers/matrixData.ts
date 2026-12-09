@@ -1,6 +1,9 @@
 import {unique} from "@d3plus/data";
 import type {DataPoint} from "@d3plus/data";
 import type Viz from "../viz/Viz.js";
+import type {VizInstance} from "../viz/vizTypes.js";
+import {matrixOrder} from "../Matrix/seriation.js";
+import type {MatrixOrder} from "../Matrix/seriation.js";
 
 const cartesian = (
   a: DataPoint[keyof DataPoint][],
@@ -25,14 +28,33 @@ export default function (
   rowValues: DataPoint[keyof DataPoint][];
   columnValues: DataPoint[keyof DataPoint][];
   shapeData: Record<string, unknown>[];
+  rowOrder?: MatrixOrder;
+  columnOrder?: MatrixOrder;
 } {
   const data = this._filteredData;
-  const rowValues = (
-    this.schema.rowList || unique(data.map(this.schema.row))
-  ).sort(this.schema.rowSort);
-  const columnValues = (
-    this.schema.columnList || unique(data.map(this.schema.column))
-  ).sort(this.schema.columnSort);
+  const rows: DataPoint[keyof DataPoint][] =
+    this.schema.rowList || unique(data.map(this.schema.row));
+  const columns: DataPoint[keyof DataPoint][] =
+    this.schema.columnList || unique(data.map(this.schema.column));
+  const viz = this as unknown as VizInstance;
+  const rowOrder = matrixOrder(
+    viz,
+    data,
+    "row",
+    rows,
+    columns,
+    this.schema.rowSort,
+  );
+  const columnOrder = matrixOrder(
+    viz,
+    data,
+    "column",
+    columns,
+    rows,
+    this.schema.columnSort,
+  );
+  const rowValues = rowOrder.values;
+  const columnValues = columnOrder.values;
 
   if (!rowValues.length || !columnValues.length)
     return {rowValues: [], columnValues: [], shapeData: []};
@@ -60,5 +82,5 @@ export default function (
     },
   );
 
-  return {rowValues, columnValues, shapeData};
+  return {rowValues, columnValues, shapeData, rowOrder, columnOrder};
 }
