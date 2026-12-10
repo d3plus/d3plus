@@ -2424,10 +2424,22 @@ export {
   dendrogramBranches,
   dendrogramConfig,
   dendrogramNode,
+  DENDROGRAM_HIT_WIDTH,
   dendrogramRoom,
+  matrixDendrograms,
   showsDendrogram,
 } from "./src/charts/Matrix/dendrogram.js";
-export type {DendrogramConfig} from "./src/charts/Matrix/dendrogram.js";
+export type {
+  Branch as DendrogramBranch,
+  DendrogramConfig,
+  DendrogramHover,
+  DendrogramViz,
+} from "./src/charts/Matrix/dendrogram.js";
+export {
+  dendrogramHoverPredicate,
+  handleDendrogramHover,
+  lightDendrograms,
+} from "./src/charts/Matrix/dendrogramHover.js";
 export {networkDef} from "./src/charts/Network/index.js";
 export {arcDiagramDef, arcTableData} from "./src/charts/ArcDiagram/index.js";
 export {ringsDef} from "./src/charts/Rings/index.js";

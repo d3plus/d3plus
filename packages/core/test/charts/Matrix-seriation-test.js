@@ -7,8 +7,13 @@ import {
   dendrogramBranches,
   dendrogramConfig,
   dendrogramNode,
+  DENDROGRAM_HIT_WIDTH,
+  dendrogramHoverPredicate,
   dendrogramRoom,
+  handleDendrogramHover,
+  lightDendrograms,
   matrixCellValue,
+  matrixDendrograms,
   matrixLocaleCompare,
   matrixOrder,
   matrixVectors,
@@ -170,6 +175,15 @@ describe("dendrogram geometry", () => {
     assert.deepStrictEqual(outer.along, [5, 20]);
     assert.deepStrictEqual(outer.across, [0.75, 1]);
     assert.strictEqual(outer.at, 0);
+    // Each branch after those under it, with its leaves and sub-branches.
+    assert.deepStrictEqual([inner.leaves, inner.branches], [[0, 1], [0]]);
+    assert.deepStrictEqual(
+      [outer.leaves, outer.branches],
+      [
+        [0, 1, 2],
+        [0, 1],
+      ],
+    );
   });
 
   it("dendrogramBranches spaces levels evenly when every height is 0", () => {
@@ -231,7 +245,7 @@ describe("dendrogram config", () => {
     );
   });
 
-  it("dendrogramNode draws one inert path per merge", () => {
+  it("dendrogramNode draws one inert path per merge, each with a hit path", () => {
     const viz = fake({dendrogramConfig: {stroke: "red"}});
     const node = dendrogramNode(
       viz,
@@ -252,10 +266,126 @@ describe("dendrogram config", () => {
       0,
     );
     assert.strictEqual(node.key, "matrix-row-dendrogram");
-    assert.strictEqual(node.interactive, false);
-    assert.strictEqual(node.children.length, 1);
-    assert.strictEqual(node.children[0].d, "M60,10H0V30H60");
-    assert.strictEqual(node.children[0].paint.stroke, "red");
+    const [line, hit] = node.children;
+    assert.strictEqual(node.children.length, 2);
+    assert.strictEqual(line.d, "M60,10H0V30H60");
+    assert.strictEqual(line.interactive, false);
+    assert.strictEqual(line.paint.stroke, "red");
+    assert.strictEqual(hit.key, "matrix-row-dendrogram-0::hit");
+    assert.strictEqual(hit.d, line.d);
+    assert.deepStrictEqual(hit.paint, {
+      fill: "none",
+      stroke: "transparent",
+      strokeWidth: DENDROGRAM_HIT_WIDTH,
+    });
+    const entry = viz._dendrogramHits.get(hit.key);
+    assert.strictEqual(entry.axis, "row");
+    assert.deepStrictEqual([...entry.members], ["p", "q"]);
+    assert.deepStrictEqual([...entry.keys], ["matrix-row-dendrogram-0"]);
     assert.strictEqual(dendrogramNode(viz, "row", {values: []}), null);
+  });
+});
+
+describe("dendrogram hover", () => {
+  const order = {
+    values: ["p", "q", "r"],
+    input: ["p", "q", "r"],
+    tree: {
+      height: 4,
+      size: 3,
+      children: [
+        {
+          height: 1,
+          size: 2,
+          children: [
+            {index: 0, height: 0, size: 1},
+            {index: 1, height: 0, size: 1},
+          ],
+        },
+        {index: 2, height: 0, size: 1},
+      ],
+    },
+  };
+  const at = v => ({p: 10, q: 20, r: 30})[v];
+
+  /** A viz with a row dendrogram drawn, and a log of its hover calls. */
+  const drawn = () => {
+    const calls = [];
+    const viz = fake(
+      {shapeConfig: {}},
+      {
+        _margin: {left: 0, top: 0},
+        _scheduleSceneRepaint: () => calls.push("repaint"),
+      },
+    );
+    viz.hover = fn => {
+      calls.push(fn ? "hover" : "clear");
+      viz._hover = fn;
+      return viz;
+    };
+    const scene = matrixDendrograms(viz, {row: order, rowAt: at});
+    return {viz, calls, scene};
+  };
+  const pick = key => ({type: "mousemove", pick: {node: {key}}});
+
+  it("matrixDendrograms starts each draw with a fresh hit registry", () => {
+    const {viz} = drawn();
+    viz._dendrogramHover = {axis: "row", members: new Set(), keys: new Set()};
+    matrixDendrograms(viz, {rowAt: at, columnAt: at});
+    assert.strictEqual(viz._dendrogramHits, undefined);
+    assert.strictEqual(viz._dendrogramHover, undefined);
+    assert.strictEqual(drawn().viz._dendrogramHits.size, 2);
+  });
+
+  it("dendrogramHoverPredicate matches the rows on the branch's axis", () => {
+    const {viz} = drawn();
+    const hit = viz._dendrogramHits.get("matrix-row-dendrogram-0::hit");
+    const lit = dendrogramHoverPredicate(viz, hit);
+    assert.ok(lit({row: "p", column: "x"}, 0));
+    assert.ok(lit({row: "q", column: "x"}, 0));
+    assert.ok(!lit({row: "r", column: "x"}, 0));
+  });
+
+  it("handleDendrogramHover hovers a branch's cluster, and clears it off the branch", () => {
+    const {viz, calls} = drawn();
+    handleDendrogramHover(viz, pick("matrix-row-dendrogram-1::hit"));
+    assert.deepStrictEqual(calls, ["hover"]);
+    assert.deepStrictEqual([...viz._dendrogramHover.members], ["p", "q", "r"]);
+    handleDendrogramHover(viz, pick("matrix-row-dendrogram-1::hit"));
+    assert.deepStrictEqual(calls, ["hover"], "the same branch changes nothing");
+    handleDendrogramHover(viz, pick("matrix-cell-0"));
+    assert.deepStrictEqual(calls, ["hover", "clear"]);
+    assert.strictEqual(viz._dendrogramHover, undefined);
+  });
+
+  it("handleDendrogramHover leaves another hover in place, and waits out transitions", () => {
+    const {viz, calls} = drawn();
+    handleDendrogramHover(viz, pick("matrix-row-dendrogram-0::hit"));
+    viz._hover = () => true;
+    handleDendrogramHover(viz, {type: "mouseleave", pick: null});
+    assert.deepStrictEqual(calls, ["hover", "repaint"]);
+    viz._transitionEndsAt = Date.now() + 60000;
+    handleDendrogramHover(viz, pick("matrix-row-dendrogram-0::hit"));
+    assert.strictEqual(viz._dendrogramHover, undefined);
+  });
+
+  it("lightDendrograms widens the hovered branch's tree and dims the rest", () => {
+    const {viz, scene} = drawn();
+    const root = {type: "group", key: "root", children: scene};
+    const input = {root, width: 100, height: 100};
+    assert.strictEqual(lightDendrograms(viz, input), input, "nothing hovered");
+    viz._dendrogramHover = viz._dendrogramHits.get(
+      "matrix-row-dendrogram-0::hit",
+    );
+    const paths = lightDendrograms(viz, input).root.children[0].children;
+    const paint = key => paths.find(n => n.key === key).paint;
+    assert.strictEqual(paint("matrix-row-dendrogram-0").strokeWidth, 2);
+    assert.strictEqual(paint("matrix-row-dendrogram-0").strokeOpacity, 1);
+    assert.strictEqual(paint("matrix-row-dendrogram-1").opacity, 0.5);
+    assert.strictEqual(
+      paint("matrix-row-dendrogram-1::hit").opacity,
+      undefined,
+    );
+    assert.strictEqual(scene[0].children[0].paint.strokeWidth, 1, "as given");
   });
 });

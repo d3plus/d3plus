@@ -3,9 +3,12 @@
     `"cluster"`) draws in its margins: the row tree left of the row labels,
     the column tree above the column labels, each branch as tall as the
     distance at which its children merged, with the leaves lined up beside
-    the labels (see Tree's `rootDistances`).
+    the labels (see Tree's `rootDistances`). Each branch has a wider
+    transparent hit path, so hovering it lights its cluster (see
+    `dendrogramHover.ts`).
 */
 
+import type {DataPoint} from "@d3plus/data";
 import type {ClusterNode} from "@d3plus/math";
 import type {SceneNode} from "@d3plus/render";
 
@@ -36,6 +39,29 @@ export const DENDROGRAM_DEFAULTS: DendrogramConfig = {
   strokeOpacity: 0.6,
 };
 
+/** The smallest stroke width a branch's hit path takes, in pixels. */
+export const DENDROGRAM_HIT_WIDTH = 8;
+
+/** A dendrogram branch the pointer can rest on: the cluster it lights. */
+export interface DendrogramHover {
+  /** The axis the tree orders. */
+  axis: MatrixAxis;
+  /** The axis values under the branch, as text. */
+  members: Set<string>;
+  /** The keys of the branch's path and the paths under it. */
+  keys: Set<string>;
+}
+
+/** A Matrix with its dendrograms' hover state. */
+export type DendrogramViz = VizInstance & {
+  /** Each branch hit path's key, and what hovering it lights. */
+  _dendrogramHits?: Map<string, DendrogramHover>;
+  /** The branch the pointer rests on. */
+  _dendrogramHover?: DendrogramHover;
+  /** The hover predicate that branch set. */
+  _dendrogramPredicate?: (d: DataPoint, i: number) => boolean;
+};
+
 /** A tree node with its depth, as `rootDistances` reads it. */
 interface DepthNode {
   node: ClusterNode;
@@ -44,19 +70,24 @@ interface DepthNode {
 }
 
 /** One branch of a dendrogram: its children's ends and its own height, as shares. */
-interface Branch {
+export interface Branch {
   /** Where along the axis each child sits, in pixels. */
   along: [number, number];
   /** How far from the outer edge each child sits, from 0 (the root) to 1 (the leaves). */
   across: [number, number];
   /** How far from the outer edge the branch sits. */
   at: number;
+  /** The leaf indices under the branch, in drawing order. */
+  leaves: number[];
+  /** The indices (in the branch list) of the branch and every branch under it. */
+  branches: number[];
 }
 
 /**
-    The branches of a dendrogram: for each merge, where its two children
-    sit along the axis (a leaf at its position, a branch midway between its
-    children) and how far each sits from the root, by merge height.
+    The branches of a dendrogram, each after the branches under it: for
+    each merge, where its two children sit along the axis (a leaf at its
+    position, a branch midway between its children), how far each sits
+    from the root, by merge height, and the leaves and branches under it.
     @param tree The clustering.
     @param position Each leaf's position along the axis, by its index.
 */
@@ -78,24 +109,25 @@ export function dendrogramBranches(
   collect(root);
   const heights = new Map(all.map(n => [n, n.node.height]));
   const share = rootDistances(all, heights);
-  const along = new Map<DepthNode, number>();
   const out: Branch[] = [];
-  const place = (n: DepthNode): number => {
+  type Placed = {along: number; leaves: number[]; branches: number[]};
+  const place = (n: DepthNode): Placed => {
     if (!n.children) {
-      const p = position(n.node.index!);
-      along.set(n, p);
-      return p;
+      const index = n.node.index!;
+      return {along: position(index), leaves: [index], branches: []};
     }
     const [a, b] = n.children.map(place);
     const [ca, cb] = n.children;
+    const branches = [...a.branches, ...b.branches, out.length];
+    const leaves = [...a.leaves, ...b.leaves];
     out.push({
-      along: [a, b],
+      along: [a.along, b.along],
       across: [share.get(ca) ?? 1, share.get(cb) ?? 1],
       at: share.get(n) ?? 0,
+      leaves,
+      branches,
     });
-    const mid = (a + b) / 2;
-    along.set(n, mid);
-    return mid;
+    return {along: (a.along + b.along) / 2, leaves, branches};
   };
   place(root);
   return out;
@@ -174,7 +206,9 @@ export function dendrogramRoom(
 
 /**
     The scene group of a Matrix's dendrogram for `axis`: one elbow path per
-    merge, out of reach of the pointer and keyboard.
+    merge, out of reach of the pointer and keyboard, each with a wider
+    transparent hit path (its key ending in `::hit`) that the chart's
+    `_dendrogramHits` maps to the cluster it lights.
     @param viz The chart.
     @param axis The axis.
     @param order The axis's order (with its tree).
@@ -192,26 +226,37 @@ export function dendrogramNode(
   const config = dendrogramConfig(viz);
   const input = order.input;
   const branches = dendrogramBranches(order.tree, k => position(input[k]));
-  return {
-    type: "group",
-    key: `matrix-${axis}-dendrogram`,
-    interactive: false,
-    children: branches.map(
-      (branch, k) =>
-        ({
-          type: "path",
-          key: `matrix-${axis}-dendrogram-${k}`,
-          d: branchPath(branch, axis, origin, Math.max(0, config.size)),
-          interactive: false,
-          paint: {
-            fill: "none",
-            stroke: config.stroke ?? backgroundInk(viz),
-            strokeWidth: config.strokeWidth,
-            strokeOpacity: config.strokeOpacity,
-          },
-        }) as SceneNode,
-    ),
-  } as SceneNode;
+  const hits = ((viz as DendrogramViz)._dendrogramHits ??= new Map());
+  const keyOf = (k: number) => `matrix-${axis}-dendrogram-${k}`;
+  const children = branches.flatMap((branch, k): SceneNode[] => {
+    const d = branchPath(branch, axis, origin, Math.max(0, config.size));
+    hits.set(`${keyOf(k)}::hit`, {
+      axis,
+      members: new Set(branch.leaves.map(index => `${input[index]}`)),
+      keys: new Set(branch.branches.map(keyOf)),
+    });
+    const line: SceneNode = {
+      type: "path",
+      key: keyOf(k),
+      d,
+      interactive: false,
+      paint: {
+        fill: "none",
+        stroke: config.stroke ?? backgroundInk(viz),
+        strokeWidth: config.strokeWidth,
+        strokeOpacity: config.strokeOpacity,
+      },
+    };
+    const width = Math.max(DENDROGRAM_HIT_WIDTH, config.strokeWidth + 6);
+    const hit: SceneNode = {
+      type: "path",
+      key: `${keyOf(k)}::hit`,
+      d,
+      paint: {fill: "none", stroke: "transparent", strokeWidth: width},
+    };
+    return [line, hit];
+  });
+  return {type: "group", key: `matrix-${axis}-dendrogram`, children};
 }
 
 /**
@@ -231,6 +276,8 @@ export function matrixDendrograms(
   },
 ): SceneNode[] {
   const out: SceneNode[] = [];
+  (viz as DendrogramViz)._dendrogramHits = undefined;
+  (viz as DendrogramViz)._dendrogramHover = undefined;
   if (at.row) {
     const node = dendrogramNode(viz, "row", at.row, at.rowAt, viz._margin.left);
     if (node) out.push(node);

@@ -10,6 +10,7 @@
 */
 
 import type {DataPoint} from "@d3plus/data";
+import type {SceneEvent} from "@d3plus/render";
 
 import accessor from "../../utils/accessor.js";
 import {fieldAccessor} from "../../utils/fieldAccessor.js";
@@ -28,6 +29,7 @@ import {
 } from "./bubbles.js";
 import {matrixEmit} from "./emit.js";
 import {coerceGlyphBy} from "../glyph/glyphData.js";
+import {handleDendrogramHover, lightDendrograms} from "./dendrogramHover.js";
 import type {GlyphViz} from "../glyph/glyphData.js";
 
 const defaultAxisConfig: Record<string, unknown> = {
@@ -55,9 +57,15 @@ export const matrixDef: ChartDefinition = {
 
   chartTransform: (viz: VizInstance) => ({x: 0, y: viz._margin.top}),
 
+  // A hovered dendrogram branch lights its tree (see `dendrogramHover.ts`).
+  decorateScene: lightDendrograms,
+
   setup: (viz: VizInstance) => {
     // A `"Pie"` or `"Donut"` cell draws as a glyph (see `glyph/glyphData.ts`).
     (viz as GlyphViz)._glyphChart = true;
+    // Pointing at a dendrogram branch hovers its cluster.
+    (viz as VizInstance & {_sharedHover(e: SceneEvent): void})._sharedHover =
+      event => handleDendrogramHover(viz, event);
     /**
         Sizes each circle cell (a cell whose `shape` is `"Circle"`) by the
         absolute value of a data key or accessor function, so the largest
