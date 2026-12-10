@@ -14,6 +14,7 @@ export interface TranslationStrings {
   Change: string;
   Chart: string;
   Clear: string;
+  "Click to Collapse": string;
   "Click to Expand": string;
   "Click to Hide": string;
   "Click to Highlight": string;
@@ -226,6 +227,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Change: "\u0627\u0644\u062a\u063a\u064a\u064a\u0631",
     Chart: "\u0645\u062e\u0637\u0637",
     Clear: "\u0645\u0633\u062d",
+    "Click to Collapse": "\u0627\u0646\u0642\u0631 \u0644\u0644\u0637\u064a",
     "Click to Expand":
       "\u0627\u0646\u0642\u0631 \u0644\u0644\u062a\u0648\u0633\u064a\u0639",
     "Click to Hide":
@@ -490,6 +492,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Change: "Variaci\u00f3n",
     Chart: "Gr\u00e1fico",
     Clear: "Borrar",
+    "Click to Collapse": "Clic para Contraer",
     "Click to Expand": "Clic para Ampliar",
     "Click to Hide": "Clic para Ocultar",
     "Click to Highlight": "Clic para Resaltar",
@@ -697,6 +700,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Change: "Varia\u00e7\u00e3o",
     Chart: "Gr\u00e1fico",
     Clear: "Limpar",
+    "Click to Collapse": "Clique para Recolher",
     "Click to Expand": "Clique para Expandir",
     "Click to Hide": "Clique para Ocultar",
     "Click to Highlight": "Clique para Destacar",
@@ -906,6 +910,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Change: "\u6da8\u8dcc\u5e45",
     Chart: "\u56fe\u8868",
     Clear: "\u6e05\u9664",
+    "Click to Collapse": "\u5355\u51fb\u6298\u53e0",
     "Click to Expand": "\u5355\u51fb\u5c55\u5f00",
     "Click to Hide": "\u5355\u51fb\u9690\u85cf",
     "Click to Highlight": "\u5355\u51fb\u7a81\u51fa\u663e\u793a",

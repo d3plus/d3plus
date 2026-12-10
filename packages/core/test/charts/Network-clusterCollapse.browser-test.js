@@ -205,7 +205,7 @@ for (const renderer of ["svg", "canvas"]) {
     const r = await render(box, draw, [{nodes, links}, {}, renderer, "hull"]);
     assert.strictEqual(r.hulls, 1);
     assert.strictEqual(r.targetAria, "Collapse Ada cluster");
-    assert.strictEqual(r.hullTooltip, "");
+    assert.match(r.hullTooltip, /Ada cluster.*Click to Collapse/);
     assert.deepStrictEqual(keys(r.closed), keys(r.collapsed));
     assert.strictEqual(r.backAfter, false);
     assert.strictEqual(r.announceClose, "Ada cluster collapsed");
@@ -293,3 +293,132 @@ for (const renderer of ["svg", "canvas"]) {
       assert.deepStrictEqual(afterHull.open, [], "a hull click");
     }));
 }
+
+// The link from Ada weighs more, so tooltips list each node's links.
+const weighted = links.map(l => ({...l, w: l.source === "Ada" ? 3 : 1}));
+
+for (const renderer of ["svg", "canvas"])
+  it(`Network clusterCollapse (${renderer}): the hull's tooltip is its closed node's, a member's its own, none while dragging`, () =>
+    withPage(box, async page => {
+      await page.evaluate(
+        ([data, r]) =>
+          new Promise(resolve => {
+            window.__viz = new window.d3plus.Network()
+              .select("#viz")
+              .renderer(r)
+              .duration(0)
+              .nodes(data.nodes)
+              .links(data.links)
+              .linkSize(d => d.w)
+              .clusterCollapse(true)
+              .render(resolve);
+          }),
+        [{nodes, links: weighted}, renderer],
+      );
+      await page.evaluate(() => {
+        const viz = window.__viz;
+        const node = viz._chartScene.find(
+          n => n.key === "network-Circle-Ada,Ben,Cleo,Dev,Eli",
+        );
+        viz.schema.on["click.shape"](
+          node.datum,
+          0,
+          undefined,
+          new MouseEvent("click"),
+        );
+      });
+      // Once any transition is done, a point on the hull and one on Ben.
+      const spots = await page.evaluate(
+        () =>
+          new Promise(resolve => {
+            const viz = window.__viz;
+            const wait = Math.max(
+              300,
+              (viz._transitionEndsAt ?? 0) - Date.now() + 100,
+            );
+            setTimeout(() => {
+              const surface = document.querySelector("#viz canvas, #viz svg");
+              const rect = surface.getBoundingClientRect();
+              const find = test => {
+                for (let y = 4; y < rect.height; y += 6)
+                  for (let x = 4; x < rect.width; x += 6) {
+                    const pick = viz._sceneRenderer.pick([x, y]);
+                    if (pick && test(`${pick.node.key}`))
+                      return [rect.left + x, rect.top + y];
+                  }
+                return null;
+              };
+              resolve({
+                hull: find(k => /cluster-hull/.test(k)),
+                ben: find(k => k === "network-Circle-Ben"),
+              });
+            }, wait);
+          }),
+      );
+      assert.ok(spots.hull && spots.ben, JSON.stringify(spots));
+      const tip = () =>
+        page.evaluate(() =>
+          Array.from(document.querySelectorAll(".d3plus-tooltip"))
+            .filter(el => getComputedStyle(el).opacity !== "0")
+            .map(el => el.textContent.replace(/\s+/g, " "))
+            .join("|"),
+        );
+      const cursor = () =>
+        page.evaluate(
+          () =>
+            document.querySelector("#viz canvas")?.style.cursor ||
+            getComputedStyle(document.querySelector("#viz svg")).cursor,
+        );
+      await page.mouse.move(spots.hull[0] - 2, spots.hull[1]);
+      await page.mouse.move(...spots.hull, {steps: 2});
+      await page.waitForTimeout(200);
+      const hull = await tip();
+      assert.match(hull, /Ada cluster/);
+      assert.match(hull, /Nodes ?5/);
+      assert.match(hull, /\+2 more/);
+      assert.match(hull, /Fay cluster/, "its connection rows");
+      assert.match(hull, /Click to Collapse/);
+      assert.doesNotMatch(hull, /Click to Expand/);
+      assert.strictEqual(await cursor(), "pointer");
+      // A member's own circle shows the member's tooltip.
+      await page.mouse.move(...spots.ben, {steps: 4});
+      await page.waitForTimeout(200);
+      const ben = await tip();
+      assert.match(ben, /Ben/);
+      assert.doesNotMatch(ben, /Click to Collapse|Nodes ?5/);
+      // Back on the hull, then dragging from it (a pan): no tooltip.
+      await page.mouse.move(...spots.hull, {steps: 4});
+      await page.waitForTimeout(200);
+      assert.match(await tip(), /Click to Collapse/);
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i++) {
+        await page.mouse.move(spots.hull[0] + i * 8, spots.hull[1] + i * 4);
+        await page.waitForTimeout(20);
+      }
+      await page.waitForTimeout(100);
+      assert.strictEqual(await tip(), "", "no tooltip while panning");
+      await page.mouse.up();
+      // Dragging a member: no tooltip either.
+      await page.waitForTimeout(300);
+      const benNow = await page.evaluate(() => {
+        const viz = window.__viz;
+        const surface = document.querySelector("#viz canvas, #viz svg");
+        const rect = surface.getBoundingClientRect();
+        for (let y = 4; y < rect.height; y += 6)
+          for (let x = 4; x < rect.width; x += 6) {
+            const pick = viz._sceneRenderer.pick([x, y]);
+            if (pick && pick.node.key === "network-Circle-Ben")
+              return [rect.left + x, rect.top + y];
+          }
+        return null;
+      });
+      await page.mouse.move(...benNow, {steps: 2});
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i++) {
+        await page.mouse.move(benNow[0] + i * 8, benNow[1] + i * 4);
+        await page.waitForTimeout(20);
+      }
+      await page.waitForTimeout(100);
+      assert.strictEqual(await tip(), "", "no tooltip while dragging");
+      await page.mouse.up();
+    }));

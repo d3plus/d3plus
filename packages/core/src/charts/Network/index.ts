@@ -275,7 +275,9 @@ function setupNetworkMouse(viz: VizInstance, v: NetworkViz) {
     x: unknown,
     event: MouseEvent,
   ) => {
-    if (hullHover(viz, d, () => v.hover(false))) return;
+    const show = (row: DataPoint, ri: number) =>
+      defaultMouseMove(row, ri, undefined, event);
+    if (hullHover(viz, d, () => v.hover(false), show)) return;
     defaultMouseMove(d, i, x, event);
     collapsedHover(viz, d, i);
     const nodeKey = (h: DataPoint, hi: number) =>
@@ -476,8 +478,8 @@ export const networkDef: ChartDefinition = {
         the links between clusters rerouted to it and summed (links inside
         it are left out). Clicking it, or its cluster's legend entry, opens
         it: its members grow out of it, over a soft hull in its color, as
-        the chart zooms to them. Back closes it again, as does a click on
-        its hull or its name, and so does zooming back out (see
+        the chart zooms to them (the hull's tooltip is the closed node's).
+        Back closes it again, as does a click on its hull or its name, and so does zooming back out (see
         `clusterConfig.collapseZoom`). Its tooltip lists how many nodes it
         holds, the largest (or most connected) of them, and their summed
         `size`. Applies while clusters color the chart, with the `"force"`

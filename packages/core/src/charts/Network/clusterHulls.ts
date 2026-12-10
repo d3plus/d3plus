@@ -14,7 +14,12 @@ import type {Point} from "../features/polyline.js";
 import {paintFromShapeConfig, shapeConfigFor} from "../features/emitHelpers.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {setMarkCursor} from "../viz/setCursor.js";
-import {collapsesClusters, openClusters} from "./clusterCollapse.js";
+import {tooltipEnabled} from "../viz/tooltipEnabled.js";
+import {
+  collapsesClusters,
+  openClusterNode,
+  openClusters,
+} from "./clusterCollapse.js";
 import {closeClusters} from "./clusterCollapseEvents.js";
 import type {ClusterState} from "./clusters.js";
 
@@ -150,18 +155,29 @@ export function clickableClusterNames(
 }
 
 /**
-    Over an open cluster's hull or name: the pointer, no tooltip, and no
-    node highlighted (`clear`). Returns whether `d` was one.
+    Over an open cluster's hull or name: the pointer, no node highlighted
+    (`clear`), and the tooltip of the node it closes into (see
+    `openClusterNode`), drawn by `show`, with "Click to Collapse" at its
+    foot. Returns whether `d` was one.
 */
 export function hullHover(
   viz: VizInstance,
   d: unknown,
   clear: () => void,
+  show: (row: DataPoint, i: number) => void,
 ): boolean {
-  if (!hullCluster(d)) return false;
-  viz._tooltipClass?.data([]).render();
-  setMarkCursor(viz, true);
+  const hub = hullCluster(d);
+  if (hub === undefined) return false;
   clear();
+  const node = openClusterNode(viz, hub);
+  if (node) show(node.data, node.i);
+  else viz._tooltipClass?.data([]).render();
+  setMarkCursor(viz, true);
+  const tooltip = viz._tooltipClass;
+  if (node && tooltip && tooltipEnabled(viz, node.data, node.i))
+    tooltip
+      .footer(viz.schema.translate("Click to Collapse") as string)
+      .render();
   return true;
 }
 

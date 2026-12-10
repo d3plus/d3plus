@@ -9,6 +9,7 @@ import {merge} from "@d3plus/data";
 import type {DataPoint} from "@d3plus/data";
 
 import {
+  buildLinkGraph,
   makeLinkDatum,
   publishLinkGraph,
   linkMeta,
@@ -185,10 +186,82 @@ function rerouteLinks(
       linkEnd(target),
       linkMeta(first.datum)!.index,
     );
-    const size = entry.reduce((s, l) => s + (Number(l.size) || 0), 0);
+    // Each link's `linkSize` value (its drawn size may be a stroke width).
+    const size = entry.reduce(
+      (s, l) => s + (Number(linkMeta(l.datum)?.value ?? l.size) || 0),
+      0,
+    );
     setLinkValue(datum, size);
     return {source, target, size, datum};
   });
+}
+
+/**
+    A cluster drawn as one node (see `collapsedNode`), its members ordered
+    largest first (or, unsized, most linked first by `degree`), and known
+    by its node's row from then on (see `collapsedCluster`).
+*/
+function collapseCluster(
+  viz: VizInstance,
+  cluster: ClusterInfo,
+  members: GraphNode[],
+  degree: ReadonlyMap<string, number>,
+): CollapsedCluster {
+  const node = collapsedNode(viz, cluster, members);
+  const sized = typeof viz._size === "function";
+  const rank = (m: GraphNode) => (sized ? m.r : (degree.get(m.id) ?? 0));
+  const ordered = members
+    .map((m, k) => ({m, k}))
+    .sort((a, b) => rank(b.m) - rank(a.m) || a.k - b.k)
+    .map(({m}) => m);
+  const entry = {cluster, node, members: ordered};
+  collapsedRows.set(node.data, entry);
+  return entry;
+}
+
+/**
+    An open cluster as the node it would close into, for its hull's
+    tooltip: at its drawn members' mean position, its connections those of
+    the drawn graph with it closed (rerouted as `collapseClusters` does,
+    and known to its tooltip only). Kept until the chart is laid out again.
+    Undefined when it has fewer than two drawn members.
+    @param hub The id of the cluster's hub.
+*/
+export function openClusterNode(
+  viz: VizInstance,
+  hub: string,
+): GraphNode | undefined {
+  const state = viz.ctx.clusterState as ClusterState | undefined;
+  const drawn = viz.ctx.networkCtx as
+    {links: GraphLink[]; nodeGroups: [string, GraphNode[]][]} | undefined;
+  const cluster = state?.clusters.find(c => c.hub === hub);
+  if (!cluster || !drawn) return undefined;
+  const cache = viz.ctx.openClusterNodes as
+    {of: unknown; nodes: Map<string, GraphNode | undefined>} | undefined;
+  if (cache?.of === drawn && cache.nodes.has(hub)) return cache.nodes.get(hub);
+  const nodes = drawn.nodeGroups.flatMap(([, list]) => list);
+  const own = new Set(cluster.ids);
+  const members = nodes.filter(n => own.has(n.id));
+  let node: GraphNode | undefined;
+  if (members.length > 1) {
+    node = collapseCluster(viz, cluster, members, degrees(drawn.links)).node;
+    const owner = new Map(members.map(m => [m.id, node!]));
+    const links = rerouteLinks(viz, drawn.links, owner);
+    buildLinkGraph(
+      viz,
+      links.flatMap(l => (l.datum ? [l.datum] : [])),
+      [...nodes.filter(n => !own.has(n.id)), node].map(linkEnd),
+      [linkEnd(node)],
+      false,
+    );
+  }
+  const nodesByHub =
+    cache?.of === drawn
+      ? cache.nodes
+      : new Map<string, GraphNode | undefined>();
+  nodesByHub.set(hub, node);
+  viz.ctx.openClusterNodes = {of: drawn, nodes: nodesByHub};
+  return node;
 }
 
 /**
@@ -209,7 +282,6 @@ export function collapseClusters(
   const state = viz.ctx.clusterState as ClusterState;
   const open = openClusters(viz);
   const byId = new Map(nodes.map(n => [n.id, n]));
-  const sized = typeof viz._size === "function";
   const degree = degrees(links);
   const owner = new Map<string, GraphNode>();
   const collapsed: CollapsedCluster[] = [];
@@ -217,16 +289,9 @@ export function collapseClusters(
     if (open.has(cluster.hub)) continue;
     const members = cluster.ids.flatMap(id => byId.get(id) ?? []);
     if (members.length < 2) continue;
-    const node = collapsedNode(viz, cluster, members);
-    const rank = (m: GraphNode) => (sized ? m.r : (degree.get(m.id) ?? 0));
-    const ordered = members
-      .map((m, k) => ({m, k}))
-      .sort((a, b) => rank(b.m) - rank(a.m) || a.k - b.k)
-      .map(({m}) => m);
-    const entry = {cluster, node, members: ordered};
-    collapsedRows.set(node.data, entry);
+    const entry = collapseCluster(viz, cluster, members, degree);
     collapsed.push(entry);
-    for (const m of members) owner.set(m.id, node);
+    for (const m of members) owner.set(m.id, entry.node);
   }
   if (!collapsed.length) return undefined;
   viz.ctx.collapsedClusters = collapsed;

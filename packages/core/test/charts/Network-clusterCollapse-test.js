@@ -5,6 +5,10 @@ import {useJsdom} from "~test/jsdom.js";
 import {Network} from "../../index.ts";
 import {
   applyNetworkLayout,
+  buildLinkGraph,
+  linkNodeOf,
+  nodeConnectionRows,
+  openClusterNode,
   clickableClusterNames,
   hullClick,
   hullCluster,
@@ -404,15 +408,28 @@ it("hullHover and hullClick: the pointer over a hull, and a click closes it", ()
   const {chart, drawn, hub} = opened();
   const [hull] = openClusterHulls(chart, drawn);
   let cleared = 0;
+  const shown = [];
+  const footers = [];
+  const tooltip = {
+    data: () => [],
+    footer: f => (footers.push(f), tooltip),
+    render: () => tooltip,
+  };
+  chart._tooltipClass = tooltip;
+  const show = (row, i) => shown.push([row, i]);
   assert.strictEqual(
-    hullHover(chart, {id: "a"}, () => cleared++),
+    hullHover(chart, {id: "a"}, () => cleared++, show),
     false,
   );
   assert.strictEqual(
-    hullHover(chart, hull.datum, () => cleared++),
+    hullHover(chart, hull.datum, () => cleared++, show),
     true,
   );
   assert.strictEqual(cleared, 1);
+  // The tooltip of the node it closes into, with "Click to Collapse".
+  assert.strictEqual(shown.length, 1);
+  assert.strictEqual(collapsedCluster(shown[0][0]).cluster.hub, hub);
+  assert.deepStrictEqual(footers, ["Click to Collapse"]);
   chart.render = () => chart;
   chart._history = [{kind: "chart", key: `cluster:${hub}`, undo: () => {}}];
   assert.strictEqual(hullClick(chart, {id: "a"}), false);
@@ -421,4 +438,35 @@ it("hullHover and hullClick: the pointer over a hull, and a click closes it", ()
   assert.deepStrictEqual(chart._history, []);
   // Its members shrink back into the node it closes into.
   assert.strictEqual(typeof chart._pendingExitInto, "function");
+});
+
+it("openClusterNode: an open cluster as the node it closes into, with its connections", () => {
+  const {chart, hub} = opened();
+  const node = openClusterNode(chart, hub);
+  const {cluster, members} = collapsedCluster(node.data);
+  assert.strictEqual(cluster.hub, hub);
+  assert.deepStrictEqual(members.map(m => m.id).sort(), ["a", "b", "c", "g"]);
+  // Kept until the chart is laid out again.
+  assert.strictEqual(openClusterNode(chart, hub), node);
+  // Its tooltip counts its one link, to the other cluster.
+  const rows = nodeConnectionRows(chart, node.data);
+  assert.deepStrictEqual(rows[0], ["Degree", "1"]);
+  // The chart's own nodes still read the drawn graph.
+  assert.strictEqual(linkNodeOf(chart, chart.ctx.nodeLookup.a.data).id, "a");
+  assert.strictEqual(
+    linkNodeOf(chart, chart.ctx.nodeLookup.a.data).graph,
+    chart.ctx.linkGraph,
+  );
+  assert.strictEqual(openClusterNode(chart, "nope"), undefined);
+});
+
+it("buildLinkGraph: claims only the nodes it is told to, and the links when asked", () => {
+  const chart = new Network();
+  const a = {id: "a", label: "a", data: {id: "a"}};
+  const b = {id: "b", label: "b", data: {id: "b"}};
+  const drawn = buildLinkGraph(chart, [], [a, b]);
+  const aside = buildLinkGraph(chart, [], [a, b], [b], false);
+  assert.strictEqual(linkNodeOf(chart, a.data).graph, drawn);
+  assert.strictEqual(linkNodeOf(chart, b.data).graph, aside);
+  assert.notStrictEqual(chart.ctx.linkGraph, aside);
 });

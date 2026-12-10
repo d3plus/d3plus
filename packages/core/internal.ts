@@ -229,6 +229,7 @@ export {
   nodeConnections,
   nodeHighlight,
   nodeTooltipLinkLimit,
+  buildLinkGraph,
   publishLinkGraph,
   rtlLocale,
   setLinkValue,
@@ -4032,6 +4033,7 @@ export {
 export {
   collapseClusters,
   collapsedCluster,
+  openClusterNode,
   collapsedRadius,
   collapsesClusters,
   openClusters,
