@@ -52,6 +52,7 @@ import type {TabStopTest} from "./focusTargets.js";
 import type {KeyboardNavState} from "./keyboardNav.js";
 import type {KeyboardGesture} from "./keyboardNavHost.js";
 import type {NearestHoverState} from "./nearestHover.js";
+import type {HoverFocus} from "./hoverFocus.js";
 import type {ResolvedTheme} from "../../utils/theme.js";
 
 import type {ColorDefaults} from "@d3plus/color";
@@ -379,16 +380,8 @@ export interface VizInstance {
   _backgroundClick?: (point: [number, number]) => void;
   _active?: ((d: DataPoint, i?: number) => boolean) | false;
   _hover?: ((d: DataPoint, i?: number) => boolean) | false;
-  /**
-      The marks a hover stands for when its predicate lights more of them
-      (a Matrix cell lights its whole row and column): while `hover` is the
-      current hover, `hoverMatch` labels follow `rows` instead of every
-      matched mark.
-  */
-  _hoverFocus?: {
-    hover: (d: DataPoint, i: number) => boolean;
-    rows: DataPoint[];
-  };
+  /** The marks a hover stands for (see `HoverFocus`). */
+  _hoverFocus?: HoverFocus;
   /** True while the current hover came from a colorScale bucket swatch. */
   _hoverBucket?: boolean;
   /** The colorScale bucket a hovered swatch label lights (see `handleSwatchLabelHover`). */
@@ -440,6 +433,8 @@ export interface VizInstance {
   _searchMatchIndex?: number;
   _ordinalColorScale?: ((value: string) => string) | undefined;
   _hoverDatum?: DataPoint | null;
+  /** The datum of the mark whose pointer handlers set the current hover. */
+  _hoverOwner?: DataPoint | null;
   /** The node the pointer last entered, and the datum it reports to handlers. */
   _lastScenePick?: {
     node?: SceneNode;
