@@ -31,7 +31,16 @@ export interface HierarchicalClusterOptions {
   linkage?: ClusterLinkage;
   /** Orders each branch's children so neighboring leaves are as close as they can be (see `optimalLeafOrder`). Default `true`. */
   optimal?: boolean;
+  /** The most leaves `optimal` orders; a larger tree keeps its merge order. Default `OPTIMAL_LEAF_LIMIT`. */
+  optimalLimit?: number;
 }
+
+/**
+    The most leaves `hierarchicalCluster` orders optimally by default: the
+    ordering takes time cubic in the leaves, so a larger tree keeps the
+    order its merges give.
+*/
+export const OPTIMAL_LEAF_LIMIT = 300;
 
 const isValue = (v: ClusterValue): v is number =>
   typeof v === "number" && Number.isFinite(v);
@@ -117,7 +126,8 @@ function linked(
     and returns that tree (null for no vectors). Ties merge the clusters
     that come first. With `optimal` (the default), each branch's children
     are ordered so that reading the leaves left to right keeps neighbors as
-    close as possible (see `optimalLeafOrder`).
+    close as possible (see `optimalLeafOrder`), for up to `optimalLimit`
+    leaves.
     @param vectors The vectors to cluster; non-finite values are missing.
     @param options The distance, linkage, and leaf ordering.
 */
@@ -170,7 +180,10 @@ export default function hierarchicalCluster(
     nodes[b] = null;
   }
   const root = nodes.find(Boolean)!;
-  return options.optimal === false ? root : optimalLeafOrder(root, base);
+  const limit = options.optimalLimit ?? OPTIMAL_LEAF_LIMIT;
+  return options.optimal === false || n > limit
+    ? root
+    : optimalLeafOrder(root, base);
 }
 
 /**

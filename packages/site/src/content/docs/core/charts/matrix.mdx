@@ -40,7 +40,7 @@ Set `shape` to `"Circle"` to draw each cell as a circle, and `size` to size the 
 
 ## Sorting by total or by cluster
 
-`rowSort` and `columnSort` order the rows and columns. `"total"` puts the largest totals first (summing each row's cell values across the columns, or each column's down the rows); `"cluster"` groups alike rows (or columns) together by hierarchical clustering of their cell values, so blocks of similar values line up into a clustered heatmap. Clustering uses average linkage over Euclidean distance, with the leaves of each merge flipped so neighbors are as alike as possible; a missing cell is skipped when two rows are compared. A cell's value is its `colorScale` value, else its `size`.
+`rowSort` and `columnSort` order the rows and columns. `"total"` puts the largest totals first (summing each row's cell values across the columns, or each column's down the rows); `"cluster"` groups alike rows (or columns) together by hierarchical clustering of their cell values, so blocks of similar values line up into a clustered heatmap. Clustering uses average linkage over Euclidean distance, with the leaves of each merge flipped so neighbors are as alike as possible (on axes of up to 300 values; a longer axis keeps the order its merges give); a missing cell is skipped when two rows are compared. A cell's value is its `colorScale` value, else its `size`.
 
 A clustered axis draws its dendrogram in the margin beside its labels: rows on the left, columns above, with each branch as tall as the distance at which its two groups merge. Set `dendrogram` to `false` to hide both, or to `"row"` or `"column"` to keep one, and `dendrogramConfig` to style them (`size`, `padding`, `stroke`, `strokeWidth`, `strokeOpacity`).
 

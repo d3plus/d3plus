@@ -3,6 +3,7 @@ import assert from "assert";
 import hierarchicalCluster, {
   distanceMatrix,
   leafOrder,
+  OPTIMAL_LEAF_LIMIT,
   optimalLeafOrder,
   vectorDistance,
 } from "../src/hierarchicalCluster.ts";
@@ -202,5 +203,34 @@ describe("optimalLeafOrder", () => {
     // A brute-force lower bound: no order at all beats a tree's best by much.
     const all = permutations([0, 1, 2, 3, 4, 5]).map(p => pathCost(p, dist));
     assert.ok(pathCost(leafOrder(optimal), dist) >= Math.min(...all));
+  });
+});
+
+describe("optimalLimit", () => {
+  const vectors = [[0], [9], [3], [12], [4], [1], [8]];
+
+  it("orders optimally up to the limit, and keeps the merge order above it", () => {
+    const raw = leafOrder(hierarchicalCluster(vectors, {optimal: false}));
+    const best = leafOrder(hierarchicalCluster(vectors));
+    assert.notDeepStrictEqual(best, raw, "the vectors gain from ordering");
+    assert.deepStrictEqual(
+      leafOrder(hierarchicalCluster(vectors, {optimalLimit: 7})),
+      best,
+    );
+    assert.deepStrictEqual(
+      leafOrder(hierarchicalCluster(vectors, {optimalLimit: 6})),
+      raw,
+    );
+  });
+
+  it("defaults to OPTIMAL_LEAF_LIMIT leaves", () => {
+    assert.strictEqual(OPTIMAL_LEAF_LIMIT, 300);
+    const many = Array.from({length: OPTIMAL_LEAF_LIMIT + 1}, (_, k) => [
+      (k * 37) % 101,
+    ]);
+    assert.deepStrictEqual(
+      leafOrder(hierarchicalCluster(many)),
+      leafOrder(hierarchicalCluster(many, {optimal: false})),
+    );
   });
 });

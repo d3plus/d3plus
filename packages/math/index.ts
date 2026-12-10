@@ -6,6 +6,7 @@ export {
   default as hierarchicalCluster,
   distanceMatrix,
   leafOrder,
+  OPTIMAL_LEAF_LIMIT,
   optimalLeafOrder,
   vectorDistance,
 } from "./src/hierarchicalCluster.js";
