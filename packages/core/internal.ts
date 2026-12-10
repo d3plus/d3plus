@@ -4058,6 +4058,7 @@ export {
   HULL_PADDING,
   hullClick,
   hullCluster,
+  hullHighlight,
   hullHover,
   hullPath,
   openClusterHulls,

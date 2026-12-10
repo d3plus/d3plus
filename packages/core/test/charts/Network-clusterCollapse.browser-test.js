@@ -8,7 +8,8 @@ import {render} from "~test/browser/render.js";
     cluster drawn as one node, named for its cluster; clicking it (or its
     legend entry) opens it and shows Back, which closes it again, as do
     zooming back out and a click on its hull or name (but not on a
-    member); and a collapsed node's tooltip and accessible name.
+    member); hovering a hull dims what lies outside its cluster; and a
+    collapsed node's tooltip and accessible name.
 */
 
 const groups = [
@@ -421,4 +422,135 @@ for (const renderer of ["svg", "canvas"])
       await page.waitForTimeout(100);
       assert.strictEqual(await tip(), "", "no tooltip while dragging");
       await page.mouse.up();
+    }));
+
+for (const renderer of ["svg", "canvas"])
+  it(`Network clusterCollapse (${renderer}): hovering the hull dims what lies outside the cluster`, () =>
+    withPage(box, async page => {
+      await page.evaluate(
+        ([data, r]) =>
+          new Promise(resolve => {
+            window.__viz = new window.d3plus.Network()
+              .select("#viz")
+              .renderer(r)
+              .duration(0)
+              .nodes(data.nodes)
+              .links(data.links)
+              .clusterCollapse(true)
+              .render(resolve);
+          }),
+        [{nodes, links}, renderer],
+      );
+      await page.evaluate(() => {
+        const viz = window.__viz;
+        const node = viz._chartScene.find(
+          n => n.key === "network-Circle-Ada,Ben,Cleo,Dev,Eli",
+        );
+        viz.schema.on["click.shape"](
+          node.datum,
+          0,
+          undefined,
+          new MouseEvent("click"),
+        );
+      });
+      const settle = () =>
+        page.evaluate(
+          () =>
+            new Promise(resolve => {
+              const viz = window.__viz;
+              const wait = Math.max(
+                250,
+                (viz._transitionEndsAt ?? 0) - Date.now() + 100,
+              );
+              setTimeout(resolve, wait);
+            }),
+        );
+      await settle();
+      // A point on the hull, and on Ben.
+      const spots = await page.evaluate(() => {
+        const viz = window.__viz;
+        const surface = document.querySelector("#viz canvas, #viz svg");
+        const rect = surface.getBoundingClientRect();
+        const find = test => {
+          for (let y = 4; y < rect.height; y += 6)
+            for (let x = 4; x < rect.width; x += 6) {
+              const pick = viz._sceneRenderer.pick([x, y]);
+              if (pick && test(`${pick.node.key}`))
+                return [rect.left + x, rect.top + y];
+            }
+          return null;
+        };
+        return {
+          hull: find(k => /cluster-hull/.test(k)),
+          ben: find(k => k === "network-Circle-Ben"),
+          away: [rect.right + 40, rect.top + 20],
+        };
+      });
+      // Each painted mark's opacity, by key.
+      const opacity = () =>
+        page.evaluate(() => {
+          const out = {};
+          const walk = n => {
+            (n.children ?? []).forEach(walk);
+            const key = `${n.key}`;
+            if (
+              /^network-(Circle-|link-)/.test(key) ||
+              /cluster-hull/.test(key)
+            )
+              out[key] = n.paint?.opacity ?? 1;
+          };
+          walk(window.__viz.toScene().root);
+          return out;
+        });
+      const pick = (o, test) =>
+        Object.entries(o)
+          .filter(([k]) => test(k))
+          .map(([, v]) => v);
+      const inside = k =>
+        /^network-link-(Ada|Ben|Cleo|Dev|Eli)-(Ada|Ben|Cleo|Dev|Eli)-/.test(k);
+      const outsideLink = k => /^network-link-.*(Fay,Gus|Kai,Lea)/.test(k);
+      await page.mouse.move(spots.hull[0] - 2, spots.hull[1]);
+      await page.mouse.move(...spots.hull, {steps: 2});
+      await page.waitForTimeout(250);
+      const lit = await opacity();
+      assert.strictEqual(lit["network-Circle-Ben"], 1);
+      assert.ok(
+        pick(lit, inside).length > 0 && pick(lit, inside).every(v => v === 1),
+      );
+      assert.ok(
+        lit["network-Circle-Fay,Gus,Hana,Ivo,Jun"] < 1,
+        "outside node dims",
+      );
+      assert.ok(
+        pick(lit, outsideLink).every(v => v < 1),
+        "outside links dim",
+      );
+      assert.strictEqual(pick(lit, k => /cluster-hull/.test(k))[0], 1);
+      // Straight from the hull onto a member: the member's own hover.
+      await page.mouse.move(...spots.hull, {steps: 2});
+      await page.waitForTimeout(100);
+      await page.mouse.move(...spots.ben);
+      await page.waitForTimeout(250);
+      const member = await opacity();
+      assert.strictEqual(member["network-Circle-Ben"], 1);
+      assert.ok(member["network-Circle-Kai,Lea,Mo,Nia,Omar"] < 1);
+      // Off the chart: nothing dims.
+      await page.mouse.move(...spots.away, {steps: 3});
+      await page.waitForTimeout(250);
+      const off = await opacity();
+      assert.ok(
+        Object.values(off).every(v => v === 1),
+        JSON.stringify(off),
+      );
+      // A click on the hull closes it, and nothing stays dimmed.
+      await page.mouse.move(...spots.hull, {steps: 3});
+      await page.waitForTimeout(250);
+      await page.mouse.click(...spots.hull);
+      await settle();
+      const closed = await opacity();
+      assert.ok(!("network-Circle-Ben" in closed), "closed");
+      assert.ok(
+        Object.values(closed).every(v => v === 1),
+        JSON.stringify(closed),
+      );
     }));

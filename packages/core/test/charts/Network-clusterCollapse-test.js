@@ -12,6 +12,7 @@ import {
   clickableClusterNames,
   hullClick,
   hullCluster,
+  hullHighlight,
   hullHover,
   hullPath,
   openClusterHulls,
@@ -426,6 +427,12 @@ it("hullHover and hullClick: the pointer over a hull, and a click closes it", ()
     true,
   );
   assert.strictEqual(cleared, 1);
+  const highlights = [];
+  hullHover(chart, hull.datum, h => highlights.push(h), show);
+  assert.strictEqual(typeof highlights[0], "function", "the cluster lit");
+  shown.length = 0;
+  footers.length = 0;
+  hullHover(chart, hull.datum, () => cleared++, show);
   // The tooltip of the node it closes into, with "Click to Collapse".
   assert.strictEqual(shown.length, 1);
   assert.strictEqual(collapsedCluster(shown[0][0]).cluster.hub, hub);
@@ -433,7 +440,12 @@ it("hullHover and hullClick: the pointer over a hull, and a click closes it", ()
   chart.render = () => chart;
   chart._history = [{kind: "chart", key: `cluster:${hub}`, undo: () => {}}];
   assert.strictEqual(hullClick(chart, {id: "a"}), false);
-  assert.strictEqual(hullClick(chart, hull.datum), true);
+  let released = 0;
+  assert.strictEqual(
+    hullClick(chart, hull.datum, () => released++),
+    true,
+  );
+  assert.strictEqual(released, 1, "its highlight let go first");
   assert.ok(!openClusters(chart).has(hub));
   assert.deepStrictEqual(chart._history, []);
   // Its members shrink back into the node it closes into.
@@ -469,4 +481,22 @@ it("buildLinkGraph: claims only the nodes it is told to, and the links when aske
   assert.strictEqual(linkNodeOf(chart, a.data).graph, drawn);
   assert.strictEqual(linkNodeOf(chart, b.data).graph, aside);
   assert.notStrictEqual(chart.ctx.linkGraph, aside);
+});
+
+it("hullHighlight: the cluster's members, the links between them, its hull", () => {
+  const {chart, drawn, hub} = opened();
+  const node = openClusterNode(chart, hub);
+  const lit = hullHighlight(chart, hub, node.data, node.i);
+  const [hull] = openClusterHulls(chart, drawn);
+  const row = id => chart.ctx.nodeLookup[id].data;
+  assert.strictEqual(lit(row("a"), 0), true);
+  assert.strictEqual(lit(row("lonely"), 0), false);
+  assert.strictEqual(lit(hull.datum, 0), true);
+  const links = chart.ctx.networkCtx.links;
+  const inside = links.find(l => l.source.id === "a" && l.target.id === "b");
+  const bridge = links.find(l => l.target.id === "d,e,f,h");
+  assert.strictEqual(lit(inside.datum, 0), true);
+  assert.strictEqual(lit(bridge.datum, 0), false);
+  // Another cluster's hull row isn't lit.
+  assert.strictEqual(lit({cluster: "x"}, 0), false);
 });

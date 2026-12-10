@@ -12,6 +12,7 @@ import type {SceneNode} from "@d3plus/render";
 
 import type {Point} from "../features/polyline.js";
 import {paintFromShapeConfig, shapeConfigFor} from "../features/emitHelpers.js";
+import {legendHighlight} from "../features/linkInteraction.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {setMarkCursor} from "../viz/setCursor.js";
 import {tooltipEnabled} from "../viz/tooltipEnabled.js";
@@ -155,21 +156,37 @@ export function clickableClusterNames(
 }
 
 /**
-    Over an open cluster's hull or name: the pointer, no node highlighted
-    (`clear`), and the tooltip of the node it closes into (see
-    `openClusterNode`), drawn by `show`, with "Click to Collapse" at its
-    foot. Returns whether `d` was one.
+    What hovering an open cluster's hull or name highlights: its members
+    and the links between them, as hovering its legend entry does (see
+    `legendHighlight`), and its own hull and name.
+    @param row The row of the node the cluster closes into (see `openClusterNode`).
+*/
+export function hullHighlight(
+  viz: VizInstance,
+  hub: string,
+  row: DataPoint,
+  i: number,
+): (d: DataPoint, i: number) => boolean {
+  const members = legendHighlight(viz, row, i);
+  return (h, hi) => hullCluster(h) === hub || members(h, hi);
+}
+
+/**
+    Over an open cluster's hull or name: the pointer, the cluster
+    highlighted (see `hullHighlight`) through `hover`, and the tooltip of
+    the node it closes into (see `openClusterNode`), drawn by `show`, with
+    "Click to Collapse" at its foot. Returns whether `d` was one.
 */
 export function hullHover(
   viz: VizInstance,
   d: unknown,
-  clear: () => void,
+  hover: (highlight: ((d: DataPoint, i: number) => boolean) | false) => void,
   show: (row: DataPoint, i: number) => void,
 ): boolean {
   const hub = hullCluster(d);
   if (hub === undefined) return false;
-  clear();
   const node = openClusterNode(viz, hub);
+  hover(node ? hullHighlight(viz, hub, node.data, node.i) : false);
   if (node) show(node.data, node.i);
   else viz._tooltipClass?.data([]).render();
   setMarkCursor(viz, true);
@@ -181,10 +198,18 @@ export function hullHover(
   return true;
 }
 
-/** Closes the open cluster whose hull or name `d` is. Returns whether it was one. */
-export function hullClick(viz: VizInstance, d: unknown): boolean {
+/**
+    Closes the open cluster whose hull or name `d` is, after `clear` lets
+    go of its highlight. Returns whether it was one.
+*/
+export function hullClick(
+  viz: VizInstance,
+  d: unknown,
+  clear: () => void = () => undefined,
+): boolean {
   const hub = hullCluster(d);
   if (hub === undefined) return false;
+  clear();
   closeClusters(viz, [hub]);
   return true;
 }
