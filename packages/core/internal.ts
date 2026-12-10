@@ -4052,6 +4052,15 @@ export {
 } from "./src/charts/Network/clusterCollapseEvents.js";
 export {circleNodeLabels} from "./src/charts/Network/circleNodeLabels.js";
 export {
+  clickableClusterNames,
+  HULL_PADDING,
+  hullClick,
+  hullCluster,
+  hullHover,
+  hullPath,
+  openClusterHulls,
+} from "./src/charts/Network/clusterHulls.js";
+export {
   dagKey,
   hasSharedNodes,
   layoutSharedNodes,

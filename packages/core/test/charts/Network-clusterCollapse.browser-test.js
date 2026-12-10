@@ -1,12 +1,14 @@
 import {it} from "vitest";
 import assert from "~test/browser/assert.js";
+import {withPage} from "~test/browser/page.js";
 import {render} from "~test/browser/render.js";
 
 /**
     Network's `clusterCollapse` in Chromium, on SVG and Canvas: each
     cluster drawn as one node, named for its cluster; clicking it (or its
-    legend entry) opens it and shows Back, which closes it again, as does
-    zooming back out; and a collapsed node's tooltip and accessible name.
+    legend entry) opens it and shows Back, which closes it again, as do
+    zooming back out and a click on its hull or name (but not on a
+    member); and a collapsed node's tooltip and accessible name.
 */
 
 const groups = [
@@ -86,6 +88,38 @@ const draw = ([data, config, renderer, action]) =>
         steps.opened = drawn();
         steps.backOpen = backShown();
         steps.announce = viz._keyboardNav?.live?.textContent;
+        const flat = list =>
+          list.flatMap(n => (n.children ? [n, ...flat(n.children)] : [n]));
+        const scene = flat(viz._chartScene);
+        steps.hulls = scene.filter(n => /cluster-hull/.test(`${n.key}`)).length;
+        if (action === "member") {
+          const member = scene.find(n => n.key === "network-Circle-Ben");
+          viz.schema.on["click.shape"](member.datum, 0, undefined, event);
+          await rendered();
+          steps.focus = viz._focus;
+        }
+        if (action === "hull" || action === "name") {
+          const target =
+            action === "hull"
+              ? scene.find(n => /cluster-hull/.test(`${n.key}`))
+              : scene.find(
+                  n =>
+                    /cluster-label/.test(`${n.key}`) &&
+                    n.type === "text" &&
+                    n.interactive,
+                );
+          steps.targetAria = target.aria?.label;
+          viz.schema.on["mousemove.shape"](target.datum, 0, undefined, event);
+          steps.hullTooltip = Array.from(
+            document.querySelectorAll(".d3plus-tooltip"),
+          )
+            .filter(el => getComputedStyle(el).opacity !== "0")
+            .map(el => el.textContent)
+            .join("");
+          viz.schema.on["click.shape"](target.datum, 0, undefined, event);
+          await rendered();
+          steps.announceClose = viz._keyboardNav?.live?.textContent;
+        }
         if (action === "back") {
           document.querySelector("#viz .back-control").click();
           await rendered();
@@ -164,4 +198,98 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(r.closed.length, 7);
     assert.strictEqual(r.backAfter, true);
   });
+}
+
+for (const renderer of ["svg", "canvas"]) {
+  it(`Network clusterCollapse (${renderer}): an open cluster's hull closes it`, async () => {
+    const r = await render(box, draw, [{nodes, links}, {}, renderer, "hull"]);
+    assert.strictEqual(r.hulls, 1);
+    assert.strictEqual(r.targetAria, "Collapse Ada cluster");
+    assert.strictEqual(r.hullTooltip, "");
+    assert.deepStrictEqual(keys(r.closed), keys(r.collapsed));
+    assert.strictEqual(r.backAfter, false);
+    assert.strictEqual(r.announceClose, "Ada cluster collapsed");
+  });
+
+  it(`Network clusterCollapse (${renderer}): an open cluster's name closes it`, async () => {
+    const r = await render(box, draw, [{nodes, links}, {}, renderer, "name"]);
+    assert.deepStrictEqual(keys(r.closed), keys(r.collapsed));
+    assert.strictEqual(r.backAfter, false);
+  });
+
+  it(`Network clusterCollapse (${renderer}): a member's click focuses it, the cluster stays open`, async () => {
+    const r = await render(box, draw, [{nodes, links}, {}, renderer, "member"]);
+    assert.strictEqual(r.focus, "Ben");
+    assert.strictEqual(r.closed.length, 7);
+    assert.strictEqual(r.backAfter, true);
+  });
+
+  it(`Network clusterCollapse (${renderer}): a real click on the hull closes it, one on a member doesn't`, () =>
+    withPage(box, async page => {
+      await page.evaluate(
+        ([data, r]) =>
+          new Promise(resolve => {
+            window.__viz = new window.d3plus.Network()
+              .select("#viz")
+              .renderer(r)
+              .duration(0)
+              .nodes(data.nodes)
+              .links(data.links)
+              .clusterCollapse(true)
+              .zoom(false)
+              .render(resolve);
+          }),
+        [{nodes, links}, renderer],
+      );
+      // Opens Ada's cluster, then finds a point on its hull and one on Ben.
+      const spots = () =>
+        page.evaluate(
+          () =>
+            new Promise(resolve => {
+              const viz = window.__viz;
+              const surface = document.querySelector("#viz canvas, #viz svg");
+              const rect = surface.getBoundingClientRect();
+              const find = test => {
+                for (let y = 4; y < rect.height; y += 6)
+                  for (let x = 4; x < rect.width; x += 6) {
+                    const pick = viz._sceneRenderer.pick([x, y]);
+                    if (pick && test(`${pick.node.key}`))
+                      return [rect.left + x, rect.top + y];
+                  }
+                return null;
+              };
+              setTimeout(
+                () =>
+                  resolve({
+                    hull: find(k => /cluster-hull/.test(k)),
+                    ben: find(k => k === "network-Circle-Ben"),
+                    open: [...viz.ctx.clusterOpen.keys()],
+                  }),
+                // Once any transition is done: a click during one is ignored.
+                Math.max(250, (viz._transitionEndsAt ?? 0) - Date.now() + 100),
+              );
+            }),
+        );
+      await page.evaluate(() => {
+        const viz = window.__viz;
+        const node = viz._chartScene.find(
+          n => n.key === "network-Circle-Ada,Ben,Cleo,Dev,Eli",
+        );
+        viz.schema.on["click.shape"](
+          node.datum,
+          0,
+          undefined,
+          new MouseEvent("click"),
+        );
+      });
+      const opened = await spots();
+      assert.deepStrictEqual(opened.open, ["Ada"]);
+      assert.ok(opened.hull && opened.ben, JSON.stringify(opened));
+      await page.mouse.click(...opened.ben);
+      const afterMember = await spots();
+      assert.deepStrictEqual(afterMember.open, ["Ada"], "a member click");
+      await page.mouse.click(...afterMember.hull);
+      const afterHull = await spots();
+      assert.deepStrictEqual(afterHull.open, [], "a hull click");
+    }));
 }

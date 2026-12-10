@@ -197,6 +197,7 @@ export interface TranslationStrings {
   "{0} nodes": string;
   "{0} expanded": string;
   "{0} collapsed": string;
+  "Collapse {0}": string;
 }
 
 /**
@@ -471,6 +472,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} nodes": "{0} \u0639\u0642\u062f",
     "{0} expanded": "\u062a\u0645 \u062a\u0648\u0633\u064a\u0639 {0}",
     "{0} collapsed": "\u062a\u0645 \u0637\u064a {0}",
+    "Collapse {0}": "\u0637\u064a {0}",
   },
   "es-ES": {
     "% of First Stage": "% de la Primera Etapa",
@@ -677,6 +679,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} nodes": "{0} nodos",
     "{0} expanded": "{0} expandido",
     "{0} collapsed": "{0} contra\u00eddo",
+    "Collapse {0}": "Contraer {0}",
   },
   "pt-BR": {
     "% of First Stage": "% da Primeira Etapa",
@@ -883,6 +886,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} nodes": "{0} n\u00f3s",
     "{0} expanded": "{0} expandido",
     "{0} collapsed": "{0} recolhido",
+    "Collapse {0}": "Recolher {0}",
   },
   "zh-CN": {
     "% of First Stage":
@@ -1092,6 +1096,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} nodes": "{0} \u4e2a\u8282\u70b9",
     "{0} expanded": "\u5df2\u5c55\u5f00 {0}",
     "{0} collapsed": "\u5df2\u6298\u53e0 {0}",
+    "Collapse {0}": "\u6298\u53e0 {0}",
   },
 };
 

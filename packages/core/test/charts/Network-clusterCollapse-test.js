@@ -5,6 +5,12 @@ import {useJsdom} from "~test/jsdom.js";
 import {Network} from "../../index.ts";
 import {
   applyNetworkLayout,
+  clickableClusterNames,
+  hullClick,
+  hullCluster,
+  hullHover,
+  hullPath,
+  openClusterHulls,
   closeClusters,
   closeOnZoom,
   COLLAPSE_MEMBER_LIMIT,
@@ -324,4 +330,95 @@ it("isChartEntry and dropChartEntries: a chart's own Back steps", () => {
   assert.deepStrictEqual(chart._history, [
     {kind: "legend", hidden: [], solo: []},
   ]);
+});
+
+/** A Network with the cluster holding "a" open, laid out, and its hub. */
+function opened() {
+  let hub;
+  const result = layout({}, chart => {
+    hub = chart.ctx.clusterState.clusters.find(c => c.ids.includes("a")).hub;
+    openClusters(chart).set(hub, 1);
+  });
+  return {...result, hub};
+}
+
+it("hullPath: a closed outline around circles, past their edges", () => {
+  const d = hullPath(
+    [
+      {x: 0, y: 0, r: 5},
+      {x: 40, y: 0, r: 5},
+    ],
+    10,
+  );
+  assert.match(d, /^M.*Z$/);
+  const xs = d
+    .match(/-?\d+(\.\d+)?/g)
+    .map(Number)
+    .filter((_, k) => k % 2 === 0);
+  assert.ok(Math.min(...xs) <= -14 && Math.max(...xs) >= 54);
+  assert.strictEqual(hullPath([], 10), undefined);
+});
+
+it("openClusterHulls: a hull under each open cluster, reporting its cluster", () => {
+  const {chart, drawn, hub} = opened();
+  const hulls = openClusterHulls(chart, drawn);
+  assert.strictEqual(hulls.length, 1);
+  const [hull] = hulls;
+  assert.match(hull.key, /^network-cluster-hull-\d+$/);
+  assert.strictEqual(hull.interactionGroup, "cluster");
+  assert.strictEqual(hullCluster(hull.datum), hub);
+  const {name} = chart.ctx.clusterState.clusters.find(c => c.hub === hub);
+  assert.strictEqual(hull.aria.label, `Collapse ${name}`);
+  assert.strictEqual(hull.paint.fill, hull.paint.stroke, "its cluster's color");
+  // The same row across draws.
+  assert.strictEqual(openClusterHulls(chart, drawn)[0].datum, hull.datum);
+  // None while nothing is open, or clusters don't collapse.
+  assert.deepStrictEqual(openClusterHulls(layout().chart, drawn), []);
+  assert.strictEqual(hullCluster({cluster: name}), undefined);
+});
+
+it("clickableClusterNames: an open cluster's name reports its hull row", () => {
+  const {chart, hub} = opened();
+  const state = chart.ctx.clusterState;
+  const open = state.clusters.find(c => c.hub === hub);
+  const closed = state.clusters.find(c => c.hub !== hub);
+  const text = index => ({
+    type: "text",
+    key: `network-cluster-label-${index}_0`,
+    interactive: false,
+    lines: [],
+  });
+  const scene = [
+    {type: "group", key: "g", children: [text(open.index)]},
+    text(closed.index),
+  ];
+  const [group, other] = clickableClusterNames(chart, scene);
+  const name = group.children[0];
+  assert.strictEqual(name.interactive, true);
+  assert.strictEqual(hullCluster(name.datum), hub);
+  assert.strictEqual(other.interactive, false);
+  assert.strictEqual(clickableClusterNames(layout().chart, scene), scene);
+});
+
+it("hullHover and hullClick: the pointer over a hull, and a click closes it", () => {
+  const {chart, drawn, hub} = opened();
+  const [hull] = openClusterHulls(chart, drawn);
+  let cleared = 0;
+  assert.strictEqual(
+    hullHover(chart, {id: "a"}, () => cleared++),
+    false,
+  );
+  assert.strictEqual(
+    hullHover(chart, hull.datum, () => cleared++),
+    true,
+  );
+  assert.strictEqual(cleared, 1);
+  chart.render = () => chart;
+  chart._history = [{kind: "chart", key: `cluster:${hub}`, undo: () => {}}];
+  assert.strictEqual(hullClick(chart, {id: "a"}), false);
+  assert.strictEqual(hullClick(chart, hull.datum), true);
+  assert.ok(!openClusters(chart).has(hub));
+  assert.deepStrictEqual(chart._history, []);
+  // Its members shrink back into the node it closes into.
+  assert.strictEqual(typeof chart._pendingExitInto, "function");
 });

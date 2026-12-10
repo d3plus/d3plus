@@ -140,6 +140,9 @@ export function closeClusters(viz: VizInstance, hubs: readonly string[]): void {
     open.delete(hub);
     dropChartEntries(viz, historyKey(hub));
   }
+  // Its members shrink back into the node it closes into.
+  viz._pendingExitInto = node =>
+    collapsedCluster(node.datum)?.cluster.hub === closing[0];
   const state = viz.ctx.clusterState as
     {clusters: {hub: string; name: string}[]} | undefined;
   const name = state?.clusters.find(c => c.hub === closing[0])?.name;

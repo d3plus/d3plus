@@ -53,6 +53,7 @@ import type {LinkDatum} from "../features/linkInteraction.js";
 import type {GraphLink} from "./graph.js";
 import {loaderFormatFields} from "../viz/loaderFormat.js";
 import {clusterFields, installClusters} from "./clusters.js";
+import {hullClick, hullHover} from "./clusterHulls.js";
 import {
   closeOnZoom,
   collapsedHover,
@@ -147,7 +148,7 @@ function setupNetworkClickShape(viz: VizInstance, v: NetworkViz) {
     event: MouseEvent,
   ) => {
     viz._tooltipClass!.data([]).render();
-    if (openCluster(viz, d)) return;
+    if (openCluster(viz, d) || hullClick(viz, d)) return;
     if (isLinkDatum(d)) {
       focusLink(viz, d, {
         nodeKey: (h, hi) => `${viz._ids(h, hi)[viz._drawDepth]}`,
@@ -274,6 +275,7 @@ function setupNetworkMouse(viz: VizInstance, v: NetworkViz) {
     x: unknown,
     event: MouseEvent,
   ) => {
+    if (hullHover(viz, d, () => v.hover(false))) return;
     defaultMouseMove(d, i, x, event);
     collapsedHover(viz, d, i);
     const nodeKey = (h: DataPoint, hi: number) =>
@@ -473,8 +475,9 @@ export const networkDef: ChartDefinition = {
         its members together and named and colored as its cluster is, with
         the links between clusters rerouted to it and summed (links inside
         it are left out). Clicking it, or its cluster's legend entry, opens
-        it: its members grow out of it as the chart zooms to them. Back
-        closes it again, and so does zooming back out (see
+        it: its members grow out of it, over a soft hull in its color, as
+        the chart zooms to them. Back closes it again, as does a click on
+        its hull or its name, and so does zooming back out (see
         `clusterConfig.collapseZoom`). Its tooltip lists how many nodes it
         holds, the largest (or most connected) of them, and their summed
         `size`. Applies while clusters color the chart, with the `"force"`

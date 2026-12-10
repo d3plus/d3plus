@@ -499,6 +499,13 @@ export interface VizInstance {
     parentEndAngle?: number;
   };
   /**
+      One-shot: finds the node, in the next draw's scene, that the nodes
+      leaving on that draw shrink into (such as the node a Network cluster
+      closes into). Resolved into `_resolvedExitTo` and cleared by
+      `resolveDrillMorph`; a Back click's reunion takes precedence.
+  */
+  _pendingExitInto?: (node: SceneNode) => boolean;
+  /**
       One-shot: the group id/depth being un-filtered by a Back click, armed by
       the two Back-click sites — plus the OLD (pre-render) `_bodyRect`,
       captured at the same moment, so the exiting siblings' own (frozen)

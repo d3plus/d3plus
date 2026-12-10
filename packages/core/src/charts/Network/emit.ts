@@ -62,6 +62,7 @@ import {polylineSegments} from "../features/labelSlots.js";
 import type {LabelSegment, LabelSlot} from "../features/labelSlots.js";
 import {networkLive} from "./liveForce.js";
 import {collapsedAriaLabel} from "./clusterCollapseEvents.js";
+import {clickableClusterNames, openClusterHulls} from "./clusterHulls.js";
 
 export interface NetworkLink {
   source: DataPoint & {x: number; y: number};
@@ -482,13 +483,11 @@ export const networkEmit: ChartEmit = pairLabels(({viz}) => {
     c.nodeGroups?.length && !c.circle
       ? placeNetworkLabels(viz, c)
       : new Map<NetworkNode, CircleLabelLayout>();
+  const drawn = (c.nodeGroups ?? []).flatMap(([, values]) => values);
+  out.push(...openClusterHulls(viz, drawn));
   if (c.links && c.links.length) out.push(...emitNetworkLinks(viz, c));
-  const clusters = networkClusterLabels(
-    viz,
-    (c.nodeGroups ?? []).flatMap(([, values]) => values),
-    placed,
-  );
-  out.push(...clusters.scene);
+  const clusters = networkClusterLabels(viz, drawn, placed);
+  out.push(...clickableClusterNames(viz, clusters.scene));
   out.push(...networkLinkLabels(viz, c, placed, clusters.boxes));
 
   if (c.nodeGroups && c.nodeGroups.length) {

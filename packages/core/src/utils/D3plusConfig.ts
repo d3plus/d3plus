@@ -1653,8 +1653,9 @@ export interface D3plusConfig {
       its members together and named and colored as its cluster is, with
       the links between clusters rerouted to it and summed (links inside it
       are left out). Clicking it, or its cluster's legend entry, opens it:
-      its members grow out of it as the chart zooms to them. Back closes it
-      again, and so does zooming back out (see
+      its members grow out of it, over a soft hull in its color, as the
+      chart zooms to them. Back closes it again, as does a click on its
+      hull or its name, and so does zooming back out (see
       `clusterConfig.collapseZoom`). Its tooltip lists how many nodes it
       holds, the largest (or most connected) of them, and their summed
       `size`. Applies while clusters color the chart, with the `"force"`
