@@ -2916,6 +2916,17 @@ export interface D3plusConfig {
         node: {id: string; level: number; leaf: boolean},
       ) => number | undefined);
   /**
+      Tree: draws a node that sits under more than one parent once, with a
+      link from each parent: the same `groupBy` value at the same level in
+      rows with different parents (one row per parent), its rows merged as
+      `aggs` sets. While any node is shared, the levels are laid out in
+      layers that keep the links crossing as little as they can, the
+      layered layout of Network's `layout: "hierarchical"` (`"vertical"`
+      runs down, `"horizontal"` runs right). Not used by `"radial"`.
+      Defaults to `false`, which draws the value once under each parent.
+  */
+  multiParent?: boolean;
+  /**
       Network, Rings, Sankey, Chord, and ArcDiagram: transforms `nodes`
       before they are drawn. The function receives the loaded file (or the
       Array passed as `nodes`) and returns the nodes Array. It runs when the

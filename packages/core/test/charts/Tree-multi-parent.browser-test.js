@@ -4,9 +4,10 @@ import {render} from "~test/browser/render.js";
 
 /**
     A Tree with an id under more than one parent, in real Chromium on both
-    renderers: the shared node drawn once with a link from each parent,
-    every scene key unique, and the shared node's tooltip and accessible
-    name read as its own.
+    renderers: with `multiParent`, the shared node drawn once with a link
+    from each parent, every scene key unique, and the shared node's tooltip
+    and accessible name read as its own; without it, drawn under each
+    parent.
 */
 
 const body = `
@@ -21,13 +22,14 @@ const data = [
   {division: "product", team: "growth", project: "onboarding", value: 2},
 ];
 
-const draw = async ({renderer, orient}) => {
+const draw = async ({renderer, orient, multiParent = true}) => {
   const viz = new window.d3plus.Tree()
     .config({
       data,
       duration: 0,
       groupBy: ["division", "team", "project"],
       legend: false,
+      multiParent,
       orient,
     })
     .renderer(renderer)
@@ -37,7 +39,7 @@ const draw = async ({renderer, orient}) => {
     list.flatMap(n => (n.children ? [n, ...flat(n.children)] : [n]));
   const all = flat(viz._chartScene);
   const keys = all.map(n => `${n.key}`);
-  const app = all.find(n => n.key === "tree-Circle-app");
+  const app = all.find(n => /^tree-Circle-app/.test(`${n.key}`));
   viz.schema.on["mousemove.shape"].call(
     viz,
     app.datum,
@@ -74,3 +76,14 @@ for (const renderer of ["svg", "canvas"])
       assert.strictEqual(drawn.aria, "app.");
       assert.strictEqual(drawn.title, "app");
     });
+
+for (const renderer of ["svg", "canvas"])
+  it(`Tree multiple parents (${renderer}): without multiParent, drawn under each parent`, async () => {
+    const drawn = await render(body, draw, {
+      renderer,
+      orient: "vertical",
+      multiParent: false,
+    });
+    assert.ok(drawn.circles > 9, `${drawn.circles} circles`);
+    assert.ok(!drawn.links.includes("tree-link-eng-mobile"));
+  });

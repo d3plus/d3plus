@@ -34,9 +34,9 @@ Set `orient` to `"radial"` to lay the tree around a circle: the root at the cent
 
 ## Multiple parents
 
-A node can have more than one parent: the same `groupBy` value at the same level under two or more parents, one row for each (here the "Design" project belongs to both the Web and Mobile teams). The node is drawn once, with a link from each parent, and its rows are merged as `aggs` sets (numbers summed). With any shared node, the levels are laid out in layers that keep the links crossing as little as they can, the same layered layout as Network's `layout: "hierarchical"`: `"vertical"` runs down, `"horizontal"` runs right. A tree with no shared node is laid out as a tidy tree, and a radial tree draws a shared node once under each parent.
+With `multiParent: true`, a node can have more than one parent: the same `groupBy` value at the same level under two or more parents, one row for each (here the "Design" project belongs to both the Web and Mobile teams). The node is drawn once, with a link from each parent, and its rows are merged as `aggs` sets (numbers summed). With any shared node, the levels are laid out in layers that keep the links crossing as little as they can, the same layered layout as Network's `layout: "hierarchical"`: `"vertical"` runs down, `"horizontal"` runs right. A tree with no shared node is laid out as a tidy tree, and a radial tree draws a shared node once under each parent. Without `multiParent` (the default), a value under two parents is drawn under each, so a repeated label such as "Other" in two categories stays two nodes.
 
-<Playground chart="Tree" code={multipleParents} controls={["orient","groupBy"]} />
+<Playground chart="Tree" code={multipleParents} controls={["multiParent","orient","groupBy"]} />
 
 ## Dendrogram
 

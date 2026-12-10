@@ -505,10 +505,12 @@ export const applyTreeLayout: TransformStage = ({viz}) => {
     : chartWidth(viz) - viz._margin.left - viz._margin.right;
 
   let treeData = buildTreeData(viz, width, height);
-  // A node under more than one parent is drawn once, in layers.
-  const shared = hasSharedNodes(viz, treeData)
-    ? mergeSharedNodes(viz, treeData)
-    : undefined;
+  // With multiParent, a node under more than one parent is drawn once,
+  // in layers.
+  const shared =
+    viz.schema.multiParent === true && hasSharedNodes(viz, treeData)
+      ? mergeSharedNodes(viz, treeData)
+      : undefined;
   if (shared)
     treeData = layoutSharedNodes(
       viz,

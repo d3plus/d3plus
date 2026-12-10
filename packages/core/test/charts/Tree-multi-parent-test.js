@@ -40,6 +40,7 @@ function layout(config = {}) {
     groupBy,
     height: 300,
     width: 600,
+    multiParent: true,
     ...config,
   });
   chart._preDraw();
@@ -117,6 +118,20 @@ it("layoutSharedNodes: layers by depth, the shared child between its parents", (
   assert.strictEqual(x.y, 100);
   assert.ok(a.x > 0 && b.x < 300);
   assert.ok(Math.abs(x.x - (a.x + b.x) / 2) < 1e-6, "centered");
+});
+
+it("multiParent: off by default, a shared id drawn under each parent", () => {
+  assert.strictEqual(new Tree().multiParent(), false);
+  assert.strictEqual(new Tree().multiParent("yes").multiParent(), false);
+  const {nodes, links} = layout({multiParent: false});
+  // 2 divisions, 4 teams (mobile twice), 6 projects (app and auth twice).
+  assert.strictEqual(nodes.length, 12);
+  assert.ok(
+    links.every(l => l[2] === undefined),
+    "tidy-tree link keys",
+  );
+  const mobiles = nodes.filter(d => d.depth === 2 && d.data.team === "mobile");
+  assert.strictEqual(mobiles.length, 2);
 });
 
 it("Tree: a shared id draws once, linked to every parent", () => {

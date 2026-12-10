@@ -5,7 +5,7 @@
     <title>Multiple Parents</title>
     <meta
       name="description"
-      content="Tree with data that isn't a strict tree: a groupBy value under more than one parent is drawn once, linked to each parent, and the levels are laid out in layers with few crossings; vertical and horizontal, beside the same data as a strict tree."
+      content="Tree with multiParent: a groupBy value under more than one parent is drawn once, linked to each parent, and the levels are laid out in layers with few crossings; vertical and horizontal, beside the same data without multiParent."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -34,13 +34,13 @@
     <div class="grid">
       <div>
         <h3>
-          orient("vertical"): Mobile, Growth, Auth, App and Onboarding have two
+          multiParent(true): Mobile, Growth, Auth, App and Onboarding have two
           parents
         </h3>
         <div class="viz" id="vertical"></div>
       </div>
       <div>
-        <h3>orient("horizontal")</h3>
+        <h3>multiParent(true), orient("horizontal")</h3>
         <div class="viz" id="horizontal"></div>
       </div>
       <div>
@@ -48,7 +48,9 @@
         <div class="viz" id="courses"></div>
       </div>
       <div>
-        <h3>A strict tree (each id under one parent) lays out as always</h3>
+        <h3>
+          Without multiParent, a shared id is drawn once under each parent
+        </h3>
         <div class="viz" id="strict"></div>
       </div>
     </div>
@@ -75,12 +77,18 @@
     ];
     const groupBy = ["division", "team", "project"];
 
-    new d3plus.Tree().select("#vertical").data(data).groupBy(groupBy).render();
+    new d3plus.Tree()
+      .select("#vertical")
+      .data(data)
+      .groupBy(groupBy)
+      .multiParent(true)
+      .render();
 
     new d3plus.Tree()
       .select("#horizontal")
       .data(data)
       .groupBy(groupBy)
+      .multiParent(true)
       .orient("horizontal")
       .render();
 
@@ -96,13 +104,10 @@
         {course: "Discrete Math", next: "Linear Algebra"},
       ])
       .groupBy(["course", "next"])
+      .multiParent(true)
       .orient("horizontal")
       .render();
 
-    new d3plus.Tree()
-      .select("#strict")
-      .data(data.filter((d, i) => [0, 1, 2, 6, 7].includes(i)))
-      .groupBy(groupBy)
-      .render();
+    new d3plus.Tree().select("#strict").data(data).groupBy(groupBy).render();
   </script>
 </html>

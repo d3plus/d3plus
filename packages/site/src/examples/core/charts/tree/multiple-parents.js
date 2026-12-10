@@ -10,5 +10,6 @@ const config = {
     {division: "Platform", team: "Analytics", project: "Reports"},
   ],
   groupBy: ["division", "team", "project"],
+  multiParent: true,
   orient: "vertical",
 };
