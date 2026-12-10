@@ -19,11 +19,7 @@ import type {VizInstance as Viz} from "../viz/vizTypes.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {keepGroupLevels} from "../viz/groupByLevels.js";
 import {combineFilters, controlsRowFilter} from "../drawSteps/controlsState.js";
-import {
-  glyphRollup,
-  glyphWedgeOrder,
-  isGlyphShape,
-} from "../glyph/glyphData.js";
+import {glyphRollup, isGlyphShape} from "../glyph/glyphData.js";
 import type {GlyphViz} from "../glyph/glyphData.js";
 
 /** A time filter synthesized from the chart's `time` key. */
@@ -278,17 +274,15 @@ export function computeFilteredData(
     if (order && !dataOrder) nestKeys.push(order);
 
     const indexOf = rowIndex(viz._data);
-    // A glyph's wedges draw in the order their values first appear.
     const glyphKey = (viz as GlyphViz)._glyphKey;
-    const glyphOrder = glyphKey && glyphWedgeOrder(flatData, glyphKey, indexOf);
     const tree = rollup(
       flatData,
       (leaves: DataPoint[]) => {
         const index = indexOf(leaves[0]);
         const shape = viz.schema.shape(leaves[0], index);
         // A glyph keeps its wedges, which the legend keys and hides.
-        if (glyphKey && glyphOrder && isGlyphShape(shape)) {
-          const split = glyphRollup(viz, leaves, glyphKey, indexOf, glyphOrder);
+        if (glyphKey && isGlyphShape(shape)) {
+          const split = glyphRollup(viz, leaves, glyphKey, indexOf);
           legendData.push(...split.wedges);
           if (split.glyph) filteredData.push(split.glyph);
           return;

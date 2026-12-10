@@ -4009,7 +4009,7 @@ export {
   glyphRollup,
   glyphWedgeAccessor,
   glyphWedgeColor,
-  glyphWedgeOrder,
+  glyphLegendOrder,
   glyphWedgeShown,
   glyphWedgesOf,
   glyphWedgeValue,
@@ -4028,6 +4028,11 @@ export {
   leadWithGlyphWedge,
 } from "./src/charts/glyph/glyphInteraction.js";
 export {glyphNodes} from "./src/charts/glyph/glyphEmit.js";
+export {
+  glyphPlaceKeys,
+  placeMergedRow,
+  sharedOrMean,
+} from "./src/charts/glyph/glyphPlace.js";
 export type {GlyphPlacement} from "./src/charts/glyph/glyphEmit.js";
 export {
   glyphsForCircles,

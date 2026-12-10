@@ -27,8 +27,9 @@
     <script>
       const base = {
         data: "./trade-mix.json",
-        x: "Imports",
-        y: "Exports",
+        // Every row repeats its country's totals, which place the glyph.
+        x: "Total Imports",
+        y: "Total Exports",
         xConfig: {title: "Imports (USD billions)", scale: "log"},
         yConfig: {title: "Exports (USD billions)", scale: "log"},
       };
@@ -69,7 +70,7 @@
           shape: "Pie",
           shapeConfig: {Pie: {label: d => d.Country}},
           sizeMin: 14,
-          title: "glyphBy, equal wedges without size, labeled",
+          title: "glyphBy, wedges by row count without size, labeled",
         })
         .render();
 
@@ -85,6 +86,11 @@
               ? "Pie"
               : "Circle",
           size: "Exports",
+          // A circle merges its rows as any mark does: keep one total.
+          aggs: {
+            "Total Exports": (rows, value) => value(rows[0]),
+            "Total Imports": (rows, value) => value(rows[0]),
+          },
           title: "Pies for some marks, circles for the rest",
         })
         .render();

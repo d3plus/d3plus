@@ -9,23 +9,26 @@ import {
   GLYPH_SHAPES,
   GLYPH_WEDGE_KEY,
   glyphHover,
+  glyphLegendOrder,
   glyphNodes,
   glyphRollup,
   glyphsForCircles,
   glyphTooltipRows,
   glyphWedgeAccessor,
   glyphWedgeColor,
-  glyphWedgeOrder,
   glyphWedgeShown,
   glyphWedgesOf,
   glyphWedgeValue,
   glyphWedgeValues,
+  glyphPlaceKeys,
   isGlyphShape,
   leadWithGlyphWedge,
   legendEntryIds,
   pieWedges,
+  placeMergedRow,
   plotGlyphEmitter,
   plotGlyphEmitters,
+  sharedOrMean,
 } from "../../internal.ts";
 import accessor from "../../src/utils/accessor.ts";
 import constant from "../../src/utils/constant.ts";
@@ -145,25 +148,27 @@ describe("glyph data", () => {
     assert.ok(glyphWedgeShown(fake({}, {_solo: ["x"]}), "x"));
   });
 
-  it("glyphWedgeValue is the absolute size, or 1 without one", () => {
+  it("glyphWedgeValue is the absolute size, or the row count without one", () => {
     assert.strictEqual(glyphWedgeValue(fake(), {v: 5}, 0), 1);
+    assert.strictEqual(glyphWedgeValue(fake(), {v: 5}, 0, 3), 3);
     const sized = fake({}, {_size: fieldAccessor("v")});
-    assert.strictEqual(glyphWedgeValue(sized, {v: -5}, 0), 5);
+    assert.strictEqual(glyphWedgeValue(sized, {v: -5}, 0, 3), 5);
     assert.strictEqual(glyphWedgeValue(sized, {v: null}, 0), 0);
     assert.strictEqual(glyphWedgeValue(sized, {v: "n/a"}, 0), 0);
   });
 
-  it("glyphWedgeOrder lists values in the order they first appear", () => {
-    const order = glyphWedgeOrder(
-      [{c: "b"}, {c: "a"}, {c: "b"}, {c: "c"}],
-      d => d.c,
-      () => 0,
-    );
+  it("glyphLegendOrder places each wedge value at its legend entry", () => {
+    const order = glyphLegendOrder([
+      {[GLYPH_WEDGE_KEY]: "b"},
+      {id: "no wedge"},
+      {[GLYPH_WEDGE_KEY]: ["a", "c"]},
+      {[GLYPH_WEDGE_KEY]: "a"},
+    ]);
     assert.deepStrictEqual(
       [...order.entries()],
       [
         ["b", 0],
-        ["a", 1],
+        ["a", 2],
         ["c", 2],
       ],
     );
@@ -171,17 +176,13 @@ describe("glyph data", () => {
 
   it("glyphRollup merges each wedge's rows, stamps shares, and keeps the wedges", () => {
     const viz = fake({}, {_size: fieldAccessor("v")});
-    const order = new Map([
-      ["y", 0],
-      ["x", 1],
-    ]);
     const key = viz.schema.groupBy[1];
-    const {wedges, glyph} = glyphRollup(viz, rows, key, indexOf, order);
+    const {wedges, glyph} = glyphRollup(viz, rows, key, indexOf);
     assert.deepStrictEqual(
       wedges.map(w => [w[GLYPH_WEDGE_KEY], w.v, w.share]),
       [
-        ["y", 3, 0.6],
         ["x", 2, 0.4],
+        ["y", 3, 0.6],
       ],
     );
     assert.strictEqual(glyph.v, 5);
@@ -190,10 +191,49 @@ describe("glyph data", () => {
     assert.ok(rows.every(d => !(GLYPH_WEDGE_KEY in d) && !("share" in d)));
   });
 
+  it("glyphRollup shares a glyph out by row count without a size", () => {
+    const viz = fake();
+    const {wedges} = glyphRollup(viz, rows, viz.schema.groupBy[1], indexOf);
+    assert.deepStrictEqual(
+      wedges.map(w => [w[GLYPH_WEDGE_KEY], +w.share.toFixed(4)]),
+      [
+        ["x", 0.6667],
+        ["y", 0.3333],
+      ],
+    );
+  });
+
+  it("glyphRollup places the glyph and its wedges where their rows share a place", () => {
+    const placed = [
+      {id: "A", cat: "x", v: 1, px: 4, py: 7},
+      {id: "A", cat: "y", v: 2, px: 4, py: 7},
+      {id: "A", cat: "y", v: 3, px: 4, py: 9},
+    ];
+    const at = d => placed.indexOf(d);
+    const viz = fake({}, {_size: fieldAccessor("v"), _xKey: "px", _yKey: "py"});
+    const {wedges, glyph} = glyphRollup(viz, placed, accessor("cat"), at);
+    assert.deepStrictEqual([glyph.px, glyph.py], [4, 23 / 3]);
+    assert.deepStrictEqual(
+      wedges.map(w => [w.px, w.py]),
+      [
+        [4, 7],
+        [4, 8],
+      ],
+    );
+    assert.strictEqual(glyph.v, 6, "size still sums");
+    // A key `aggs` sets merges as it says.
+    const summed = fake(
+      {aggs: {px: values => values.length}},
+      {_size: fieldAccessor("v"), _xKey: "px", _yKey: "py"},
+    );
+    const own = glyphRollup(summed, placed, accessor("cat"), at);
+    assert.strictEqual(own.glyph.px, 3);
+  });
+
   it("glyphRollup drops hidden wedges from the glyph, and keeps them for the legend", () => {
     const viz = fake({}, {_size: fieldAccessor("v"), _hidden: ["x"]});
     const key = viz.schema.groupBy[1];
-    const split = glyphRollup(viz, rows, key, indexOf, new Map());
+    const split = glyphRollup(viz, rows, key, indexOf);
     assert.strictEqual(split.wedges.length, 2);
     assert.strictEqual(split.glyph.v, 3);
     assert.deepStrictEqual(
@@ -205,9 +245,24 @@ describe("glyph data", () => {
       rows,
       key,
       indexOf,
-      new Map(),
     );
     assert.strictEqual(none.glyph, undefined);
+  });
+
+  it("glyphWedgesOf orders wedges as the legend does, the rest last by name", () => {
+    const viz = fake();
+    const glyph = {id: "A"};
+    const wedge = value => ({[GLYPH_WEDGE_KEY]: value});
+    viz._glyphWedges = new WeakMap([
+      [glyph, [wedge("a"), wedge("d"), wedge("c"), wedge("b")]],
+    ]);
+    const names = () => glyphWedgesOf(viz, glyph).map(w => w[GLYPH_WEDGE_KEY]);
+    assert.deepStrictEqual(names(), ["a", "b", "c", "d"], "by name alone");
+    viz._glyphOrder = new Map([
+      ["c", 0],
+      ["a", 1],
+    ]);
+    assert.deepStrictEqual(names(), ["c", "a", "b", "d"]);
   });
 
   it("glyphWedgesOf falls back to the row itself", () => {
@@ -432,4 +487,42 @@ it("shapeConfig takes Pie and Donut glyph configs with a Circle's keys", () => {
   assert.deepStrictEqual(warnings, [
     'Plot.shapeConfig() received unknown property "Donut.strokWidth".',
   ]);
+});
+
+describe("glyph placement", () => {
+  it("glyphPlaceKeys lists the keys a chart places by, less those aggs sets", () => {
+    const plot = fake({aggs: {py: () => 0}}, {_xKey: "px", _yKey: "py"});
+    assert.deepStrictEqual(glyphPlaceKeys(plot), ["px"]);
+    const matrix = fake({row: fieldAccessor("r"), column: fieldAccessor("c")});
+    assert.deepStrictEqual(glyphPlaceKeys(matrix), ["r", "c"]);
+    assert.deepStrictEqual(glyphPlaceKeys(fake({row: d => d.r})), []);
+  });
+
+  it("sharedOrMean gives the value rows share, else their mean", () => {
+    assert.strictEqual(sharedOrMean([3, 3, undefined, null]), 3);
+    assert.strictEqual(sharedOrMean([1, 2, 6]), 3);
+    assert.strictEqual(sharedOrMean(["a", "a"]), "a");
+    assert.strictEqual(sharedOrMean(["a", "b"]), undefined);
+    assert.strictEqual(sharedOrMean([1, "b"]), undefined);
+    assert.strictEqual(sharedOrMean([]), undefined);
+    const day = new Date(2024, 0, 1);
+    assert.strictEqual(sharedOrMean([day, new Date(+day)]), day);
+    assert.strictEqual(
+      +sharedOrMean([day, new Date(+day + 2000)]),
+      +day + 1000,
+    );
+  });
+
+  it("placeMergedRow writes each key's shared value, and leaves disagreements without a mean", () => {
+    const merged = {x: 9, k: ["a", "b"]};
+    placeMergedRow(
+      merged,
+      [
+        {x: 3, k: "a"},
+        {x: 6, k: "b"},
+      ],
+      ["x", "k"],
+    );
+    assert.deepStrictEqual(merged, {x: 4.5, k: ["a", "b"]});
+  });
 });

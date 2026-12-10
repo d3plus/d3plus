@@ -2239,10 +2239,13 @@ export interface D3plusConfig {
       wedges, as a data key or an accessor function. A mark whose `shape` is
       `"Pie"` or `"Donut"` draws as a small pie (or ring) of the rows it
       merges, sized like a circle by `size`, each wedge as large as its
-      rows' summed `size` (or all alike without one) and colored by its
+      rows' summed `size` (or its row count without one) and colored by its
       value, which the legend keys: hiding a legend entry drops that wedge
-      from every glyph. Defaults to the `groupBy` level below the one drawn
-      (set `depth` to draw a level above the deepest).
+      from every glyph, and every glyph runs its wedges clockwise from the
+      top in the legend's order. A glyph sits where its rows' `x` and `y`
+      (or Matrix `row` and `column`) agree, or at their mean, unless `aggs`
+      sets how that key merges. Defaults to the `groupBy` level below the
+      one drawn (set `depth` to draw a level above the deepest).
   */
   glyphBy?: string | ((d: DataPoint, i: number) => unknown);
   /**

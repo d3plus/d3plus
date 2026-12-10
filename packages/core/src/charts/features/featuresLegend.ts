@@ -27,7 +27,12 @@ import type {VizInstance} from "../viz/vizTypes.js";
 import {insetFrame, insetOrient, isInsetPending} from "./insetState.js";
 import type {InsetOrient} from "./insetState.js";
 import {legendCategories, legendMergesIds} from "./legendCategory.js";
-import {isGlyphShape, legendEntryIds} from "../glyph/glyphData.js";
+import {
+  glyphLegendOrder,
+  isGlyphShape,
+  legendEntryIds,
+} from "../glyph/glyphData.js";
+import type {GlyphViz} from "../glyph/glyphData.js";
 import {legendKeys, legendRows} from "./legendKeys.js";
 import type {LegendEntry} from "./legendCategory.js";
 import {chartBackground} from "../viz/backgroundInk.js";
@@ -64,9 +69,11 @@ export function buildLegendData(viz: VizInstance): LegendData {
   const legendKey = (d: DataPoint, i: number): string =>
     keyOf(d, i, colorOf(d, i));
 
-  // A legend set to a constant false never shows, so it needs no entries.
+  // A legend set to a constant false never shows, so it needs no entries,
+  // unless its order places glyph wedges.
   const never = constantValue(viz.schema.legend);
-  if (never && !never.value && !targetLegendShown(viz))
+  const glyphs = (viz as GlyphViz)._glyphKey !== undefined;
+  if (never && !never.value && !targetLegendShown(viz) && !glyphs)
     return {legendData: [], legendKey, getAttr};
 
   const rollupData = legendRows(viz);
@@ -115,6 +122,8 @@ export function buildLegendData(viz: VizInstance): LegendData {
   legendData.sort(
     (a, b) => bucket(a) - bucket(b) || viz.schema.legendSort(a, b),
   );
+  // Every glyph draws its wedges in the legend's order.
+  if (glyphs) (viz as GlyphViz)._glyphOrder = glyphLegendOrder(legendData);
 
   return {legendData, legendKey, getAttr};
 }

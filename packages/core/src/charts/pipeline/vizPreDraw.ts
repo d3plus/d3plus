@@ -224,6 +224,7 @@ export function vizPreDraw(viz: Viz): void {
   // re-synthesis and filter the newer rows out.
   const out: VizPreDrawResult = {};
   (viz as GlyphViz)._glyphKey = glyphWedgeAccessor(viz, drawDepth);
+  (viz as GlyphViz)._glyphOrder = undefined;
   computeFilteredData(viz, out, drawDepth, id, computeTimeFilter(viz));
 
   viz._drawDepth = drawDepth;

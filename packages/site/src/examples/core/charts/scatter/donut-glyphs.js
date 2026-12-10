@@ -12,18 +12,20 @@ const countries = {
 };
 
 const config = {
+  // A row per country and sector, each repeating its country's totals.
   data: Object.entries(countries).flatMap(([country, trade]) =>
     sectors.map((sector, k) => ({
       Country: country,
       Sector: sector,
       Exports: trade.exports[k],
-      Imports: trade.imports[k],
+      "Total Exports": trade.exports.reduce((a, b) => a + b),
+      "Total Imports": trade.imports.reduce((a, b) => a + b),
     })),
   ),
   groupBy: "Country",
   glyphBy: "Sector",
-  x: "Imports",
-  y: "Exports",
+  x: "Total Imports",
+  y: "Total Exports",
   xConfig: {scale: "log", title: "Imports (US$ billions)"},
   yConfig: {scale: "log", title: "Exports (US$ billions)"},
   shape: "Donut",

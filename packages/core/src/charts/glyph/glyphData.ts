@@ -4,7 +4,8 @@
     `glyphBy` (or the `groupBy` level below the one drawn). The rollup keeps
     each glyph's wedge rows (see `glyphRollup`): the glyph itself is the
     merge of its visible wedges, and the legend keys the wedges, so hiding a
-    legend entry drops that wedge from every glyph.
+    legend entry drops that wedge from every glyph. Every glyph draws its
+    wedges in the legend's order (see `glyphLegendOrder`).
 
     @module
 */
@@ -19,6 +20,7 @@ import {
   unwrapRow,
 } from "../features/shareKey.js";
 import {keepGroupLevels} from "../viz/groupByLevels.js";
+import {glyphPlaceKeys, placeMergedRow} from "./glyphPlace.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 
 /** A row accessor. */
@@ -30,8 +32,10 @@ export interface GlyphState {
   _glyphChart?: boolean;
   /** The accessor this draw splits glyphs into wedges by, if it draws any. */
   _glyphKey?: Accessor;
-  /** Each glyph row's visible wedge rows, in drawing order. */
+  /** Each glyph row's visible wedge rows. */
   _glyphWedges?: WeakMap<DataPoint, DataPoint[]>;
+  /** Each wedge value's place in the legend, which orders every glyph's wedges. */
+  _glyphOrder?: Map<string, number>;
 }
 
 /** A chart with its glyph state. */
@@ -114,18 +118,20 @@ export function glyphWedgeShown(viz: VizInstance, value: string): boolean {
 
 /**
     How much of its glyph a wedge row takes: the absolute value of its
-    `size`, or 1 without a `size` (every wedge alike). 0 for a row without
-    a number.
+    `size`, or without a `size`, how many rows it merges. 0 for a row
+    without a number.
     @param viz The chart.
     @param d The wedge row.
     @param i Its index.
+    @param count How many rows the wedge merges.
 */
 export function glyphWedgeValue(
   viz: VizInstance,
   d: DataPoint,
   i: number,
+  count = 1,
 ): number {
-  if (!viz._size) return 1;
+  if (!viz._size) return count;
   const raw = viz._size(d, i) as unknown;
   if (raw === null || raw === undefined || raw === "") return 0;
   const value = Math.abs(Number(raw));
@@ -133,22 +139,17 @@ export function glyphWedgeValue(
 }
 
 /**
-    The order wedge values first appear in, which every glyph draws its
-    wedges in, clockwise from the top.
-    @param rows The rows, in data order.
-    @param key The wedge accessor.
-    @param index Each row's index in the chart's data.
+    Each wedge value's place among a legend's entries: an entry merging
+    several wedge values places each of them. Values no entry holds are
+    left out.
+    @param legendData The legend's entries, in order.
 */
-export function glyphWedgeOrder(
-  rows: DataPoint[],
-  key: Accessor,
-  index: (d: DataPoint) => number,
-): Map<string, number> {
+export function glyphLegendOrder(legendData: DataPoint[]): Map<string, number> {
   const order = new Map<string, number>();
-  for (const d of rows) {
-    const value = `${key(d, index(d))}`;
-    if (!order.has(value)) order.set(value, order.size);
-  }
+  legendData.forEach((d, k) => {
+    for (const value of glyphWedgeValues(d) ?? [])
+      if (!order.has(value)) order.set(value, k);
+  });
   return order;
 }
 
@@ -163,21 +164,21 @@ export interface GlyphRollup {
 /**
     Splits one glyph's rows into wedge rows by `key`, each merged as the
     chart merges rows and stamped with its wedge value and its share of the
-    glyph's visible wedges, in `order`. The glyph merges the rows of the
-    visible wedges, and keeps those wedges (see `glyphWedgesOf`).
+    glyph's visible wedges. The glyph merges the rows of the visible wedges,
+    and keeps those wedges (see `glyphWedgesOf`). Both are placed where
+    their rows share a place (see `placeMergedRow`).
     @param viz The chart.
     @param leaves The glyph's rows.
     @param key The wedge accessor.
     @param index Each row's index in the chart's data.
-    @param order The wedge values' order (see `glyphWedgeOrder`).
 */
 export function glyphRollup(
   viz: VizInstance,
   leaves: DataPoint[],
   key: Accessor,
   index: (d: DataPoint) => number,
-  order: Map<string, number>,
 ): GlyphRollup {
+  const place = glyphPlaceKeys(viz);
   const mergeRows = (rows: DataPoint[]): DataPoint => {
     const merged = viz._mergeRows
       ? viz._mergeRows(rows)
@@ -185,6 +186,7 @@ export function glyphRollup(
     // The wedge keys are written onto the row, so it is never a data row.
     const d = rows.includes(merged) ? {...merged} : merged;
     keepGroupLevels(viz.schema.groupBy, d, rows, index);
+    placeMergedRow(d, rows, place);
     return d;
   };
   const groups = new Map<string, DataPoint[]>();
@@ -194,9 +196,7 @@ export function glyphRollup(
     if (list) list.push(leaf);
     else groups.set(value, [leaf]);
   }
-  const values = [...groups.keys()].sort(
-    (a, b) => (order.get(a) ?? Infinity) - (order.get(b) ?? Infinity),
-  );
+  const values = [...groups.keys()];
   const wedges = values.map(value => {
     const d = mergeRows(groups.get(value)!);
     d[GLYPH_WEDGE_KEY] = value;
@@ -204,7 +204,9 @@ export function glyphRollup(
   });
   const shown = wedges.filter((_, k) => glyphWedgeShown(viz, values[k]));
   if (!shown.length) return {wedges};
-  const amounts = shown.map((d, k) => glyphWedgeValue(viz, d, k));
+  const amounts = shown.map((d, k) =>
+    glyphWedgeValue(viz, d, k, groups.get(`${d[GLYPH_WEDGE_KEY]}`)!.length),
+  );
   const total = amounts.reduce((sum, v) => sum + v, 0);
   shown.forEach((d, k) => stampShare(d, total > 0 ? amounts[k] / total : NaN));
   const glyph = mergeRows(
@@ -216,12 +218,21 @@ export function glyphRollup(
 
 /**
     A glyph row's visible wedge rows, in drawing order: the rows
-    `glyphRollup` kept for it, else the row itself as one wedge.
+    `glyphRollup` kept for it, in the legend's order (see
+    `glyphLegendOrder`; values outside it last, by name), else the row
+    itself as one wedge.
     @param viz The chart.
     @param row The glyph's row.
 */
 export function glyphWedgesOf(viz: VizInstance, row: DataPoint): DataPoint[] {
-  return (viz as GlyphViz)._glyphWedges?.get(row) ?? [row];
+  const {_glyphWedges: wedges, _glyphOrder: order} = viz as GlyphViz;
+  const own = wedges?.get(row);
+  if (!own) return [row];
+  const name = (d: DataPoint) => `${d[GLYPH_WEDGE_KEY]}`;
+  const rank = (d: DataPoint) => order?.get(name(d)) ?? Infinity;
+  return own
+    .slice()
+    .sort((a, b) => rank(a) - rank(b) || name(a).localeCompare(name(b)));
 }
 
 /**

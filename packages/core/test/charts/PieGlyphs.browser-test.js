@@ -73,7 +73,18 @@ for (const renderer of ["svg", "canvas"]) {
           .marks(
             await window.draw(
               "Plot",
-              {...config, legend: false, shape: "Circle"},
+              {
+                ...config,
+                // One row per glyph, at its place and with its total size.
+                data: [
+                  {id: "A", v: 6, px: 1, py: 2},
+                  {id: "B", v: 8, px: 5, py: 1},
+                  {id: "C", v: 2, px: 3, py: 6},
+                ],
+                groupBy: "id",
+                legend: false,
+                shape: "Circle",
+              },
               renderer,
             ),
             "circle",
@@ -134,6 +145,131 @@ for (const renderer of ["svg", "canvas"]) {
     assert.ok(Math.abs(a[0].arc.startAngle) < 1e-9, "from the top");
     if (renderer === "svg") assert.strictEqual(out.painted, 7);
     else assert.ok(out.painted);
+  });
+
+  it(`Plot [${renderer}]: every glyph draws its wedges in the legend's order`, async () => {
+    const out = await render(
+      box,
+      async ({src, renderer}) => {
+        eval(src);
+        const rows = [
+          {id: "A", cat: "z", px: 1, py: 1},
+          {id: "A", cat: "x", px: 1, py: 1},
+          {id: "B", cat: "y", px: 2, py: 2},
+          {id: "B", cat: "x", px: 2, py: 2},
+          {id: "B", cat: "z", px: 2, py: 2},
+        ];
+        const read = async extra => {
+          const viz = await window.draw(
+            "Plot",
+            {
+              data: rows,
+              groupBy: ["id", "cat"],
+              depth: 0,
+              x: "px",
+              y: "py",
+              shape: "Pie",
+              ...extra,
+            },
+            renderer,
+          );
+          const legend = viz._legendClass
+            .data()
+            .map((d, i) => viz._legendClass.label()(d, i));
+          const glyphs = {};
+          for (const n of window.marks(viz, "path"))
+            (glyphs[n.datum.id] ??= []).push(n.datum.cat);
+          return {legend, glyphs};
+        };
+        const reverse = (a, b) => `${b.cat}`.localeCompare(`${a.cat}`);
+        return {
+          plain: await read({}),
+          reversed: await read({legendSort: reverse}),
+          hidden: await read({legend: false, legendSort: reverse}),
+        };
+      },
+      {src, renderer},
+    );
+    assert.deepStrictEqual(out.plain.legend, ["x", "y", "z"]);
+    assert.deepStrictEqual(out.plain.glyphs, {
+      A: ["x", "z"],
+      B: ["x", "y", "z"],
+    });
+    assert.deepStrictEqual(out.reversed.legend, ["z", "y", "x"]);
+    assert.deepStrictEqual(out.reversed.glyphs, {
+      A: ["z", "x"],
+      B: ["z", "y", "x"],
+    });
+    assert.deepStrictEqual(
+      out.hidden.glyphs,
+      out.reversed.glyphs,
+      "the order holds without a legend",
+    );
+  });
+
+  it(`Plot [${renderer}]: x and y repeated on every wedge row place the glyph there, and wedges share by row count`, async () => {
+    const out = await render(
+      box,
+      async ({src, renderer}) => {
+        eval(src);
+        const rows = [
+          {city: "P", kind: "a", px: 2, py: 5},
+          {city: "P", kind: "a", px: 2, py: 5},
+          {city: "P", kind: "b", px: 2, py: 5},
+          {city: "Q", kind: "a", px: 8, py: 1},
+          {city: "Q", kind: "b", px: 8, py: 3},
+        ];
+        const config = {groupBy: "city", glyphBy: "kind", x: "px", y: "py"};
+        const at = viz =>
+          Object.fromEntries(
+            window
+              .marks(viz, "circle")
+              .concat(window.marks(viz, "path"))
+              .map(n => [
+                (n.datum.data ?? n.datum).city,
+                [n.transform.x, n.transform.y],
+              ]),
+          );
+        const pies = await window.draw(
+          "Plot",
+          {...config, data: rows, shape: "Pie"},
+          renderer,
+        );
+        const shares = window
+          .marks(pies, "path")
+          .map(
+            n => `${n.datum.city}${n.datum.kind} ${n.datum.share.toFixed(3)}`,
+          );
+        const glyphAt = at(pies);
+        const dots = await window.draw(
+          "Plot",
+          {
+            ...config,
+            data: [
+              {city: "P", px: 2, py: 5},
+              {city: "Q", px: 8, py: 2},
+            ],
+            shape: "Circle",
+          },
+          renderer,
+        );
+        return {shares, glyphAt, dotAt: at(dots)};
+      },
+      {src, renderer},
+    );
+    assert.deepStrictEqual(out.shares, [
+      "Pa 0.667",
+      "Pb 0.333",
+      "Qa 0.500",
+      "Qb 0.500",
+    ]);
+    for (const city of ["P", "Q"])
+      out.glyphAt[city].forEach((v, k) =>
+        assert.ok(
+          Math.abs(v - out.dotAt[city][k]) < 1e-6,
+          `${city} sits at its shared (or mean) x and y`,
+        ),
+      );
   });
 
   it(`Plot [${renderer}]: the legend keys the wedge values, and hiding one drops it from every glyph`, async () => {
