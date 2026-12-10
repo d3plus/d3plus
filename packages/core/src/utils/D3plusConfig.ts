@@ -3716,14 +3716,17 @@ export interface D3plusConfig {
       period aggregate with the chart's usual `aggs` (summed, by default),
       and the timeline, the axes, and the tooltips read one date per
       period. Weeks start on the first day of the week in the chart's
-      `locale`, and an axis in UTC floors in UTC. Only keys given as
-      strings are floored.
+      `locale`, and an axis in UTC floors in UTC. Keys and accessors both
+      floor (an accessor's Dates are floored as it returns them), within
+      the draw only: `data()` returns the rows as given.
 
       Setting it also adds an "Interval" row of buttons to the chart's
       `controls`, offering the periods that split the chart's dates into
       more than one period, for the viewer to switch between (see
-      `timeIntervalConfig`). Changing the period clears the timeline's
-      selection and `timeFilter`. Defaults to `false`.
+      `timeIntervalConfig`). Changing the period keeps the timeline's
+      selection and `timeFilter`, widened out to whole periods of the new
+      one; a selection that then covers every period goes back to the
+      chart's default. Defaults to `false`.
       @example
 {time: "date", x: "date", y: "sales", timeInterval: "month"}
   */

@@ -279,9 +279,9 @@ When `color` is a category that isn't one of the `groupBy` levels, here each cou
 
 ## Time interval
 
-`timeInterval` rolls dates up to a `"day"`, `"week"`, `"month"`, `"quarter"`, or `"year"` before the rows aggregate: here two years of daily sales sum to one point per store per month. It floors the `time` key and every axis that plots dates, so the axis, the tooltip, and the timeline read one date per period. Weeks start on the first day of the week in the chart's `locale` (Monday for `"es-ES"`), and an axis in UTC floors in UTC.
+`timeInterval` rolls dates up to a `"day"`, `"week"`, `"month"`, `"quarter"`, or `"year"` before the rows aggregate: here two years of daily sales sum to one point per store per month. It floors the `time` key and every axis that plots dates, keys and accessors alike, so the axis, the tooltip, and the timeline read one date per period; `data()` still returns your rows as given. Weeks start on the first day of the week in the chart's `locale` (Monday for `"es-ES"`), and an axis in UTC floors in UTC.
 
-Setting it also adds an **Interval** switcher to the chart's [controls](/core/charts/viz/#controls), offering each period that splits the dates into more than one. It sits in the "More Controls" (⋯) menu unless `controlsConfig.position` says otherwise; `timeIntervalConfig: {position: "top-left"}` places it on its own, `intervals: ["month", "quarter"]` picks the periods it offers, and `control: false` leaves it out. Switching periods clears the timeline's selection.
+Setting it also adds an **Interval** switcher to the chart's [controls](/core/charts/viz/#controls), offering each period that splits the dates into more than one. It sits in the "More Controls" (⋯) menu unless `controlsConfig.position` says otherwise; `timeIntervalConfig: {position: "top-left"}` places it on its own, `intervals: ["month", "quarter"]` picks the periods it offers, and `control: false` leaves it out. Switching periods keeps the timeline's selection, widened out to whole periods of the new one (May through August by month is Q2 through Q3 by quarter); one that then covers every period goes back to the chart's default.
 
 <Playground chart="LinePlot" code={timeInterval} controls={[]} height={340} />
 

@@ -2911,7 +2911,9 @@ export {linkLegendEmpty, linkLegendIds} from "./src/charts/viz/linkLegend.js";
 export {backgroundClicked} from "./src/charts/viz/backgroundClick.js";
 export {
   applyTimeInterval,
+  asDate,
   chartWeekStart,
+  flooredKey,
   floorRows,
   isTimeInterval,
   offeredIntervals,
@@ -2921,7 +2923,17 @@ export {
   timeIntervalFields,
   timeIntervalOf,
   timeIntervalSource,
+  wrapAccessor,
 } from "./src/charts/viz/timeInterval.js";
+export type {
+  TimeIntervalField,
+  TimeIntervalSlot,
+} from "./src/charts/viz/timeInterval.js";
+export {
+  mapTimeSelection,
+  pickedPeriods,
+} from "./src/charts/viz/timeIntervalRange.js";
+export type {TimeIntervalState} from "./src/charts/viz/timeIntervalState.js";
 export type {
   TimeIntervalConfig,
   TimeIntervalName,

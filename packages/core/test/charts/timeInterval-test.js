@@ -6,6 +6,7 @@ import {
   applyTimeInterval,
   chartWeekStart,
   floorRows,
+  flooredKey,
   isTimeInterval,
   offeredIntervals,
   periodCount,
@@ -14,12 +15,17 @@ import {
   timeIntervalFields,
   timeIntervalOf,
   timeIntervalSource,
+  wrapAccessor,
 } from "../../src/charts/viz/timeInterval.ts";
 import {
   isTimeIntervalControl,
   TIME_INTERVAL_LABELS,
   timeIntervalControl,
 } from "../../src/charts/drawSteps/timeIntervalControl.ts";
+import {
+  mapTimeSelection,
+  pickedPeriods,
+} from "../../src/charts/viz/timeIntervalRange.ts";
 import {
   chartControls,
   currentControlValue,
@@ -110,7 +116,11 @@ it("floorRows copies the rows it floors and leaves the rest", () => {
     {date: null, sales: 2},
     {date: "not a date", sales: 3},
   ];
-  const out = floorRows(rows, new Map([["date", true]]), "month");
+  const out = floorRows(
+    rows,
+    [{slots: ["time"], key: "date", utc: true}],
+    "month",
+  );
   assert.deepStrictEqual(out[0], {
     date: new Date(Date.UTC(2024, 4, 1)),
     sales: 1,
@@ -119,11 +129,7 @@ it("floorRows copies the rows it floors and leaves the rest", () => {
   assert.strictEqual(rows[0].date, "2024-05-15", "the row itself is untouched");
   assert.strictEqual(out[1], rows[1]);
   assert.strictEqual(out[2], rows[2]);
-  assert.strictEqual(
-    floorRows(rows, new Map(), "month"),
-    rows,
-    "nothing to floor",
-  );
+  assert.strictEqual(floorRows(rows, [], "month"), rows, "nothing to floor");
 });
 
 it("periodCount counts the periods holding a date", () => {
@@ -139,13 +145,23 @@ it("chartWeekStart reads the locale's first day of the week", () => {
   assert.strictEqual(chartWeekStart({schema: {locale: "es-ES"}}), 1);
 });
 
+/** A field's shape, without its accessor. */
+const shape = fields =>
+  fields.map(({slots, key, read, utc}) => ({
+    slots,
+    ...(key ? {key} : {read: typeof read}),
+    utc,
+  }));
+
 it("timeIntervalFields: the time key, and the Plot axes that plot dates", () => {
   const viz = line(daily(2));
-  assert.deepStrictEqual([...timeIntervalFields(viz)], [["date", false]]);
+  assert.deepStrictEqual(shape(timeIntervalFields(viz)), [
+    {slots: ["time", "x"], key: "date", utc: false},
+  ]);
   viz.xConfig({scale: "utc"});
   assert.deepStrictEqual(
-    [...timeIntervalFields(viz)],
-    [["date", true]],
+    shape(timeIntervalFields(viz)),
+    [{slots: ["time", "x"], key: "date", utc: true}],
     "a UTC axis",
   );
   const own = new LinePlot()
@@ -154,13 +170,63 @@ it("timeIntervalFields: the time key, and the Plot axes that plot dates", () => 
     .y("v");
   own._data = [{d: new Date(0), v: 1}];
   assert.deepStrictEqual(
-    [...timeIntervalFields(own)],
-    [["d", false]],
+    shape(timeIntervalFields(own)),
+    [{slots: ["x"], key: "d", utc: false}],
     "an axis of Dates",
   );
   const tree = new Treemap().time("date");
   tree._data = daily(1);
-  assert.deepStrictEqual([...timeIntervalFields(tree)], [["date", false]]);
+  assert.deepStrictEqual(shape(timeIntervalFields(tree)), [
+    {slots: ["time"], key: "date", utc: false},
+  ]);
+});
+
+it("timeIntervalFields: accessors, one field for an accessor two share", () => {
+  const read = d => new Date(d.year, d.month - 1, 15);
+  const viz = new LinePlot().time(read).x(read).y("v");
+  viz._data = [{year: 2024, month: 5, v: 1}];
+  const fields = timeIntervalFields(viz);
+  assert.deepStrictEqual(shape(fields), [
+    {slots: ["time", "x"], read: "function", utc: false},
+  ]);
+  assert.strictEqual(fields[0].read, read);
+});
+
+it("flooredKey names an internal key per accessor", () => {
+  assert.strictEqual(flooredKey("x"), "__d3plusInterval_x");
+  assert.strictEqual(flooredKey("time"), "__d3plusInterval_time");
+});
+
+it("wrapAccessor reads a copy's floored Date, and floors other rows", () => {
+  const read = d => d.when;
+  const floored = new Date(2024, 0, 1);
+  const wrapped = wrapAccessor(
+    read,
+    "__k",
+    d => new Date(d.getFullYear(), 0, 1),
+  );
+  assert.strictEqual(wrapped({when: "2024-06-01", __k: floored}, 0), floored);
+  assert.deepStrictEqual(
+    wrapped({when: new Date(2023, 5, 3)}, 0),
+    new Date(2023, 0, 1),
+  );
+  assert.strictEqual(wrapped({when: "n/a"}, 0), "n/a", "not a date");
+});
+
+it("floorRows keeps an accessor's floored Date under its key", () => {
+  const rows = [{year: 2024, month: 5}, {year: 2024}];
+  const read = d => (d.month ? new Date(d.year, d.month - 1, 20) : undefined);
+  const out = floorRows(
+    rows,
+    [{slots: ["x", "time"], read, utc: false}],
+    "month",
+  );
+  assert.deepStrictEqual(out[0], {
+    year: 2024,
+    month: 5,
+    __d3plusInterval_x: new Date(2024, 4, 1),
+  });
+  assert.strictEqual(out[1], rows[1], "no date to floor");
 });
 
 it("applyTimeInterval floors the rows for a draw, and puts them back", () => {
@@ -192,7 +258,7 @@ it("applyTimeInterval floors the rows for a draw, and puts them back", () => {
   assert.strictEqual(
     viz.schema.timeFilter,
     false,
-    "a new period drops timeFilter",
+    "a selection that covers every period goes back to the default",
   );
   assert.strictEqual(viz._timelineSelection, false);
 
@@ -300,4 +366,122 @@ it("the switcher follows the chart's own controls and keeps to timeInterval", ()
   assert.strictEqual(currentControlValue(viz, 0), "Fast");
   viz.timeInterval(false);
   assert.strictEqual(chartControls(viz).length, 1, "gone with timeInterval");
+});
+
+it("data() returns the chart's own rows while timeInterval floors them", () => {
+  const rows = daily(40);
+  const viz = line(rows, "month");
+  applyTimeInterval(viz);
+  settleTimeInterval(viz);
+  assert.notStrictEqual(viz._data, rows, "the draw reads floored copies");
+  assert.strictEqual(viz.data(), rows);
+  assert.strictEqual(rows[5].date, "2023-01-03", "left as given");
+});
+
+it("applyTimeInterval wraps accessor time and x keys, and puts them back", () => {
+  const rows = [];
+  for (let day = 1; day <= 60; day++)
+    rows.push({
+      y: 2024,
+      m: day <= 31 ? 1 : 2,
+      d: day <= 31 ? day : day - 31,
+      v: 1,
+    });
+  const read = d => new Date(d.y, d.m - 1, d.d);
+  const viz = new LinePlot().data(rows).time(read).x(read).y("v");
+  viz._data = rows;
+  viz.timeInterval("month");
+  applyTimeInterval(viz);
+  assert.notStrictEqual(viz.schema.time, read, "wrapped");
+  assert.strictEqual(viz._x, viz.schema.time, "one wrapper for both");
+  const months = new Set(viz._data.map((d, i) => +viz._x(d, i)));
+  assert.deepStrictEqual(
+    [...months],
+    [+new Date(2024, 0, 1), +new Date(2024, 1, 1)],
+  );
+  assert.strictEqual(viz._x(viz._data[3], 3), viz.schema.time(viz._data[3], 3));
+  assert.ok(
+    rows.every(d => !("__d3plusInterval_time" in d)),
+    "rows untouched",
+  );
+  viz.timeInterval(false);
+  applyTimeInterval(viz);
+  assert.strictEqual(viz.schema.time, read);
+  assert.strictEqual(viz._x, read);
+});
+
+it("pickedPeriods: the span timeFilter keeps, to whole periods", () => {
+  const viz = line(daily(90), "month");
+  applyTimeInterval(viz);
+  assert.strictEqual(
+    pickedPeriods(viz, viz._data, "month"),
+    undefined,
+    "no filter",
+  );
+  viz.schema.timeFilter = d => +d.date === +new Date(2023, 1, 1);
+  assert.deepStrictEqual(pickedPeriods(viz, viz._data, "month"), [
+    new Date(2023, 1, 1),
+    new Date(+new Date(2023, 2, 1) - 1),
+  ]);
+  viz.schema.timeFilter = () => false;
+  assert.strictEqual(
+    pickedPeriods(viz, viz._data, "month"),
+    null,
+    "keeps nothing",
+  );
+});
+
+it("mapTimeSelection widens the span to the new periods, or goes back to the default", () => {
+  const viz = line(daily(365), "quarter");
+  applyTimeInterval(viz);
+  const span = [new Date(2023, 4, 1), new Date(+new Date(2023, 5, 1) - 1)];
+  mapTimeSelection(viz, viz._data, span, "quarter");
+  assert.deepStrictEqual(viz._timelineSelection, [
+    new Date(2023, 3, 1),
+    new Date(2023, 3, 1),
+  ]);
+  assert.ok(viz.schema.timeFilter({date: new Date(2023, 3, 1)}, 0));
+  assert.ok(!viz.schema.timeFilter({date: new Date(2023, 6, 1)}, 0));
+  mapTimeSelection(
+    viz,
+    viz._data,
+    [new Date(2022, 0, 1), new Date(2024, 0, 1)],
+    "quarter",
+  );
+  assert.strictEqual(viz._timelineSelection, false, "every period");
+  assert.strictEqual(viz.schema.timeFilter, false);
+  mapTimeSelection(viz, viz._data, null, "quarter");
+  assert.strictEqual(viz.schema.timeFilter, false, "nothing kept");
+});
+
+it("switching periods carries the timeline selection over", () => {
+  const viz = line(daily(365), "month");
+  applyTimeInterval(viz);
+  viz._timelineSelection = [new Date(2023, 1, 1), new Date(2023, 2, 1)];
+  viz.schema.timeFilter = d =>
+    d.date >= new Date(2023, 1, 1) && d.date <= new Date(2023, 2, 1);
+  viz.timeInterval("quarter");
+  applyTimeInterval(viz);
+  assert.deepStrictEqual(
+    viz._timelineSelection,
+    [new Date(2023, 0, 1), new Date(2023, 0, 1)],
+    "Feb-Mar is Q1",
+  );
+  viz.timeInterval("week");
+  applyTimeInterval(viz);
+  const [from, to] = viz._timelineSelection;
+  assert.deepStrictEqual(
+    from,
+    new Date(2023, 0, 1),
+    "Q1's first week (a Sunday)",
+  );
+  assert.deepStrictEqual(
+    to,
+    new Date(2023, 2, 26),
+    "the week holding March 31",
+  );
+  assert.strictEqual(
+    viz._data.filter(viz.schema.timeFilter).length,
+    13 * 7 * 2,
+  );
 });

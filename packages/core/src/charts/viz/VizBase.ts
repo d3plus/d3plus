@@ -29,6 +29,7 @@ import {currentSelection, setSelection} from "../drawSteps/selectActions.js";
 import type {SelectionValue} from "../drawSteps/selectActions.js";
 import type Viz from "./Viz.js";
 import type {VizFieldKey} from "./vizFields.js";
+import {timeIntervalSource} from "./timeIntervalState.js";
 import type {VizInstance} from "./vizTypes.js";
 import {isPlainObject, mergeConfigBag, resolvesReset} from "../../fluent.js";
 import type {D3plusConfig} from "../../utils/index.js";
@@ -113,7 +114,7 @@ Defaults to an empty array (`[]`).
       stopDataPolling(this as unknown as Viz);
       return this;
     }
-    return this._data;
+    return timeIntervalSource(this as unknown as VizInstance);
   }
 
   /**

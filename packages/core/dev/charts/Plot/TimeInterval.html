@@ -53,7 +53,9 @@
       </div>
       <div>
         <h3>
-          Monthly rows: the switcher offers only month, quarter, and year.
+          Monthly rows read through an accessor, with a timeline: the switcher
+          offers only month, quarter, and year, and keeps the timeline's pick,
+          widened to whole periods.
         </h3>
         <div class="chart" id="monthly"></div>
       </div>
@@ -128,12 +130,16 @@
         .title("Sales share by quarter")
         .render();
 
+      function monthOf(d) {
+        return new Date(d.year, d.month - 1, 1);
+      }
       var monthly = [];
       for (var m = 0; m < 36; m++)
         stores.forEach(function (store, k) {
           monthly.push({
             store: store,
-            month: iso(new Date(Date.UTC(2022, m, 1))),
+            year: 2022 + Math.floor(m / 12),
+            month: (m % 12) + 1,
             sales: Math.round(600 + k * 200 + random() * 300),
           });
         });
@@ -141,10 +147,9 @@
         .select("#monthly")
         .data(monthly)
         .groupBy("store")
-        .time("month")
-        .x("month")
+        .time(monthOf)
+        .x(monthOf)
         .y("sales")
-        .timeline(false)
         .timeInterval("quarter")
         .timeIntervalConfig({position: "top-right"})
         .render();
