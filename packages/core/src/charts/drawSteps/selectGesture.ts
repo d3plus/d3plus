@@ -24,7 +24,10 @@ import type {SceneNode} from "@d3plus/render";
 
 import {chartAreaRect, chartBounds} from "../features/chartGeometry.js";
 import {facetPanelAt} from "../facet/facetPanel.js";
+import {bindSvgBackgroundClick} from "../features/linkFocus.js";
 import {focusTargets} from "../viz/focusTargets.js";
+import {escapeLinkFilter} from "../viz/linkFilter.js";
+import {resolveLink} from "../viz/linkGroup.js";
 import type {FocusTarget} from "../viz/focusTargets.js";
 import {surfaceOrigin} from "../viz/pointTooltipAnchor.js";
 import {setCursor} from "../viz/setCursor.js";
@@ -331,9 +334,14 @@ function pressed(viz: VizInstance, event: PointerEvent): void {
     );
 }
 
-/** Escape clears the selection of the chart a viewer last selected in. */
+/**
+    Escape clears the selection of the chart a viewer last selected in, and
+    the marks a viewer last picked by clicking in filter mode (see
+    `escapeLinkFilter`).
+*/
 function escaped(viz: VizInstance, event: KeyboardEvent): void {
   if (event.key !== "Escape" || event.defaultPrevented) return;
+  escapeLinkFilter(viz, event);
   if (!hasSelection(viz) || !lastSelectedChart(viz)) return;
   clearSelection(viz, event);
 }
@@ -357,6 +365,8 @@ export function syncSelectSurface(viz: VizInstance, unbind = false): void {
     state = viz._selectSurface = undefined;
   }
   if (!el) return;
+  // In filter mode, a click on no mark clears the chart's picked marks.
+  if (resolveLink(viz)?.filter) bindSvgBackgroundClick(viz);
   if (!state) {
     state = viz._selectSurface = {el};
     select(el).on(`pointerdown.${NS}`, (e: PointerEvent) => pressed(viz, e));

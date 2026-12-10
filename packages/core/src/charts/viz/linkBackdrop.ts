@@ -52,8 +52,8 @@ const PAINT_STATE = [
 
 /**
     A filtered chart's rows without its link group's filter: the legend rows
-    (so its legend keeps every group) and, when it draws a backdrop, the
-    rows the backdrop draws. Undefined while nothing filters it.
+    (so its legend keeps every group), the rows it would draw, and whether
+    it draws them as a backdrop. Undefined while nothing filters it.
     @param viz The chart.
     @param drawDepth The draw's depth.
     @param id The draw's id accessor.
@@ -64,20 +64,20 @@ export function unlinkedRows(
   drawDepth: number,
   id: (d: DataPoint, i: number) => DataPoint[keyof DataPoint],
   timeFilter: TimeFilterFn | undefined,
-): {legendData: DataPoint[]; rows?: DataPoint[]} | undefined {
+): {legendData: DataPoint[]; rows: DataPoint[]; backdrop: boolean} | undefined {
   if (!viz._data.length || !linkRowFilter(viz)) return undefined;
   const out: VizPreDrawResult = {};
   computeFilteredData(viz, out, drawDepth, id, timeFilter, viz._data, false);
   const legendData = out.legendData ?? [];
-  const backdrop =
-    resolveLink(viz)?.backdrop &&
-    !viz._filterApplied &&
-    typeof viz._paint === "function";
-  if (!backdrop) return {legendData};
   let rows = out.filteredData ?? [];
   if (out._thresholdTree && viz._thresholdFunction)
     rows = viz._thresholdFunction(rows, out._thresholdTree, legendData);
-  return {legendData, rows};
+  const backdrop = Boolean(
+    resolveLink(viz)?.backdrop &&
+    !viz._filterApplied &&
+    typeof viz._paint === "function",
+  );
+  return {legendData, rows, backdrop};
 }
 
 /**
@@ -101,6 +101,8 @@ export function drawWithLinkBackdrop(
   viz._filteredData = rows;
   draw();
   const base = viz._plotPaintBase?.pCtx;
+  // The legend stands aside for along labels as the unfiltered draw's say.
+  const counted = viz._alongStats && {...viz._alongStats};
   const scales = share(viz, [rows, filtered]);
   viz._filteredData = filtered;
   viz._margin = start.margin;
@@ -113,6 +115,7 @@ export function drawWithLinkBackdrop(
     draw();
   } finally {
     viz._plotFacetScales = own;
+    if (counted && viz._alongStats) Object.assign(viz._alongStats, counted);
   }
 }
 
@@ -137,6 +140,8 @@ export function linkBackdropNodes(
     if (pCtx[key] !== undefined) Object.assign(zoom, {[key]: pCtx[key]});
   const state = viz as unknown as Record<string, unknown>;
   const saved = PAINT_STATE.map(key => state[key]);
+  // The backdrop's labels don't count toward the legend's along labels.
+  viz._alongStats = undefined;
   viz._linkBackdropCtx = undefined;
   let nodes: SceneNode[];
   try {

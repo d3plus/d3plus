@@ -66,12 +66,14 @@ mirroring that interaction.
 
 With `filter: true` in the object form, picking rows in one chart filters the
 others instead of dimming them: a box or lasso selection, or a click on a
-mark (Shift+click adds or removes marks, and clicking the only picked mark
-clears it). Lasso countries in the scatter plot and the bars keep only those
+mark (Shift+click adds or removes marks; clicking the only picked mark, a
+click on no mark within the chart area, or Escape clears them). Lasso countries in the scatter plot and the bars keep only those
 countries; click a bar and the scatter keeps only that country. Rows match by
 `by`, and only charts that both set `filter: true` filter each other (others
 in the group keep mirroring as dims). A chart is never filtered by its own
-pick, and a chart picked from in two charts keeps the rows both keep.
+pick, and a chart picked from in two charts keeps the rows both keep. A
+filtered chart's legend keeps every entry, so it holds still, and fades the
+entries left with no rows; they stay clickable.
 
 A filtered Plot draws its unfiltered marks behind the filtered ones, gray and
 faded like [small multiples' context](#small-multiples), on axes that keep

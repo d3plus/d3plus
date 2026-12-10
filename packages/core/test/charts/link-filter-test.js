@@ -19,10 +19,21 @@ import {
   unregisterLink,
 } from "../../internal.ts";
 import {
+  clearLinkFilterPick,
+  escapeLinkFilter,
+  linkFilterBackgroundClick,
+} from "../../src/charts/viz/linkFilter.ts";
+import {backgroundClicked} from "../../src/charts/viz/backgroundClick.ts";
+import {
+  linkLegendEmpty,
+  linkLegendIds,
+} from "../../src/charts/viz/linkLegend.ts";
+import {
   computeFilteredData,
   dataFilter,
 } from "../../src/charts/pipeline/preDrawData.ts";
 import {themeLight} from "../../src/utils/theme.ts";
+import {rowLegend} from "../../src/charts/features/sharedFields.ts";
 
 useJsdom();
 
@@ -308,7 +319,7 @@ it("dataFilter and computeFilteredData leave out the link filter on request", ()
   assert.strictEqual(unlinked.filteredData.length, 4);
 });
 
-it("unlinkedRows: the legend rows always, the backdrop rows for a Plot", () => {
+it("unlinkedRows: the legend rows and unfiltered rows, a backdrop for a Plot", () => {
   reset();
   const bar = make(BarChart, filterLink);
   bar.schema.groupBy = [d => d.country];
@@ -321,10 +332,14 @@ it("unlinkedRows: the legend rows always, the backdrop rows for a Plot", () => {
   const out = unlinkedRows(bar, 0, bar._id, undefined);
   assert.strictEqual(out.legendData.length, 4);
   assert.strictEqual(out.rows.length, 4);
+  assert.strictEqual(out.backdrop, true);
   bar.schema.link = {...filterLink, filterBackdrop: false};
-  assert.strictEqual(unlinkedRows(bar, 0, bar._id, undefined).rows, undefined);
+  const plain = unlinkedRows(bar, 0, bar._id, undefined);
+  assert.strictEqual(plain.backdrop, false);
+  assert.strictEqual(plain.rows.length, 4, "the rows it would draw");
   const tree = make(Treemap, filterLink);
   tree.schema.groupBy = [d => d.country];
+  tree._drawDepth = 0;
   setLinkFilter(tree, {}, new Set(["Chile"]));
   const own = unlinkedRows(tree, 0, tree._id, undefined);
   assert.strictEqual(
@@ -332,7 +347,7 @@ it("unlinkedRows: the legend rows always, the backdrop rows for a Plot", () => {
     4,
     "a Treemap's legend keeps every group",
   );
-  assert.strictEqual(own.rows, undefined, "but it draws no backdrop");
+  assert.strictEqual(own.backdrop, false, "but it draws no backdrop");
 });
 
 it("drawWithLinkBackdrop draws the unfiltered rows first, then the filtered on shared scales", () => {
@@ -414,6 +429,8 @@ it("linkBackdropNodes paints the unfiltered context faded and inert, at the zoom
   );
   viz._linkBackdropCtx = {data: "full", xDomain: [0, 1]};
   viz._previousShapes = ["Bar"];
+  const stats = {series: 1, requested: 1, placed: 1};
+  viz._alongStats = stats;
   let seen;
   const nodes = linkBackdropNodes(
     viz,
@@ -426,6 +443,7 @@ it("linkBackdropNodes paints the unfiltered context faded and inert, at the zoom
         "no backdrop within the backdrop",
       );
       viz._previousShapes = ["Line"];
+      assert.strictEqual(viz._alongStats, undefined, "its labels go uncounted");
       return [
         {
           type: "rect",
@@ -448,6 +466,7 @@ it("linkBackdropNodes paints the unfiltered context faded and inert, at the zoom
     ["Bar"],
     "its paint leaves no state behind",
   );
+  assert.strictEqual(viz._alongStats, stats);
   assert.strictEqual(nodes.length, 1);
   assert.strictEqual(nodes[0].key, LINK_BACKDROP_KEY);
   assert.strictEqual(nodes[0].interactive, false);
@@ -466,4 +485,113 @@ it("linkBackdropNodes paints the unfiltered context faded and inert, at the zoom
     "off",
   );
   reset();
+});
+
+/** A filter-mode chart with a clicked pick, laid out 100x100 at (10, 20). */
+function picked() {
+  reset();
+  const viz = make(BarChart, filterLink);
+  const peer = make(Treemap, filterLink);
+  viz._margin = {top: 20, right: 0, bottom: 0, left: 10};
+  viz.schema.width = 110;
+  viz.schema.height = 120;
+  clickLinkFilter(viz, rows[0], 0);
+  return {viz, peer};
+}
+
+it("clearLinkFilterPick clears a filter-mode chart's active marks", () => {
+  const {viz, peer} = picked();
+  assert.strictEqual(clearLinkFilterPick(viz), true);
+  assert.strictEqual(viz._active, false);
+  assert.strictEqual(peer._linkFilters.size, 0);
+  assert.strictEqual(clearLinkFilterPick(viz), false, "nothing to clear");
+  const plain = make(LinePlot, "plain");
+  plain._active = () => true;
+  assert.strictEqual(clearLinkFilterPick(plain), false, "only in filter mode");
+});
+
+it("escapeLinkFilter clears the pick a viewer last clicked", () => {
+  const {viz, peer} = picked();
+  const other = make(BarChart, filterLink);
+  const key = k => ({key: k, defaultPrevented: false});
+  assert.strictEqual(escapeLinkFilter(viz, key("Enter")), false);
+  assert.strictEqual(
+    escapeLinkFilter(other, key("Escape")),
+    false,
+    "not this chart's",
+  );
+  assert.strictEqual(
+    escapeLinkFilter(viz, {key: "Escape", defaultPrevented: true}),
+    false,
+    "taken by something else",
+  );
+  assert.strictEqual(escapeLinkFilter(viz, key("Escape")), true);
+  assert.strictEqual(viz._active, false);
+  assert.strictEqual(peer._linkFilters.size, 0);
+  assert.strictEqual(escapeLinkFilter(viz, key("Escape")), false, "once");
+});
+
+it("linkFilterBackgroundClick clears on a click in the chart area", () => {
+  let {viz} = picked();
+  assert.strictEqual(linkFilterBackgroundClick(viz, [5, 50]), false, "outside");
+  assert.strictEqual(
+    linkFilterBackgroundClick(viz, [50, 50], {shiftKey: true}),
+    false,
+    "Shift held",
+  );
+  viz._selectTool = "lasso";
+  assert.strictEqual(
+    linkFilterBackgroundClick(viz, [50, 50]),
+    false,
+    "a select tool is on",
+  );
+  viz._selectTool = undefined;
+  assert.strictEqual(linkFilterBackgroundClick(viz, [50, 50]), true);
+  assert.strictEqual(viz._active, false);
+  ({viz} = picked());
+  let reset = 0;
+  viz._backgroundClick = () => reset++;
+  backgroundClicked(viz, [50, 50]);
+  assert.strictEqual(reset, 1, "the chart's own handler runs too");
+  assert.strictEqual(viz._active, false);
+});
+
+it("linkLegendIds and linkLegendEmpty: entries with no rows left fade", () => {
+  reset();
+  const viz = make(BarChart, filterLink);
+  assert.strictEqual(linkLegendEmpty(viz, rows[0], 0), false, "not filtered");
+  viz._linkLegendIds = linkLegendIds(viz, rows.slice(0, 2));
+  assert.deepStrictEqual([...viz._linkLegendIds], ["Brazil", "Chile"]);
+  assert.strictEqual(linkLegendEmpty(viz, rows[0], 0), false);
+  assert.strictEqual(linkLegendEmpty(viz, rows[2], 2), true);
+  assert.strictEqual(
+    linkLegendEmpty(viz, {country: ["Spain", "Chile"]}, 0),
+    false,
+    "an entry merging ids keeps any",
+  );
+  assert.strictEqual(
+    linkLegendEmpty(viz, {country: "Spain", _isAggregation: true}, 0),
+    false,
+    "a threshold bucket",
+  );
+});
+
+it("rowLegend reads a filtered chart's unfiltered rows", () => {
+  const viz = {
+    schema: {legend: () => true},
+    _filteredData: rows.slice(0, 2),
+  };
+  const legend = rowLegend(viz);
+  assert.strictEqual(
+    legend({}, rows.slice(0, 2)),
+    false,
+    "rows name themselves",
+  );
+  viz._linkUnfilteredRows = rows;
+  assert.strictEqual(
+    legend({}, rows.slice(0, 2)),
+    true,
+    "two entries for the four rows it would draw",
+  );
+  assert.strictEqual(legend({}, rows), false);
 });

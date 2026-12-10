@@ -2892,8 +2892,11 @@ export {
 export type {LinkKind, ResolvedLink} from "./src/charts/viz/linkGroup.js";
 export {
   broadcastLinkFilter,
+  clearLinkFilterPick,
   clickLinkFilter,
+  escapeLinkFilter,
   joinLinkFilters,
+  linkFilterBackgroundClick,
   linkFilterSource,
   linkRowFilter,
   setLinkFilter,
@@ -2904,6 +2907,8 @@ export {
   linkBackdropNodes,
   unlinkedRows,
 } from "./src/charts/viz/linkBackdrop.js";
+export {linkLegendEmpty, linkLegendIds} from "./src/charts/viz/linkLegend.js";
+export {backgroundClicked} from "./src/charts/viz/backgroundClick.js";
 export {
   applyTimeInterval,
   chartWeekStart,

@@ -74,9 +74,12 @@ export interface LinkConfig {
       selection in this chart filter the rows of every other chart in the
       group that is in filter mode too, matched through `by`, and those
       charts' own picks filter this one. Each chart is filtered by the
-      others' picks, never its own, and clearing a pick clears its filter.
-      Between two charts in filter mode, `active` filters rather than dims.
-      Defaults to `false`.
+      others' picks, never its own, and clearing a pick clears its filter:
+      a click on the only active mark, a click on no mark within the chart
+      area, or Escape clears clicked marks. Between two charts in filter
+      mode, `active` filters rather than dims. A filtered chart's legend
+      keeps every entry, fading those left with no rows. Defaults to
+      `false`.
   */
   filter?: boolean;
   /**

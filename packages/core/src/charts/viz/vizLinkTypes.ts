@@ -17,6 +17,10 @@ export interface VizLinkState {
   _linkBy?: (d: DataPoint, i: number) => unknown;
   /** The `by` keys each chart in its link group filters it to, by chart (see `linkFilter.ts`). */
   _linkFilters?: Map<VizInstance, Set<string>>;
+  /** The ids of the legend rows its link group's filters keep, while those filter it (see `linkLegend.ts`). */
+  _linkLegendIds?: Set<string>;
+  /** Its rows as they would draw without its link group's filters, while those filter it (see `linkBackdrop.ts`). */
+  _linkUnfilteredRows?: DataPoint[];
   /** Its rows as they draw without its link group's filters, while those filter it and it draws a backdrop (see `linkBackdrop.ts`). */
   _linkBackdropRows?: DataPoint[];
   /** The paint context of its unfiltered draw, which its backdrop paints from (see `linkBackdrop.ts`). */

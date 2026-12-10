@@ -12,6 +12,7 @@
 */
 import type {DataPoint} from "@d3plus/data";
 
+import {chartBounds} from "../features/chartGeometry.js";
 import {linkKeys, linkMembers, linkValues, resolveLink} from "./linkGroup.js";
 import type {VizInstance} from "./vizTypes.js";
 
@@ -116,6 +117,9 @@ export function linkRowFilter(viz: VizInstance): Predicate | undefined {
 /** The ids each `active` predicate `clickLinkFilter` made picks. */
 const clickedIds = new WeakMap<Predicate, Set<string>>();
 
+/** The chart a viewer last picked marks in by clicking, which Escape clears. */
+let lastClicked: WeakRef<VizInstance> | null = null;
+
 /**
     A click on a mark of a chart in filter mode, when the click has nothing
     to drill into: makes the mark's group the chart's `active` one (which
@@ -149,5 +153,60 @@ export function clickLinkFilter(
     clickedIds.set(predicate, next);
   }
   (viz as unknown as {active(_: Predicate | false): unknown}).active(predicate);
+  if (next.size) lastClicked = new WeakRef(viz);
+  else if (lastClicked?.deref() === viz) lastClicked = null;
   return true;
+}
+
+/**
+    Clears the `active` marks of a chart in filter mode, which clears the
+    filter they set on the rest of its link group. Returns whether there
+    was a pick to clear.
+    @param viz The chart.
+*/
+export function clearLinkFilterPick(viz: VizInstance): boolean {
+  if (!resolveLink(viz)?.filter || typeof viz._active !== "function")
+    return false;
+  if (lastClicked?.deref() === viz) lastClicked = null;
+  (viz as unknown as {active(_: false): unknown}).active(false);
+  return true;
+}
+
+/**
+    Escape clears the marks a viewer last picked by clicking, in the chart
+    they picked them in (see `clickLinkFilter`). Returns whether it cleared
+    them.
+    @param viz The chart.
+    @param event The key press.
+*/
+export function escapeLinkFilter(
+  viz: VizInstance,
+  event: KeyboardEvent,
+): boolean {
+  if (event.key !== "Escape" || event.defaultPrevented) return false;
+  if (lastClicked?.deref() !== viz) return false;
+  return clearLinkFilterPick(viz);
+}
+
+/**
+    A click on no mark within the chart area of a chart in filter mode
+    clears its picked marks (see `clearLinkFilterPick`), unless Shift is
+    held or a select tool is on (a click on no mark clears the selection
+    then). A drag that zooms, pans, or draws a box or lasso ends in no
+    click. Returns whether it cleared them.
+    @param viz The chart.
+    @param point The click, in the chart surface's coordinates.
+    @param event The click.
+*/
+export function linkFilterBackgroundClick(
+  viz: VizInstance,
+  point: [number, number],
+  event?: MouseEvent,
+): boolean {
+  if (event?.shiftKey || viz._selectTool || !viz._margin) return false;
+  const {width, height} = chartBounds(viz);
+  const {left, top} = viz._margin;
+  const [x, y] = point;
+  if (x < left || x > left + width || y < top || y > top + height) return false;
+  return clearLinkFilterPick(viz);
 }

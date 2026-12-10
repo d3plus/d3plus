@@ -25,6 +25,7 @@ import {resolveSpec} from "../pipeline/resolveSpec.js";
 import type {VizContext} from "../pipeline/stages.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {insetFrame, insetOrient, isInsetPending} from "./insetState.js";
+import {linkLegendEmpty} from "../viz/linkLegend.js";
 import type {InsetOrient} from "./insetState.js";
 import {legendCategories, legendMergesIds} from "./legendCategory.js";
 import {legendKeys, legendRows} from "./legendKeys.js";
@@ -175,12 +176,15 @@ export function paintLegend(
 ): void {
   const {legendData, legendKey, getAttr} = built;
 
+  // Hidden entries, and those a link group's filter left with no rows,
+  // draw faded.
   const hidden = (d: DataPoint, i: number): boolean => {
     let id = viz._id(d, i);
     if (Array.isArray(id)) id = id[0];
     return (
       viz._hidden.includes(id) ||
-      (viz._solo.length > 0 && !viz._solo.includes(id))
+      (viz._solo.length > 0 && !viz._solo.includes(id)) ||
+      linkLegendEmpty(viz, d, i)
     );
   };
 
