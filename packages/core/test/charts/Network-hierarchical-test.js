@@ -4,7 +4,14 @@ import {it} from "vitest";
 import {useJsdom} from "~test/jsdom.js";
 import {Network} from "../../index.ts";
 import {
+  alongLayer,
   applyNetworkLayout,
+  bendPath,
+  layerAxis,
+  networkLive,
+  nudgeNetworkNode,
+  placeLayeredNodes,
+  unpinNetworkNode,
   HIERARCHICAL_GAP_MAX,
   hierarchicalLayerGap,
   layoutDirectionOf,
@@ -127,4 +134,94 @@ it("applyNetworkLayout: linkBundle is ignored, nodes smaller than their spacing"
   assert.strictEqual(straight.points.length, 13);
   const gap = Math.abs(byId.a.y - byId.b.y);
   assert.ok(byId.a.r < gap / 2);
+});
+
+it("layerAxis: across the layers' direction, only in this layout", () => {
+  const axis = config => layerAxis(new Network().config(config));
+  assert.strictEqual(axis({layout: "hierarchical"}), "x");
+  assert.strictEqual(
+    axis({layout: "hierarchical", layoutDirection: "up"}),
+    "x",
+  );
+  assert.strictEqual(
+    axis({layout: "hierarchical", layoutDirection: "left"}),
+    "y",
+  );
+  assert.strictEqual(axis({layout: "force"}), undefined);
+});
+
+it("alongLayer: keeps the coordinate off the axis", () => {
+  const from = {x: 1, y: 2};
+  const to = {x: 10, y: 20};
+  assert.deepStrictEqual(alongLayer(to, from, "x"), {x: 10, y: 2});
+  assert.deepStrictEqual(alongLayer(to, from, "y"), {x: 1, y: 20});
+  assert.strictEqual(alongLayer(to, from, undefined), to);
+});
+
+it("bendPath: one end moves, the other stays, the middle in between", () => {
+  const path = () => [
+    [0, 0],
+    [0, 5],
+    [0, 10],
+  ];
+  const start = path();
+  bendPath(start, [4, 0], true);
+  assert.deepStrictEqual(start, [
+    [4, 0],
+    [2, 5],
+    [0, 10],
+  ]);
+  const end = path();
+  bendPath(end, [4, 0], false);
+  assert.deepStrictEqual(end, [
+    [0, 0],
+    [2, 5],
+    [4, 10],
+  ]);
+  const still = path();
+  bendPath(still, [0, 0], true);
+  assert.deepStrictEqual(still, path());
+});
+
+it("placeLayeredNodes: a dropped node on its layer, its links following", () => {
+  const first = layout();
+  const b = first.byId.b;
+  const state = networkLive(first.chart);
+  assert.strictEqual(state.positions.get("b").x, b.x);
+  assert.deepStrictEqual(state.laid.get("b"), {x: b.x, y: b.y});
+  // Dropped 40px right and 30px down: only the move along the layer counts.
+  state.pinned.set("b", {x: b.x + 40, y: b.y + 30});
+  const chart = first.chart;
+  const laid = runStages({viz: chart}, [applyNetworkLayout]).shapeData;
+  const moved = laid.find(n => n.id === "b");
+  assert.strictEqual(moved.x, b.x + 40);
+  assert.strictEqual(moved.y, b.y);
+  const ab = chart.ctx.networkCtx.links.find(
+    l => l.source.id === "a" && l.target.id === "b",
+  );
+  assert.deepStrictEqual(ab.points.at(-1), [moved.x, moved.y]);
+  assert.deepStrictEqual(ab.points[0], [first.byId.a.x, first.byId.a.y]);
+  // Kept inside the chart.
+  state.pinned.set("b", {x: 9999, y: b.y});
+  const far = runStages({viz: chart}, [applyNetworkLayout]).shapeData;
+  const edge = far.find(n => n.id === "b");
+  assert.strictEqual(edge.x, 600 - edge.r);
+  // Not in small multiples.
+  chart._facetStep = "panel";
+  const before = new Map(state.positions);
+  placeLayeredNodes(chart, [], new Map(), {width: 1, height: 1});
+  assert.deepStrictEqual(state.positions, before);
+});
+
+it("nudgeNetworkNode and unpinNetworkNode: along the layer, then home", () => {
+  const {chart, byId} = layout({layoutDirection: "right"});
+  chart._sceneRenderer = undefined;
+  const b = byId.b;
+  assert.ok(nudgeNetworkNode(chart, "b", [10, 10]));
+  const state = networkLive(chart);
+  assert.deepStrictEqual(state.pinned.get("b"), {x: b.x, y: b.y + 10});
+  // Straight across the layers, it doesn't move.
+  assert.strictEqual(nudgeNetworkNode(chart, "b", [10, 0]), false);
+  assert.ok(unpinNetworkNode(chart, "b"));
+  assert.deepStrictEqual(state.positions.get("b"), {x: b.x, y: b.y});
 });

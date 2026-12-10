@@ -2621,7 +2621,8 @@ export interface D3plusConfig {
       `target` (see `layoutDirection`), with few crossings: links that
       close a cycle run back against the flow, links that span several
       layers curve through the layers between, and unlinked parts sit side
-      by side. Nodes can't be dragged in it, `linkBundle` is ignored, and
+      by side. A node drags along its layer only and stays where it is
+      dropped, its links bending to follow, `linkBundle` is ignored, and
       clusters color the nodes without naming them on the chart.
   */
   layout?: "force" | "circle" | "hierarchical";

@@ -4024,6 +4024,12 @@ export {
   placeNetworkLoops,
 } from "./src/charts/Network/networkLoops.js";
 export {
+  alongLayer,
+  bendPath,
+  layerAxis,
+  placeLayeredNodes,
+} from "./src/charts/Network/hierarchicalDrag.js";
+export {
   collapseClusters,
   collapsedCluster,
   collapsedRadius,

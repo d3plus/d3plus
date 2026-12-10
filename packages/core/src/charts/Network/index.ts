@@ -408,7 +408,6 @@ export const networkDef: ChartDefinition = {
     const draggable = () =>
       viz.schema.nodeDrag !== false &&
       viz.schema.layout !== "circle" &&
-      viz.schema.layout !== "hierarchical" &&
       !viz._facetPanels?.length;
     installNodeKeys(viz, {
       nodeAt: key => drag.nodeAt({key}),
@@ -511,7 +510,8 @@ export const networkDef: ChartDefinition = {
         curve through the layers between, the order within each layer keeps
         links from crossing where it can, and unlinked parts of the network
         sit side by side, nodes with no links in rows after the last layer.
-        Nodes can't be dragged in it, `linkBundle` is ignored, and clusters
+        A node drags along its layer only and stays where it is dropped,
+        its links bending to follow, `linkBundle` is ignored, and clusters
         color the nodes without naming them on the chart.
         @type {"force" | "circle" | "hierarchical"}
     */

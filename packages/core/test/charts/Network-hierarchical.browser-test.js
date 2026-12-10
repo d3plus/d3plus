@@ -7,7 +7,8 @@ import {render} from "~test/browser/render.js";
     Network's `layout: "hierarchical"` in real Chromium, on both renderers:
     the nodes in layers, links curving through the layers between their
     ends with arrowheads and labels, no cluster names on the chart, nodes
-    that can't be dragged, and hover and click focus still working.
+    that drag along their layer only, and hover and click focus still
+    working.
 */
 
 const body = `
@@ -111,7 +112,7 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(drawn.focus, "b");
   });
 
-  it(`Network hierarchical (${renderer}): a node can't be dragged`, () =>
+  it(`Network hierarchical (${renderer}): a node drags along its layer only`, () =>
     withPage(
       "<div id='viz' style='width:640px;height:420px'></div>",
       async page => {
@@ -124,9 +125,16 @@ for (const renderer of ["svg", "canvas"]) {
             const surface = document.querySelector("#viz canvas, #viz svg");
             const rect = surface.getBoundingClientRect();
             const t = viz._chartTransform || {x: 0, y: 0};
+            const links = viz.ctx.networkCtx.links.filter(
+              l => l.source.id === "b" || l.target.id === "b",
+            );
+            const linkEnds = links.map(l =>
+              l.source.id === "b" ? l.points[0] : l.points.at(-1),
+            );
             return {
               cx: node.cx,
               cy: node.cy,
+              linkEnds,
               x: rect.left + t.x + node.cx,
               y: rect.top + t.y + node.cy,
               pinned: viz.ctx.networkLive?.pinned?.size ?? 0,
@@ -154,9 +162,16 @@ for (const renderer of ["svg", "canvas"]) {
         await page.mouse.up();
         await page.waitForTimeout(50);
         const after = await at();
-        assert.strictEqual(after.cx, before.cx);
-        assert.strictEqual(after.cy, before.cy);
-        assert.strictEqual(after.pinned, 0);
+        assert.ok(Math.abs(after.cx - before.cx - 60) < 1, `${after.cx}`);
+        assert.strictEqual(after.cy, before.cy, "stays on its layer");
+        assert.strictEqual(after.pinned, 1);
+        // Its links follow it.
+        assert.ok(
+          after.linkEnds.every(
+            ([x, y]) => Math.hypot(x - after.cx, y - after.cy) < 1,
+          ),
+          JSON.stringify(after.linkEnds),
+        );
       },
       {},
     ));

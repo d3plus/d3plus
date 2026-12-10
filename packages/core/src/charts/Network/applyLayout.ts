@@ -39,6 +39,7 @@ import {
 } from "./circleLayout.js";
 import type {GraphLink, GraphNode} from "./graph.js";
 import {collapseClusters, collapsedCluster} from "./clusterCollapse.js";
+import {placeLayeredNodes} from "./hierarchicalDrag.js";
 import type {CircleNetwork} from "./circleLayout.js";
 import {
   HIERARCHICAL_NODE_SHARE,
@@ -580,6 +581,11 @@ export const applyNetworkLayout: TransformStage = ({viz}) => {
     keepNodesInside(shown.nodes, shown.links, width, height, paths)
   )
     placeNetworkLoops(shown.nodes, shown.links);
+  // Dropped nodes move along their layers, their links bending to follow.
+  if (layered) {
+    placeLayeredNodes(v, nodes, layered, {width, height});
+    placeNetworkLoops(nodes, links);
+  }
   if (!circle && !layered) rememberPositions(v, nodes);
   if (circle) placeCircleNetworkLabels(v, nodes, links, circle.circle);
   // The hierarchical layout's links follow its layers, unbundled.
