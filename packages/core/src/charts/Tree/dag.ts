@@ -3,7 +3,9 @@
     more than one parent at its level (the same `id` in rows with different
     `parent` values, for `groupBy: ["parent", "id"]`) is one node with a
     link to each parent, and the nodes are laid out in layers, one per
-    level, by the layered layout Network's `"hierarchical"` layout uses.
+    level, by the layered layout Network's `"hierarchical"` layout uses,
+    and its links are routed the way that layout's are (see
+    `routeLayeredEdges`).
 */
 
 import {merge} from "@d3plus/data";
@@ -11,6 +13,9 @@ import type {DataPoint} from "@d3plus/data";
 
 import {stampDepth} from "../features/depthKey.js";
 import {layeredLayout} from "../features/layeredLayout.js";
+import {routeLayeredEdges} from "../features/orthogonalRoutes.js";
+import {polylinePath, trimPolyline} from "../features/polyline.js";
+import type {Point} from "../features/polyline.js";
 import {AGGREGATE_INDEX, rowIndex} from "../features/rowIndex.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {nodeId} from "./keys.js";
@@ -162,4 +167,56 @@ export function layoutSharedNodes<T extends DagNode>(
   );
   sorted.forEach((d, i) => (d.i = i));
   return sorted;
+}
+
+/**
+    Each link's route (see `routeLayeredEdges`), from its parent's center
+    to its child's, by the link's key.
+    @param viz The Tree.
+    @param links The links, between laid-out nodes.
+    @param vertical Whether the levels run down (else right).
+    @param reach How far a node, and its label, reach from its center
+    toward the node at the link's other end.
+*/
+export function routeSharedLinks<T extends DagNode>(
+  viz: VizInstance,
+  links: readonly DagLink<T>[],
+  vertical: boolean,
+  reach: (d: T, end: "parent" | "child") => number = () => 0,
+): Map<string, Point[]> {
+  const routes = routeLayeredEdges(
+    links.map(l => ({
+      points: [
+        [l.parent.x ?? 0, l.parent.y ?? 0],
+        [l.child.x ?? 0, l.child.y ?? 0],
+      ],
+      source: dagKey(viz, l.parent),
+      target: dagKey(viz, l.child),
+      sourceReach: reach(l.parent, "parent"),
+      targetReach: reach(l.child, "child"),
+    })),
+    vertical ? "x" : "y",
+  );
+  return new Map(links.map((l, k) => [l.key, routes[k].points]));
+}
+
+/**
+    A routed link's path, from its child to its parent, relative to the
+    child's center, cut back `reach.child` and `reach.parent` pixels from
+    each end so it meets their outlines.
+    @param route The link's route, from its parent's center to its child's.
+    @param child The child's center.
+    @param reach How far out from each center the link starts and ends.
+*/
+export function sharedLinkD(
+  route: readonly Point[],
+  [cx, cy]: Point,
+  reach: {child: number; parent: number},
+): string {
+  const line = trimPolyline(
+    route.map(([x, y]) => [x - cx, y - cy] as Point).reverse(),
+    reach.child,
+    reach.parent,
+  );
+  return polylinePath(line);
 }

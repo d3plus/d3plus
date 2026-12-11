@@ -5,7 +5,8 @@ import {render} from "~test/browser/render.js";
 /**
     A Tree with an id under more than one parent, in real Chromium on both
     renderers: with `multiParent`, the shared node drawn once with a link
-    from each parent, every scene key unique, and the shared node's tooltip
+    from each parent routed square through the levels, every scene key
+    unique, and the shared node's tooltip
     and accessible name read as its own; without it, drawn under each
     parent.
 */
@@ -53,6 +54,7 @@ const draw = async ({renderer, orient, multiParent = true}) => {
     keys,
     circles: all.filter(n => n.type === "circle").length,
     links: all.filter(n => /^tree-link-/.test(`${n.key}`)).map(n => n.key),
+    linkDs: all.filter(n => /^tree-link-/.test(`${n.key}`)).map(n => n.d),
     aria: app.aria.label,
     title: title ? title.textContent : null,
   };
@@ -73,6 +75,8 @@ for (const renderer of ["svg", "canvas"])
       assert.ok(drawn.links.includes("tree-link-platform-auth"));
       assert.ok(drawn.links.includes("tree-link-mobile-auth"));
       assert.strictEqual(drawn.links.length, 9);
+      // Routed square through the levels, not curved.
+      assert.ok(drawn.linkDs.every(d => /L/.test(d) && !/C/.test(d)));
       assert.strictEqual(drawn.aria, "app.");
       assert.strictEqual(drawn.title, "app");
     });
@@ -86,4 +90,8 @@ for (const renderer of ["svg", "canvas"])
     });
     assert.ok(drawn.circles > 9, `${drawn.circles} circles`);
     assert.ok(!drawn.links.includes("tree-link-eng-mobile"));
+    assert.ok(
+      drawn.linkDs.every(d => /C/.test(d)),
+      "curved links",
+    );
   });

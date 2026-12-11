@@ -9,7 +9,9 @@ import {
   hasSharedNodes,
   layoutSharedNodes,
   mergeSharedNodes,
+  routeSharedLinks,
   runStages,
+  sharedLinkD,
 } from "../../internal.ts";
 
 useJsdom();
@@ -171,6 +173,73 @@ it("Tree: a shared id draws once, linked to every parent", () => {
       .sort((p, q) => p - q);
     for (let k = 1; k < xs.length; k++) assert.ok(xs[k] - xs[k - 1] > 20);
   }
+});
+
+it("routeSharedLinks: each link routed from its parent to its child", () => {
+  const chart = new Tree().config({data: rows, groupBy});
+  chart._preDraw();
+  const node = (depth, team, x, y) => ({
+    depth,
+    data: {division: "eng", team},
+    i: 0,
+    x,
+    y,
+  });
+  const p = node(1, "a", 50, 0);
+  const a = node(2, "a", 0, 100);
+  const b = node(2, "b", 100, 100);
+  const links = [
+    {parent: p, child: a, key: "p-a"},
+    {parent: p, child: b, key: "p-b"},
+  ];
+  const routes = routeSharedLinks(chart, links, true, (d, end) =>
+    end === "child" ? 30 : 10,
+  );
+  const pa = routes.get("p-a");
+  assert.deepStrictEqual(pa[0], [50, 0]);
+  assert.deepStrictEqual(pa.at(-1), [0, 100]);
+  // The jog runs between the parent and the child's label: 10 to 70.
+  assert.ok(
+    pa.some(([x, y]) => x === 0 && y === 48),
+    JSON.stringify(pa),
+  );
+  // Both leave the parent on one stem.
+  assert.deepStrictEqual(routes.get("p-b")[1], pa[1]);
+  // Running right, the jog is across.
+  const right = routeSharedLinks(chart, links, false).get("p-a");
+  assert.deepStrictEqual(right[1][1], 0);
+});
+
+it("sharedLinkD: from the child to the parent, cut at each outline", () => {
+  const route = [
+    [0, 0],
+    [0, 50],
+    [100, 50],
+    [100, 100],
+  ];
+  assert.strictEqual(
+    sharedLinkD(route, [100, 100], {child: 10, parent: 5}),
+    "M0,-10L0,-50L-100,-50L-100,-95",
+  );
+});
+
+it("Tree: a shared node's links leave it square to its level", () => {
+  for (const orient of ["vertical", "horizontal"]) {
+    const {chart} = layout({orient});
+    const shared = chart.ctx.linksData.filter(d => d.linkKey);
+    assert.strictEqual(shared.length, 9);
+    for (const d of shared) {
+      const path = chart.ctx.linkD(d, {child: 0, parent: 0});
+      assert.ok(!/C/.test(path), path);
+      const [, x, y] = path.match(/^M[-\d.]+,[-\d.]+L([-\d.]+),([-\d.]+)/);
+      assert.strictEqual(Number(orient === "vertical" ? x : y), 0, path);
+    }
+  }
+  // A strict tree keeps its curves.
+  const strict = rows.filter((d, i) => i !== 3 && i !== 4);
+  const {chart} = layout({data: strict});
+  const d = chart.ctx.linksData[0];
+  assert.ok(/C/.test(chart.ctx.linkD(d, {child: 0, parent: 0})));
 });
 
 it("Tree: horizontal maps the layers to the right", () => {

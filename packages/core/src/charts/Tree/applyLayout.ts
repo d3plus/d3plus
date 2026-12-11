@@ -21,7 +21,13 @@ import type {TransformStage} from "../pipeline/stages.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 
 import {nameLevel, noKey, nodeId} from "./keys.js";
-import {hasSharedNodes, layoutSharedNodes, mergeSharedNodes} from "./dag.js";
+import {
+  hasSharedNodes,
+  layoutSharedNodes,
+  mergeSharedNodes,
+  routeSharedLinks,
+  sharedLinkD,
+} from "./dag.js";
 import type {DagLink} from "./dag.js";
 import {nodeHeights, rootDistances} from "./nodeHeight.js";
 import type {NodeHeightInfo} from "./nodeHeight.js";
@@ -320,9 +326,24 @@ function buildTreeShapeConfig(
 }
 
 /**
+    How far a node reaches from its center toward its links, its radius
+    from `shapeConfig.r`, and `label` more when its label sits between it
+    and its parents (a node drawn with children).
+*/
+function linkReach(viz: VizInstance, d: TreeNode, label: number): number {
+  const r = (viz.schema.shapeConfig as Record<string, unknown>).r;
+  const radius = Number(
+    typeof r === "function" ? r(d.data, d.row ?? AGGREGATE_INDEX) : r,
+  );
+  const labelled = d.children && d.depth !== viz._drawDepth + 1;
+  return (Number.isFinite(radius) ? radius : 0) + (labelled ? label : 0);
+}
+
+/**
     Build link descriptors + per-shape groupings and stash
     `linksData`/`linkD`/`shapeGroups`/`shapeConfig`/`previousShapes` on `viz.ctx`.
-    `shared` lists every parent-child link when a node has several parents.
+    `shared` lists every parent-child link when a node has several parents,
+    each routed through the levels (see `routeSharedLinks`).
 */
 function publishTreeCtx(
   viz: VizInstance,
@@ -340,10 +361,17 @@ function publishTreeCtx(
     : treeData
         .filter(d => (d.depth ?? 0) > 1)
         .map(d => assign({}, d) as TreeNode);
+  const routes =
+    shared &&
+    routeSharedLinks(viz, shared, isVertical, (d, end) =>
+      linkReach(viz, d, end === "child" ? labelHeight : 0),
+    );
   const linkD = (
     d: TreeNode,
     reach: {child: number; parent: number},
   ): string => {
+    const route = d.linkKey ? routes?.get(d.linkKey) : undefined;
+    if (route) return sharedLinkD(route, [d.x ?? 0, d.y ?? 0], reach);
     const px =
       (d.parent!.x ?? 0) - (d.x ?? 0) + (isVertical ? 0 : reach.parent);
     const py =
