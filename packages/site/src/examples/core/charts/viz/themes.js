@@ -14,7 +14,8 @@ const config = {
   y: "value",
   discrete: "x",
   title: "Revenue by region",
-  // "auto" (the default), "light", "dark", or your own tokens on a preset:
+  // "auto" (the default), "light", "dark", "high-contrast",
+  // "high-contrast-dark", or your own tokens on a preset:
   // {base: "dark", background: "#14213d", accent: "#fca311"}
   theme: "dark",
 };

@@ -22,12 +22,18 @@ the chart (minimap, search count, attribution).
   overlays turn dark on a dark page, and it redraws when the page flips between
   light and dark (a theme class or `style` on `<html>` or `<body>`, or the
   system theme under `color-scheme: light dark`).
+  When the viewer asks for more contrast (`prefers-contrast: more`), it takes
+  the high-contrast theme for the page's light or dark instead (see
+  [High Contrast](/guides/accessibility/#high-contrast)).
 - **`"light"`** and **`"dark"`** paint the theme's background behind the chart,
   so it reads the same on any page and in a saved PNG, JPG, SVG, or server
   render.
+- **`"high-contrast"`** and **`"high-contrast-dark"`** paint black on white and
+  white on black, with text at WCAG AAA contrast, solid tooltip borders, and
+  gridlines that read at AA.
 - **An object** sets your own tokens on top of the preset its `base` names
-  (`"light"` or `"dark"`; without one, a dark `background` picks the dark
-  preset):
+  (`"light"`, `"dark"`, `"high-contrast"`, or `"high-contrast-dark"`; without
+  one, a dark `background` picks the dark preset):
 
 ```jsx
 <BarChart config={{
