@@ -191,12 +191,32 @@ package.
 | `tableView` | `true` | Shows the table-view toggle. |
 | `tableViewDownload` | `true` | Shows the CSV download button inside the table view. |
 | `tableViewPageSize` | — | Rows per page in the table; `false` shows every row on one page. |
+| `tableViewColumns` | — | The table's columns, in place of one per data key (see below). |
 | `tableViewControlClassName` | — | Extra class name(s) for the toggle button, for your own styling. |
 
 ```jsx
 <LinePlot config={{
   data, groupBy: "city", x: "year", y: "population",
   tableViewPageSize: 25
+}} />
+```
+
+`tableViewColumns` gives the table a [Table](/core/charts/table/)'s columns:
+text, numbers, bars, sparklines of each row's history, distributions of its
+raw values, and whole charts drawn in each cell. A header click sorts by a
+column (a sparkline by its last value, a distribution by its median), and the
+CSV holds every column but a chart's. The raw-data toggle still shows the raw
+rows' own keys.
+
+```jsx
+<BarChart config={{
+  data, groupBy: "country", x: "country", y: "gdp", time: "year",
+  tableViewColumns: [
+    {label: "Country", value: "country"},
+    {label: "GDP", value: "gdp", type: "bar"},
+    {label: "Trend", value: "gdp", type: "sparkline"},
+    {label: "By year", chart: {type: "LinePlot", config: {x: "year", y: "gdp"}}}
+  ]
 }} />
 ```
 
