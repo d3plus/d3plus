@@ -1,6 +1,7 @@
 import type {DataPoint} from "@d3plus/data";
 import {date} from "@d3plus/dom";
 
+import {timeIntervalSource} from "./timeIntervalState.js";
 import type {VizInstance} from "./vizTypes.js";
 import {vizDiscrete} from "./discrete.js";
 
@@ -120,7 +121,7 @@ export function appendData(
 ): void {
   const added = (Array.isArray(rows) ? rows : [rows]).filter(d => d != null);
   viz._data = windowRows(
-    (viz._data ?? []).concat(added),
+    (timeIntervalSource(viz) ?? []).concat(added),
     options.window,
     appendTime(viz),
   );

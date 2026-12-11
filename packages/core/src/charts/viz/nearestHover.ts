@@ -12,6 +12,7 @@ import type {PickResult, SceneEvent, SceneNode} from "@d3plus/render";
 import {gestureHolds} from "../drawSteps/gestureHover.js";
 import {facetPanelAt} from "../facet/facetPanel.js";
 import {holdKeyHover} from "../features/keyHold.js";
+import {backgroundClicked} from "./backgroundClick.js";
 import {focusTargets} from "./focusTargets.js";
 import {labelOwnerPick} from "./labelOwner.js";
 import type {FocusTarget} from "./focusTargets.js";
@@ -171,7 +172,7 @@ export function nearestPick(
     The renderer's pointer bridge: resolves each event's pick to the mark a
     picked label belongs to (`labelOwnerPick`), then through `nearestPick`,
     and hands it to `viz._routeSceneEvent` (a click that
-    resolves to nothing also runs `viz._backgroundClick`), firing
+    resolves to nothing also runs `backgroundClicked`), firing
     mouseleave/mouseenter whenever the mark the pointer resolves to changes
     (in place of the renderer's own, which follow the raw pick). Events that
     don't come from the renderer's pointer listeners pass through unchanged
@@ -216,7 +217,11 @@ export function routePointerEvent(viz: VizInstance, event: SceneEvent): void {
   // A click on no mark reaches the chart's background (on SVG, a Network's
   // background rect takes it before the renderer does).
   if (event.type === "click" && !pick && event.point)
-    viz._backgroundClick?.(event.point);
+    backgroundClicked(
+      viz,
+      event.point as [number, number],
+      event.nativeEvent as MouseEvent | undefined,
+    );
   if (event.type === "mousemove" && fromMove) {
     const key = pick ? String(pick.node.key) : null;
     if (key !== state.key) {

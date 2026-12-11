@@ -65,14 +65,19 @@ export function alongLegendAuto(viz: VizInstance): boolean {
 
 /**
     Whether a draw labeled every series along it: more than one series (a
-    lone one has no label to stand in for the legend), each of which asked
-    for an along label and got one.
+    lone one has no label to stand in for the legend, unless its link group
+    filters the chart down to it), each of which asked for an along label
+    and got one.
     @param stats The draw's counts.
+    @param filtered Whether the chart's link group filters it.
 */
-export function allAlongLabeled(stats: AlongStats | undefined): boolean {
+export function allAlongLabeled(
+  stats: AlongStats | undefined,
+  filtered = false,
+): boolean {
   return (
     !!stats &&
-    stats.series > 1 &&
+    stats.series > (filtered ? 0 : 1) &&
     stats.requested === stats.series &&
     stats.placed === stats.requested
   );
@@ -94,7 +99,8 @@ export function drawWithAlongLegend(viz: VizInstance, draw: () => void): void {
   const margin = {...viz._margin};
   const padding = {...viz._padding};
   draw();
-  if (allAlongLabeled(viz._alongStats)) return;
+  if (allAlongLabeled(viz._alongStats, Boolean(viz._linkUnfilteredRows)))
+    return;
   viz._alongLegendHide = false;
   viz._alongStats = emptyAlongStats();
   viz._margin = margin;

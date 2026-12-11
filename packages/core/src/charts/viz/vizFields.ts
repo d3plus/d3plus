@@ -7,6 +7,7 @@ import {
 } from "../features/colorScaleBivariate.js";
 import {vizDiscrete} from "./discrete.js";
 import {teardownKeyboardNav} from "./keyboardNav.js";
+import {joinLinkFilters} from "./linkFilter.js";
 import {registerLink} from "./linkGroup.js";
 import {onDataPollingIntervalSet} from "./vizDataPolling.js";
 import type Viz from "./Viz.js";
@@ -91,7 +92,12 @@ const fields = {
   legendSort: {},
   legendTarget: {default: false},
   legendTooltip: {merge: true},
-  link: {onSet: (viz: VizInstance) => registerLink(viz)},
+  link: {
+    onSet: (viz: VizInstance) => {
+      registerLink(viz);
+      joinLinkFilters(viz);
+    },
+  },
   loadingHTML: {coerce: "const"},
   loadingMessage: {},
   messageMask: {},
@@ -151,6 +157,8 @@ const fields = {
   theme: {},
   thresholdName: {coerce: "const"},
   timeFilter: {},
+  timeInterval: {},
+  timeIntervalConfig: {merge: true},
   timeline: {},
   timelineConfig: {merge: true},
   timelinePadding: {coerce: "const"},

@@ -64,7 +64,10 @@ export function rowLegend(
     arr: DataPoint[],
   ) => unknown;
   return (config: D3plusConfig, arr: DataPoint[]) => {
-    if (arr.length === viz._filteredData.length && labeled(viz)) return false;
+    // A chart its link group filters keeps the legend its unfiltered rows
+    // would.
+    const rows = viz._linkUnfilteredRows ?? viz._filteredData;
+    if (arr.length === rows.length && labeled(viz)) return false;
     return base.call(viz, config, arr);
   };
 }

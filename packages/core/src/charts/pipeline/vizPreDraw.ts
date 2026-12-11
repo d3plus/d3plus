@@ -20,6 +20,8 @@ import {formatAbbreviate} from "@d3plus/format";
 import {computeFilteredData, computeTimeFilter} from "./preDrawData.js";
 import type {VizPreDrawResult} from "./preDrawData.js";
 import {bareRegionName} from "../features/bareRegion.js";
+import {unlinkedRows} from "../viz/linkBackdrop.js";
+import {linkLegendIds} from "../viz/linkLegend.js";
 import {GROUP_LABEL_KEY, groupDepthOf} from "../viz/groupRow.js";
 import {warnMissingFields} from "../viz/missingFields.js";
 import {placeMessage} from "../viz/letterbox.js";
@@ -220,13 +222,21 @@ export function vizPreDraw(viz: Viz): void {
   // onto `viz.schema.timeFilter`: it captures the latest time at synthesis,
   // so pinning it would make a later render with newer data skip
   // re-synthesis and filter the newer rows out.
-  const out: VizPreDrawResult = {};
-  computeFilteredData(viz, out, drawDepth, id, computeTimeFilter(viz));
-
+  // A link group's filter matches rows by this draw's ids (see `linkRowFilter`).
   viz._drawDepth = drawDepth;
   viz._id = id;
   viz._ids = ids;
   viz._drawLabel = drawLabel;
+  const out: VizPreDrawResult = {};
+  const timeFilter = computeTimeFilter(viz);
+  computeFilteredData(viz, out, drawDepth, id, timeFilter);
+  // A chart its link group filters lists every group in its legend, and
+  // keeps its unfiltered rows for its backdrop (see `linkBackdrop.ts`).
+  const unlinked = unlinkedRows(viz, drawDepth, id, timeFilter);
+  viz._linkUnfilteredRows = unlinked?.rows;
+  viz._linkBackdropRows = unlinked?.backdrop ? unlinked.rows : undefined;
+  viz._linkBackdropCtx = undefined;
+
   if (out.legendData !== undefined) viz._legendData = out.legendData;
   viz._thresholdRows = out.legendData;
 
@@ -242,6 +252,13 @@ export function vizPreDraw(viz: Viz): void {
     if (viz._thresholdLegend && out.legendData)
       viz._legendData = viz._thresholdLegend(out.legendData);
   }
+  viz._linkLegendIds = unlinked
+    ? linkLegendIds(viz, out.legendData ?? [])
+    : undefined;
+  if (unlinked)
+    viz._legendData = viz._thresholdLegend
+      ? viz._thresholdLegend(unlinked.legendData)
+      : unlinked.legendData;
   viz._filteredData = filteredData;
 
   // Ordinal color mode: build the single-hue ramp scale from the distinct

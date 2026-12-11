@@ -51,6 +51,7 @@ import {plotBaseline} from "../Plot/baselineDomain.js";
 import {plotValueScale, setDatumColor} from "../Plot/valueColorsScene.js";
 import {crossChildren} from "../Plot/axisCross.js";
 import {facetContextSlot} from "../facet/facetContext.js";
+import {linkBackdropNodes} from "../viz/linkBackdrop.js";
 import type {AxisScene} from "./axes.js";
 
 /** An axis position function: maps a domain value to a pixel coordinate. */
@@ -550,6 +551,9 @@ export function plotEmit(
   out.push(...axisScenes.grid);
   out.push(...breakLineNodes(viz, {xRange, yRange, x2Height: pCtx.x2Height}));
   out.push(...facetContextSlot(viz));
+  out.push(
+    ...linkBackdropNodes(viz, pCtx, ctx => plotEmit(viz, ctx, mCtx, clip)),
+  );
 
   out.push(...emitLineLabelConnectors(viz, labelWidths));
 

@@ -18,7 +18,6 @@
 import type {DataPoint} from "@d3plus/data";
 import type {ClipShape, SceneNode, Transform} from "@d3plus/render";
 
-import {drawWithInset} from "../pipeline/insetPlacement.js";
 import {drawWithAlongLegend} from "../Plot/alongLegend.js";
 import {warnConfigOnce} from "../../utils/configWarnings.js";
 import {chartUtc} from "../Plot/plotRangeBreaks.js";
@@ -85,6 +84,7 @@ import {
   panelTitle,
 } from "./facetTitles.js";
 import {chartWidth} from "../viz/letterbox.js";
+import {drawWithLinkBackdrop} from "../viz/linkBackdrop.js";
 
 /** A facet group with its drawable rows. */
 interface Panel extends FacetGroup {
@@ -606,12 +606,13 @@ export function drawFacets(viz: VizInstance): boolean {
 
 /**
     Draws the chart for this render: as small multiples when `facet` is set,
-    otherwise as one chart (with chrome placed inside it when it fits).
+    otherwise as one chart (with chrome placed inside it when it fits, and
+    its unfiltered marks behind while its link group filters it).
 */
 export function drawChart(viz: VizInstance): void {
   drawWithAlongLegend(viz, () => {
     viz._facetPanels = undefined;
     if (facetActive(viz) && drawFacets(viz)) return;
-    drawWithInset(viz);
+    drawWithLinkBackdrop(viz);
   });
 }
