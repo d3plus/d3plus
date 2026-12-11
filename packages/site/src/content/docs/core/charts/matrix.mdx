@@ -9,6 +9,8 @@ import basicExample from "~/examples/core/charts/matrix/basic-example.js?raw";
 import withColorScale from "~/examples/core/charts/matrix/with-color-scale.js?raw";
 import darkThemeColorScales from "~/examples/core/charts/matrix/dark-theme-color-scales.js?raw";
 import circles from "~/examples/core/charts/matrix/circles.js?raw";
+import seriation from "~/examples/core/charts/matrix/seriation.js?raw";
+import pieMatrix from "~/examples/core/charts/matrix/pie-matrix.js?raw";
 
 Creates a simple rows/columns Matrix view of any dataset.
 
@@ -35,5 +37,19 @@ On a dark theme (`"dark"`, or `"auto"` on a dark page) a color scale runs from a
 Set `shape` to `"Circle"` to draw each cell as a circle, and `size` to size the circles by a value: the largest fills its cell, and the others shrink by area (or by radius, with `sizeScale: "linear"`). Here each circle's area and color both show trade value, so the few large flows stand out against a field of small ones, and a size legend keys the sizes. Circles are sized by the absolute value, so negative values draw as large as positive ones; a cell without a value draws no circle. Without `size`, every circle fills its cell. [BubbleMatrix](/core/charts/bubble-matrix/) is a Matrix with circles by default.
 
 <Playground chart="Matrix" code={circles} controls={["shape","size","sizeScale"]} />
+
+## Sorting by total or by cluster
+
+`rowSort` and `columnSort` order the rows and columns. `"total"` puts the largest totals first (summing each row's cell values across the columns, or each column's down the rows); `"cluster"` groups alike rows (or columns) together by hierarchical clustering of their cell values, so blocks of similar values line up into a clustered heatmap. Clustering uses average linkage over Euclidean distance, with the leaves of each merge flipped so neighbors are as alike as possible (on axes of up to 300 values; a longer axis keeps the order its merges give); a missing cell is skipped when two rows are compared. A cell's value is its `colorScale` value, else its `size`.
+
+A clustered axis draws its dendrogram in the margin beside its labels: rows on the left, columns above, with each branch as tall as the distance at which its two groups merge. Point at a branch to highlight its cluster: the rows (or columns) under it stay bright while the rest of the matrix dims, and the branch and those under it thicken. Set `dendrogram` to `false` to hide both, or to `"row"` or `"column"` to keep one, and `dendrogramConfig` to style them (`size`, `padding`, `stroke`, `strokeWidth`, `strokeOpacity`).
+
+<Playground chart="Matrix" code={seriation} controls={["rowSort","columnSort","dendrogram"]} />
+
+## Pie and ring cells
+
+Set `shape` to `"Pie"` (or `"Donut"`, for rings) to draw each cell as a small pie of the rows it merges, sized by `size` as circles are. Here `depth: 1` draws a cell per country and year, and its wedges split the cell's exports by the next `groupBy` level, the sector (`glyphBy` sets the key instead). The legend keys the sectors; click one to drop it from every cell, or hover one to highlight it everywhere.
+
+<Playground chart="Matrix" code={pieMatrix} controls={["shape","size"]} />
 
 <ApiReference name="Matrix" pkg="core" />

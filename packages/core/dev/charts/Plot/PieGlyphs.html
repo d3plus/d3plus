@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>PieGlyphs</title>
+    <meta
+      name="description"
+      content="Scatter and bubble plots whose marks are pie and donut glyphs split by a groupBy level or glyphBy."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+    <style>
+      .chart {
+        height: 440px;
+        width: 600px;
+        display: inline-block;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="chart" id="scatter"></div>
+    <div class="chart" id="bubble"></div>
+    <div class="chart" id="glyphBy"></div>
+    <div class="chart" id="mixed"></div>
+    <script>
+      const base = {
+        data: "./trade-mix.json",
+        // Every row repeats its country's totals, which place the glyph.
+        x: "Total Imports",
+        y: "Total Exports",
+        xConfig: {title: "Imports (USD billions)", scale: "log"},
+        yConfig: {title: "Exports (USD billions)", scale: "log"},
+      };
+
+      // Wedges from the groupBy level below the one drawn.
+      new d3plus.Plot()
+        .config({
+          ...base,
+          depth: 0,
+          groupBy: ["Country", "Category"],
+          select: "#scatter",
+          shape: "Pie",
+          size: "Exports",
+          title: "Scatter pies: exports by category",
+        })
+        .render();
+
+      new d3plus.BubbleChart()
+        .config({
+          ...base,
+          depth: 0,
+          groupBy: ["Country", "Category"],
+          select: "#bubble",
+          shape: "Donut",
+          size: "Exports",
+          sizeMax: 32,
+          title: "Bubble donuts",
+        })
+        .render();
+
+      // Wedges from glyphBy, with labels on.
+      new d3plus.Plot()
+        .config({
+          ...base,
+          glyphBy: "Category",
+          groupBy: "Country",
+          select: "#glyphBy",
+          shape: "Pie",
+          shapeConfig: {Pie: {label: d => d.Country}},
+          sizeMin: 14,
+          title: "glyphBy, wedges by row count without size, labeled",
+        })
+        .render();
+
+      // A shape accessor: some marks pies, the rest circles.
+      new d3plus.Plot()
+        .config({
+          ...base,
+          glyphBy: "Category",
+          groupBy: "Country",
+          select: "#mixed",
+          shape: d =>
+            ["Germany", "Japan", "Mexico"].includes(d.Country)
+              ? "Pie"
+              : "Circle",
+          size: "Exports",
+          // A circle merges its rows as any mark does: keep one total.
+          aggs: {
+            "Total Exports": (rows, value) => value(rows[0]),
+            "Total Imports": (rows, value) => value(rows[0]),
+          },
+          title: "Pies for some marks, circles for the rest",
+        })
+        .render();
+    </script>
+  </body>
+</html>

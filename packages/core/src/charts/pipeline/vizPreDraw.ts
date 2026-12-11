@@ -18,6 +18,8 @@ import type {DataPoint} from "@d3plus/data";
 import {formatAbbreviate} from "@d3plus/format";
 
 import {computeFilteredData, computeTimeFilter} from "./preDrawData.js";
+import {glyphWedgeAccessor} from "../glyph/glyphData.js";
+import type {GlyphViz} from "../glyph/glyphData.js";
 import type {VizPreDrawResult} from "./preDrawData.js";
 import {bareRegionName} from "../features/bareRegion.js";
 import {unlinkedRows} from "../viz/linkBackdrop.js";
@@ -228,6 +230,8 @@ export function vizPreDraw(viz: Viz): void {
   viz._ids = ids;
   viz._drawLabel = drawLabel;
   const out: VizPreDrawResult = {};
+  (viz as GlyphViz)._glyphKey = glyphWedgeAccessor(viz, drawDepth);
+  (viz as GlyphViz)._glyphOrder = undefined;
   const timeFilter = computeTimeFilter(viz);
   computeFilteredData(viz, out, drawDepth, id, timeFilter);
   // A chart its link group filters lists every group in its legend, and

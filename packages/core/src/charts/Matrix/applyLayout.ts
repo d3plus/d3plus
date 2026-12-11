@@ -19,6 +19,8 @@ import {tagHoverTicks} from "../features/hoverTicks.js";
 import matrixPrepData from "../helpers/matrixData.js";
 import {layoutMatrixBubbles} from "./bubbles.js";
 import type {MatrixCell} from "./bubbles.js";
+import {dendrogramRoom, matrixDendrograms} from "./dendrogram.js";
+import type {MatrixOrder} from "./seriation.js";
 
 type AxisLike = {
   domain: (d: unknown[]) => AxisLike;
@@ -40,13 +42,27 @@ type AxisLike = {
   _getPosition: (v: unknown) => number;
 };
 
+/** What `matrixPrepData` returns. */
+interface MatrixPrep {
+  rowValues: unknown[];
+  columnValues: unknown[];
+  shapeData: unknown[];
+  rowOrder?: MatrixOrder;
+  columnOrder?: MatrixOrder;
+}
+
+/** The step between an axis's first two bands, or its whole length for one band. */
+function bandStep(
+  values: unknown[],
+  scale: (v: unknown) => number,
+  whole: () => number,
+): number {
+  return values.length > 1 ? scale(values[1]) - scale(values[0]) : whole();
+}
+
 export const applyMatrixLayout: TransformStage = ({viz}) => {
-  const prep = matrixPrepData.bind(viz)(viz._filteredData);
-  const {rowValues, columnValues, shapeData} = prep as {
-    rowValues: unknown[];
-    columnValues: unknown[];
-    shapeData: unknown[];
-  };
+  const prep = matrixPrepData.bind(viz)(viz._filteredData) as MatrixPrep;
+  const {rowValues, columnValues, shapeData, rowOrder, columnOrder} = prep;
 
   if (!rowValues.length || !columnValues.length) {
     viz._sizeLegendFinal = null;
@@ -60,6 +76,9 @@ export const applyMatrixLayout: TransformStage = ({viz}) => {
   const columnRotation = width / columnValues.length < 120 || undefined;
 
   viz._padding = {top: 0, right: 0, bottom: 0, left: 0};
+  // A clustered axis's dendrogram sits outside its labels.
+  const rowTree = dendrogramRoom(viz, "row", rowOrder);
+  const columnTree = dendrogramRoom(viz, "column", columnOrder);
 
   const rowAxis = viz.ctx.rowAxis as AxisLike;
   const columnAxis = viz.ctx.columnAxis as AxisLike;
@@ -70,11 +89,11 @@ export const applyMatrixLayout: TransformStage = ({viz}) => {
     .domain(rowValues)
     .height(height - viz._padding.bottom - viz._padding.top)
     .maxSize(width / 4)
-    .width(width)
+    .width(width - rowTree)
     .config(rowConfig);
   defaultMaxSize(rowAxis, rowConfig).measure();
   const rowPadding = rowAxis.outerBounds().width;
-  viz._padding.left += rowPadding;
+  viz._padding.left += rowTree + rowPadding;
 
   // `width` from chartBounds already excludes both margins, so the right edge
   // in absolute svg coords is `_margin.left + width` — re-subtracting
@@ -86,14 +105,14 @@ export const applyMatrixLayout: TransformStage = ({viz}) => {
       viz._margin.left + viz._padding.left,
       viz._margin.left + width - viz._padding.right,
     ])
-    .height(height)
+    .height(height - columnTree)
     .maxSize(height / 4)
     .width(width)
     .labelRotation(columnRotation)
     .config(columnConfig);
   defaultMaxSize(columnAxis, columnConfig).measure();
   const columnPadding = columnAxis.outerBounds().height;
-  viz._padding.top += columnPadding;
+  viz._padding.top += columnTree + columnPadding;
 
   // Compute-mode render → absorb each axis scene.
   rowAxis
@@ -101,14 +120,14 @@ export const applyMatrixLayout: TransformStage = ({viz}) => {
     .select(undefined as unknown as HTMLElement)
     .height(height - viz._padding.bottom)
     .maxSize(rowPadding)
-    .range([columnPadding + columnAxis.padding(), undefined])
+    .range([columnTree + columnPadding + columnAxis.padding(), undefined])
     .render();
   const rowScene = rowAxis.toScene();
   if (rowScene) {
     const group: SceneNode = {
       type: "group",
       key: "matrix-row-axis",
-      transform: {x: viz._margin.left, y: 0},
+      transform: {x: viz._margin.left + rowTree, y: 0},
       children: (rowScene.children ?? []) as never[],
     };
     tagHoverTicks(group, "row");
@@ -129,7 +148,7 @@ export const applyMatrixLayout: TransformStage = ({viz}) => {
     const group: SceneNode = {
       type: "group",
       key: "matrix-column-axis",
-      transform: {x: 0, y: 0},
+      transform: {x: 0, y: columnTree},
       children: (colScene.children ?? []) as never[],
     };
     tagHoverTicks(group, "column");
@@ -138,19 +157,26 @@ export const applyMatrixLayout: TransformStage = ({viz}) => {
 
   const rowScale = rowAxis._getPosition.bind(rowAxis);
   const columnScale = columnAxis._getPosition.bind(columnAxis);
-  const cellHeight =
-    rowValues.length > 1
-      ? rowScale(rowValues[1]) - rowScale(rowValues[0])
-      : (rowAxis as unknown as {height: () => number}).height();
-  const cellWidth =
-    columnValues.length > 1
-      ? columnScale(columnValues[1]) - columnScale(columnValues[0])
-      : (columnAxis as unknown as {width: () => number}).width();
+  const cellHeight = bandStep(rowValues, rowScale, () =>
+    (rowAxis as unknown as {height: () => number}).height(),
+  );
+  const cellWidth = bandStep(columnValues, columnScale, () =>
+    (columnAxis as unknown as {width: () => number}).width(),
+  );
 
   viz.ctx.columnScale = columnScale;
   viz.ctx.rowScale = rowScale;
   viz.ctx.cellWidth = cellWidth;
   viz.ctx.cellHeight = cellHeight;
+
+  (viz._chartScene ||= []).push(
+    ...matrixDendrograms(viz, {
+      row: rowTree ? rowOrder : undefined,
+      column: columnTree ? columnOrder : undefined,
+      rowAt: v => rowScale(v) + cellHeight / 2,
+      columnAt: v => columnScale(v) + cellWidth / 2,
+    }),
+  );
 
   layoutMatrixBubbles(viz, shapeData as MatrixCell[]);
 

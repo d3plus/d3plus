@@ -51,9 +51,12 @@ export default function validateShapeConfig(
 ): void {
   const label = `${owner}.${scope.method ?? "shapeConfig"}()`;
   const all = shapeInstances();
-  const names =
-    scope.shapes ??
-    Object.fromEntries(Object.keys(all).map(name => [name, name]));
+  // Pie and Donut glyphs (Plot, Matrix) take a Circle's keys.
+  const names = scope.shapes ?? {
+    ...Object.fromEntries(Object.keys(all).map(name => [name, name])),
+    Donut: "Circle",
+    Pie: "Circle",
+  };
   const extra = scope.extra ?? {};
   const styled = Object.values(names).map(name => all[name]);
   for (const key of Object.keys(config)) {

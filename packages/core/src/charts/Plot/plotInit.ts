@@ -14,6 +14,7 @@ import {
   AxisTop,
 } from "../../components/index.js";
 import {accessor, constant} from "../../utils/index.js";
+import {coerceGlyphBy} from "../glyph/glyphData.js";
 import {defaultBuffers} from "../plotBuffers/defaultBuffers.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type Plot from "./index.js";
@@ -55,6 +56,7 @@ export const plotSchema = [
   {key: "jitter", coerce: "identity" as const, default: false},
   {key: "forecast", coerce: "identity" as const},
   {key: "forecastConfig", merge: true, factory: forecastDefaults},
+  {key: "glyphBy", coerce: coerceGlyphBy},
   {key: "growFrom", coerce: "identity" as const},
   {key: "lineLabels", coerce: "identity" as const},
   {key: "lineLabelConfig", merge: true, factory: () => ({value: false})},
@@ -172,7 +174,11 @@ export function initPlotDefaults(viz: Plot): void {
     "Tick",
     "Rect",
     "Circle",
+    "Pie",
+    "Donut",
   ];
+  // A `"Pie"` or `"Donut"` row draws as a glyph (see `glyph/glyphData.ts`).
+  viz._glyphChart = true;
   viz.schema.shapeSort = (a: string, b: string) =>
     viz._shapeOrder.indexOf(a) - viz._shapeOrder.indexOf(b);
   viz.schema.tooltipShared = defaults.tooltipShared as boolean;

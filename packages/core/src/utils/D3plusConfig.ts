@@ -2239,6 +2239,20 @@ export interface D3plusConfig {
   */
   gapSort?: false | "ascending" | "descending";
   /**
+      Plot and Matrix: what splits each `"Pie"` or `"Donut"` mark into
+      wedges, as a data key or an accessor function. A mark whose `shape` is
+      `"Pie"` or `"Donut"` draws as a small pie (or ring) of the rows it
+      merges, sized like a circle by `size`, each wedge as large as its
+      rows' summed `size` (or its row count without one) and colored by its
+      value, which the legend keys: hiding a legend entry drops that wedge
+      from every glyph, and every glyph runs its wedges clockwise from the
+      top in the legend's order. A glyph sits where its rows' `x` and `y`
+      (or Matrix `row` and `column`) agree, or at their mean, unless `aggs`
+      sets how that key merges. Defaults to the `groupBy` level below the
+      one drawn (set `depth` to draw a level above the deepest).
+  */
+  glyphBy?: string | ((d: DataPoint, i: number) => unknown);
+  /**
       Gantt: accessor or data key for each task's group, such as its project
       phase. Grouped tasks sit under a header row naming the group, with a
       bracket spanning its tasks.
@@ -3371,7 +3385,7 @@ export interface D3plusConfig {
   */
   sets?: string | ((d: DataPoint, i: number) => unknown);
   /**
-      Changes the primary shape used to represent each data point in a visualization. Not all visualizations support changing shapes, this method can be provided the String name of a D3plus shape class (for example, "Rect" or "Circle"), or an accessor Function that returns the String class name to be used for each individual data point.
+      Changes the primary shape used to represent each data point in a visualization. Not all visualizations support changing shapes, this method can be provided the String name of a D3plus shape class (for example, "Rect" or "Circle"), or an accessor Function that returns the String class name to be used for each individual data point. Plots and Matrix charts also take `"Pie"` and `"Donut"`, which draw each mark as a small pie or ring of its rows (see `glyphBy`).
   */
   shape?: string | ((d: DataPoint, i: number) => string);
   /** Configuration for shape rendering. */

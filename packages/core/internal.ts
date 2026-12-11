@@ -2407,6 +2407,39 @@ export {
   matrixSizeValues,
 } from "./src/charts/Matrix/bubbles.js";
 export type {MatrixCell} from "./src/charts/Matrix/bubbles.js";
+export {
+  localeCompare as matrixLocaleCompare,
+  matrixCellValue,
+  matrixOrder,
+  matrixVectors,
+} from "./src/charts/Matrix/seriation.js";
+export type {
+  MatrixAxis,
+  MatrixOrder,
+  MatrixSort,
+} from "./src/charts/Matrix/seriation.js";
+export {
+  branchPath,
+  DENDROGRAM_DEFAULTS,
+  dendrogramBranches,
+  dendrogramConfig,
+  dendrogramNode,
+  DENDROGRAM_HIT_WIDTH,
+  dendrogramRoom,
+  matrixDendrograms,
+  showsDendrogram,
+} from "./src/charts/Matrix/dendrogram.js";
+export type {
+  Branch as DendrogramBranch,
+  DendrogramConfig,
+  DendrogramHover,
+  DendrogramViz,
+} from "./src/charts/Matrix/dendrogram.js";
+export {
+  dendrogramHoverPredicate,
+  handleDendrogramHover,
+  lightDendrograms,
+} from "./src/charts/Matrix/dendrogramHover.js";
 export {networkDef} from "./src/charts/Network/index.js";
 export {arcDiagramDef, arcTableData} from "./src/charts/ArcDiagram/index.js";
 export {ringsDef} from "./src/charts/Rings/index.js";
@@ -4029,3 +4062,45 @@ export type {
   ClusterLabelConfig,
 } from "./src/utils/D3plusConfig.js";
 export {CanvasRenderer, SvgRenderer} from "@d3plus/render";
+
+// ── Pie and donut glyphs ─────────────────────────────────────────────────────
+export {pieWedges} from "./src/charts/features/pieWedges.js";
+export type {PieWedge} from "./src/charts/features/pieWedges.js";
+export {
+  coerceGlyphBy,
+  DONUT_HOLE,
+  GLYPH_SHAPES,
+  GLYPH_WEDGE_KEY,
+  glyphRollup,
+  glyphWedgeAccessor,
+  glyphWedgeColor,
+  glyphLegendOrder,
+  glyphWedgeShown,
+  glyphWedgesOf,
+  glyphWedgeValue,
+  glyphWedgeValues,
+  isGlyphShape,
+  legendEntryIds,
+} from "./src/charts/glyph/glyphData.js";
+export type {
+  GlyphRollup,
+  GlyphState,
+  GlyphViz,
+} from "./src/charts/glyph/glyphData.js";
+export {
+  glyphHover,
+  glyphTooltipRows,
+  leadWithGlyphWedge,
+} from "./src/charts/glyph/glyphInteraction.js";
+export {glyphNodes} from "./src/charts/glyph/glyphEmit.js";
+export {
+  glyphPlaceKeys,
+  placeMergedRow,
+  sharedOrMean,
+} from "./src/charts/glyph/glyphPlace.js";
+export type {GlyphPlacement} from "./src/charts/glyph/glyphEmit.js";
+export {
+  glyphsForCircles,
+  plotGlyphEmitter,
+  plotGlyphEmitters,
+} from "./src/charts/glyph/plotGlyphEmit.js";
