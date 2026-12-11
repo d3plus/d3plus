@@ -123,6 +123,7 @@ export type {
   MarginalMarkDatum,
   MarginalPaintConfig,
   MarginalPaintValue,
+  NestedChartConfig,
   OutlierConfig,
   OutlierSetting,
   PointLabelConfig,

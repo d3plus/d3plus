@@ -255,6 +255,7 @@ export function renderTrendTooltip(
         viz.schema.tooltipConfig,
       ),
     )
+    .chart(false)
     .title(() => trend.label);
   leadTitleWithSwatch(tip, tooltipSwatch(trend.color, "Line"))
     .thead([])

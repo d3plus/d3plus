@@ -136,6 +136,7 @@ export function handleMarginalHover(
         viz.schema.tooltipConfig,
       ),
     )
+    .chart(false)
     .title(() => marginalTitle(viz, mark));
   const shape = mark.kind === "density" ? "Area" : "Rect";
   leadTitleWithSwatch(

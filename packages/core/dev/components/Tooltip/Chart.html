@@ -1,0 +1,221 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Chart · Tooltip</title>
+    <meta
+      name="description"
+      content="tooltipConfig.chart: a small chart under the tooltip's table: the trend behind each bar, a config function per hovered row, a Treemap's rows, a Plot's shared tooltip, a dark theme, and a standalone Tooltip."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+        gap: 16px;
+        padding: 16px;
+      }
+      h3 {
+        font-size: 13px;
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+      .viz {
+        height: 320px;
+      }
+      .dark {
+        background: #1d1f23;
+      }
+      #standalone {
+        display: inline-block;
+        padding: 12px 18px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        cursor: default;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="grid">
+      <div>
+        <h3>BarChart summing 2010–2020: each bar's tooltip draws its trend</h3>
+        <div class="viz" id="trend"></div>
+      </div>
+      <div>
+        <h3>config as a function of the hovered row (title, color, data)</h3>
+        <div class="viz" id="fn"></div>
+      </div>
+      <div>
+        <h3>Treemap: a BarChart of the hovered group's rows, 300 × 120</h3>
+        <div class="viz" id="treemap"></div>
+      </div>
+      <div>
+        <h3>LinePlot shared tooltip: a BarChart of every series at that x</h3>
+        <div class="viz" id="shared"></div>
+      </div>
+      <div class="dark">
+        <h3 style="color: #e9ecef">theme: "dark": the chart follows it</h3>
+        <div class="viz" id="dark"></div>
+      </div>
+      <div>
+        <h3>A standalone Tooltip with a chart and its own data</h3>
+        <span id="standalone">Hover me</span>
+      </div>
+    </div>
+  </body>
+
+  <script>
+    const countries = ["Brazil", "China", "Germany", "India", "Nigeria"];
+    const regions = {
+      Brazil: "Americas",
+      China: "Asia",
+      Germany: "Europe",
+      India: "Asia",
+      Nigeria: "Africa",
+    };
+    const data = [];
+    countries.forEach((country, c) => {
+      for (let year = 2010; year <= 2020; year++) {
+        const t = year - 2010;
+        data.push({
+          country,
+          region: regions[country],
+          year,
+          value: Math.round(
+            40 + c * 12 + t * (c % 2 ? 3 : -1.5) + 8 * Math.sin(t + c),
+          ),
+        });
+      }
+    });
+
+    const trendChart = {
+      type: "LinePlot",
+      config: {
+        groupBy: "country",
+        x: "year",
+        y: "value",
+        xConfig: {title: false},
+        yConfig: {title: false},
+      },
+    };
+
+    new d3plus.BarChart()
+      .select("#trend")
+      .data(data)
+      .groupBy("country")
+      .x("country")
+      .y("value")
+      .discrete("x")
+      .legend(false)
+      .tooltipConfig({chart: trendChart})
+      .render();
+
+    new d3plus.BarChart()
+      .select("#fn")
+      .data(data)
+      .groupBy("country")
+      .x("country")
+      .y("value")
+      .discrete("x")
+      .legend(false)
+      .tooltipConfig({
+        chart: {
+          type: d3plus.AreaPlot,
+          config: (d, i, rows) => ({
+            title: `${rows.length} years of ${d.country}`,
+            groupBy: "country",
+            x: "year",
+            y: "value",
+            shapeConfig: {Area: {fillOpacity: 0.4}},
+            xConfig: {title: false},
+            yConfig: {title: false},
+          }),
+        },
+      })
+      .render();
+
+    new d3plus.Treemap()
+      .select("#treemap")
+      .data(data)
+      .groupBy(["region", "country"])
+      .sum("value")
+      .tooltipConfig({
+        chart: {
+          type: "BarChart",
+          config: {
+            width: 300,
+            height: 120,
+            groupBy: "country",
+            x: "year",
+            y: "value",
+            stacked: true,
+            xConfig: {title: false},
+            yConfig: {title: false},
+          },
+        },
+      })
+      .render();
+
+    new d3plus.LinePlot()
+      .select("#shared")
+      .data(data)
+      .groupBy("country")
+      .x("year")
+      .y("value")
+      .tooltipConfig({
+        chart: {
+          type: "BarChart",
+          config: {
+            groupBy: "country",
+            x: "country",
+            y: "value",
+            discrete: "x",
+            xConfig: {title: false},
+            yConfig: {title: false},
+          },
+        },
+      })
+      .render();
+
+    new d3plus.BarChart()
+      .select("#dark")
+      .theme("dark")
+      .data(data)
+      .groupBy("country")
+      .x("country")
+      .y("value")
+      .discrete("x")
+      .legend(false)
+      .tooltipConfig({chart: trendChart})
+      .render();
+
+    const standalone = document.getElementById("standalone");
+    const tooltip = new d3plus.Tooltip()
+      .title(d => d.label)
+      .chart({
+        type: "Pie",
+        config: {
+          data: [
+            {id: "Yes", value: 62},
+            {id: "No", value: 38},
+          ],
+          value: "value",
+          width: 180,
+          height: 140,
+        },
+      })
+      .parent(standalone.parentNode)
+      .position(standalone);
+    standalone.addEventListener("mouseenter", () =>
+      tooltip.data([{label: "Survey answers"}]).render(),
+    );
+    standalone.addEventListener("mouseleave", () => tooltip.data([]).render());
+  </script>
+</html>

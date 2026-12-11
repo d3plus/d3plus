@@ -38,6 +38,7 @@ import {plotAxisUtc} from "./plotRangeBreaks.js";
 import {levelAxisName, levelAxisValue} from "./plotLevels.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {outlierRows, outlierSuffix} from "./outlierTooltip.js";
+import {rowsBehind} from "../nested/rowsBehind.js";
 
 type Axis = "x" | "y";
 const other = (k: Axis): Axis => (k === "x" ? "y" : "x");
@@ -245,7 +246,10 @@ export function renderSharedTooltip(
   const cont = other(hover.axis);
   const {header, names} = markProjected(viz, hover);
   const own = viz._sharedTooltipValue?.();
-  prepareTooltip(viz)
+  const tip = prepareTooltip(viz);
+  // A tooltip chart draws the rows behind every series at this value.
+  tip._chartRows = hover.rows.flatMap(r => rowsBehind(viz, r.datum, r.index));
+  tip
     .data([hover.rows[0].datum])
     .config(
       configPrep.bind(viz as unknown as ConfigPrepHost)(

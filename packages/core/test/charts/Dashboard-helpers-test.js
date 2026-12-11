@@ -37,7 +37,7 @@ import {
   dashboardLinkGroup,
   isDashboardLink,
 } from "../../src/charts/Dashboard/dashboardLink.ts";
-import {inheritedConfig} from "../../src/charts/Dashboard/dashboardPrepare.ts";
+import {inheritedConfig} from "../../src/charts/nested/nestedChart.ts";
 import {
   composeDashboardScene,
   sceneMarkup,

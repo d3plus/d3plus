@@ -498,9 +498,42 @@ export type AxisTooltipConfig<Args extends unknown[]> = {
   [K in keyof TooltipConfig]: WithAccessorArgs<TooltipConfig[K], Args>;
 };
 
+/**
+    A small chart drawn inside another chart's box: a tooltip's chart
+    (`tooltipConfig.chart`) or a Table's chart column.
+*/
+export interface NestedChartConfig {
+  /** The chart to draw: a d3plus chart class, or its name, such as `"LinePlot"`. */
+  type: string | (new () => unknown);
+  /**
+      The chart's config, or a function `(d, i, rows)` of the row it is
+      drawn for (and the raw rows behind that row) returning one, or `false`
+      to draw no chart for that row.
+  */
+  config?:
+    | D3plusConfig
+    | ((d: DataPoint, i: number, rows: DataPoint[]) => D3plusConfig | false);
+}
+
 export interface TooltipConfig {
   /** The inner HTML content of the arrow element, empty by default. */
   arrow?: ((d: DataPoint) => string) | string;
+  /**
+      A small chart drawn under the tooltip's table, such as the trend
+      behind a bar: `type` is any d3plus chart (a class, or its name, like
+      `"LinePlot"`), and `config` its config, or a function `(d, i, rows)`
+      of the hovered row returning one (`false` draws no chart for that
+      row). It draws `rows`, the raw rows the hovered mark was rolled up
+      from (every series' rows at the hovered value in a Plot's shared
+      tooltip, the selected marks' rows in a selection's), unless its config
+      gives its own `data`. It is 240 × 140 pixels unless its config gives
+      a `width` and `height`, takes the chart's renderer, theme, and locale,
+      and has no tooltip, legend, controls, or animation of its own. `false`
+      (the default) draws none.
+      @example
+      {chart: {type: "LinePlot", config: {x: "year", y: "value"}}}
+  */
+  chart?: NestedChartConfig | false;
   /**
       CSS classes added to each tooltip element, beside its fixed
       `d3plus-tooltip` class, so page CSS can style one chart's tooltips: a

@@ -18,6 +18,7 @@ import {elem, stylize} from "@d3plus/dom";
 import type {D3Selection} from "@d3plus/dom";
 
 import type Tooltip from "./Tooltip.js";
+import {chartMaxWidth} from "./tooltipChart.js";
 
 /**
  * Creates a virtual reference element for Floating UI.
@@ -139,6 +140,7 @@ export const TOOLTIP_SELECTORS = [
   ".d3plus-tooltip-table",
   ".d3plus-tooltip-thead",
   ".d3plus-tooltip-tbody",
+  ".d3plus-tooltip-chart",
 ];
 
 /**
@@ -278,7 +280,8 @@ function boxStyles(that: Tooltip, box: D3Selection): void {
     .style("border-radius", that.schema.borderRadius as never)
     .style("pointer-events", that.schema.pointerEvents as never)
     .style("padding", that.schema.padding as never)
-    .style("max-width", that.schema.maxWidth as never)
+    .style("max-width", ((d: DataPoint, i: number) =>
+      chartMaxWidth(that, that.schema.maxWidth(d, i), i)) as never)
     .style("min-width", that.schema.minWidth as never)
     .style("width", that.schema.width as never)
     .style("height", that.schema.height as never)

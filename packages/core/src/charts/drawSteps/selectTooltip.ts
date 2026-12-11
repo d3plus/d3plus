@@ -15,6 +15,7 @@ import type {DataPoint} from "@d3plus/data";
 import {configPrep} from "../../utils/index.js";
 import type {ConfigPrepHost} from "../../utils/configPrep.js";
 import {ownTbody} from "../features/tooltipRows.js";
+import {rowsBehind} from "../nested/rowsBehind.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {currentSelection} from "./selectActions.js";
 import {selectedRows} from "./selectState.js";
@@ -66,6 +67,8 @@ export function renderSelectionTooltip(
     ? viz._mergeRows(rows)
     : (merge(rows, viz.schema.aggs) as DataPoint);
   const title = viz.schema.translate("{0} selected", undefined, rows.length);
+  // A tooltip chart draws every selected mark's rows.
+  tip._chartRows = rows.flatMap((d, i) => rowsBehind(viz, d, i));
   tip
     .data([merged])
     .tbody(ownTbody(tip.tbody()))

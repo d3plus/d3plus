@@ -140,6 +140,7 @@ function renderAxisTooltip(
     .footer(false)
     .thead([])
     .tbody([])
+    .chart(false)
     .position(pointer(event));
   // A title with nothing under it needs no gap below.
   if (!content.config && content.body === false)

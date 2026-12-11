@@ -8,6 +8,7 @@ sidebar:
 import Playground from "~/components/Playground/Playground.astro";
 import tooltipDeepestLevel from "~/examples/guides/interactivity/tooltip-deepest-level.js?raw";
 import axisTooltips from "~/examples/guides/interactivity/axis-tooltips.js?raw";
+import tooltipChart from "~/examples/guides/interactivity/tooltip-chart.js?raw";
 import zoomWithoutButtons from "~/examples/guides/interactivity/zoom-without-buttons.js?raw";
 import boxAndLassoSelection from "~/examples/guides/interactivity/box-and-lasso-selection.js?raw";
 import controls from "~/examples/guides/interactivity/controls.js?raw";
@@ -54,6 +55,23 @@ to the leaves.
 The third argument also has `legend`, true when the hovered item is a legend
 entry, so `(d, i, {depth, maxDepth, legend}) => legend || depth === maxDepth`
 keeps the legend's tooltips at every level.
+
+## Charts in tooltips
+
+`tooltipConfig.chart` draws a small chart under a mark's tooltip, such as the
+trend behind a bar. `type` is any d3plus chart (a class, or its name, like
+`"LinePlot"`), and `config` its config, or a function `(d, i, rows)` of the
+hovered row that returns one (or `false` for no chart on that mark). It draws
+`rows`, the raw rows the hovered mark was rolled up from, unless its config
+gives its own `data`: below, each bar sums seven years, and its tooltip draws
+those years. A Plot's shared tooltip draws every series' rows at the hovered
+value, and a selection's tooltip the selected marks' rows.
+
+The chart is 240 × 140 pixels unless its config sets `width` and `height`. It
+takes the chart's renderer, theme, and locale, and draws no tooltip, legend,
+controls, or animation of its own.
+
+<Playground chart="BarChart" code={tooltipChart} controls={["tooltipConfig"]} />
 
 ## Axis guides
 

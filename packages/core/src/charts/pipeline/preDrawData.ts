@@ -20,6 +20,7 @@ import {vizDiscrete} from "../viz/discrete.js";
 import {keepGroupLevels} from "../viz/groupByLevels.js";
 import {combineFilters, controlsRowFilter} from "../drawSteps/controlsState.js";
 import {linkRowFilter} from "../viz/linkFilter.js";
+import {rememberRolledRows} from "../nested/rolledRows.js";
 
 /** A time filter synthesized from the chart's `time` key. */
 export type TimeFilterFn =
@@ -292,6 +293,7 @@ export function computeFilteredData(
           ? viz._mergeRows(leaves)
           : (merge(leaves, viz.schema.aggs) as DataPoint);
         keepGroupLevels(viz.schema.groupBy, d, leaves, indexOf);
+        rememberRolledRows(d, leaves);
 
         if (
           !viz._hidden.includes(localId) &&

@@ -22,6 +22,9 @@ import {
   stackPortal,
   TOOLTIP_SELECTORS,
 } from "./tooltipDom.js";
+import {tooltipChartBox} from "./tooltipChart.js";
+import type {TooltipChartHost} from "./tooltipChart.js";
+import type {NestedChartSlot} from "../charts/nested/nestedChart.js";
 
 /** The tooltip colors of the theme of the chart showing it (light when shown alone). */
 const tokens = (t: {_theme?: ResolvedTheme}): ThemeTooltipTokens =>
@@ -60,6 +63,7 @@ const tooltipSchema: ConfigField[] = [
     factory: t => () => `1px solid ${tokens(t).border}`,
   },
   {key: "borderRadius", coerce: "const", default: constant("4px")},
+  {key: "chart", coerce: "identity", default: false},
   {key: "footer", coerce: "const", default: accessor("footer", "")},
   {key: "height", coerce: "const", default: constant("auto")},
   {key: "id", coerce: "const", default: (d: DataPoint, i: number) => `${i}`},
@@ -100,6 +104,14 @@ export default class Tooltip extends BaseClass {
       none.
   */
   _heading?: string;
+  /** The chart drawn under the table (`chart`), kept between renders. */
+  _chartSlot: NestedChartSlot = {};
+  /** Set by the chart showing the tooltip: the rows behind a row, and what the tooltip's chart inherits. */
+  _chartHost?: TooltipChartHost;
+  /** Rows a tooltip standing for several marks draws its chart from, in place of the hovered row's. */
+  _chartRows?: DataPoint[];
+  /** The width of the chart shown this render, or 0. */
+  _chartWidth = 0;
   _tooltipRefs: Record<
     string,
     {
@@ -234,11 +246,15 @@ export default class Tooltip extends BaseClass {
 
     buildTable(this, enter, update, cellContent);
 
+    const drawChart = tooltipChartBox(this, enter, update);
+
     divElement(this, enter, update, "footer");
 
     divElement(this, enter, update, "arrow");
 
     bindTooltips(this, enter, update, tooltips);
+
+    drawChart();
 
     if (callback) setTimeout(callback, 100);
 
