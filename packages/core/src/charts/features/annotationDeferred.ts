@@ -5,6 +5,7 @@
     `calloutPlacement.ts`). `emitAnnotations` holds a place for each in its
     layer; `layoutDeferredAnnotations` fills them in.
 */
+import type {DataPoint} from "@d3plus/data";
 import type {SceneNode} from "@d3plus/render";
 
 import type {VizInstance} from "../viz/vizTypes.js";
@@ -26,6 +27,13 @@ import {ENCLOSE, encloseNodes} from "./encloseAnnotation.js";
 import type {EmittedAnnotations} from "./plotAnnotations.js";
 import {placeReferenceLabels} from "./referenceLabelPlacement.js";
 import {markBoxes} from "./sceneBounds.js";
+import {
+  filterAnchorRows,
+  idAnchored,
+  markAnchor,
+  markAnchorIndex,
+  type MarkAnchor,
+} from "./markAnchors.js";
 
 /** An annotation waiting on the drawn marks, and the groups it fills. */
 export interface DeferredAnnotation {
@@ -37,12 +45,64 @@ export interface DeferredAnnotation {
   labels: SceneNode & {type: "group"};
 }
 
-/** Whether an annotation waits for the drawn marks: an enclosure, or a callout with a row placed for you. */
+/**
+    Whether an annotation waits for the drawn marks: an enclosure, or a
+    callout that picks its marks by `filter` or has a row placed for you or
+    naming its mark by `id`.
+*/
 export function isDeferred(annotation: Annotation): boolean {
   if (annotation.shape === ENCLOSE) return true;
   if (annotation.shape !== "Callout") return false;
+  if (typeof annotation.filter === "function") return true;
   const data = Array.isArray(annotation.data) ? annotation.data : [];
-  return data.some(d => d && calloutAutoPlaced(annotation, d));
+  return data.some(
+    d => d && (calloutAutoPlaced(annotation, d) || idAnchored(d)),
+  );
+}
+
+/**
+    The deferred jobs with the marks they read: each callout's `filter`
+    rows added to its `data` (see `filterAnchorRows`), and the frame able to
+    find the marks rows name by `id`. The marks are indexed only when a
+    callout reads them.
+    @param viz The chart.
+    @param jobs The deferred annotations.
+    @param ctx The data marks and the frame.
+*/
+export function anchorJobs(
+  viz: VizInstance,
+  jobs: DeferredAnnotation[],
+  ctx: {marks: SceneNode[]; frame: AnnotationFrame},
+): AnnotationFrame {
+  let index: Map<string, MarkAnchor[]> | undefined;
+  const marks = () => (index ??= markAnchorIndex(viz, ctx.marks));
+  for (const job of jobs) {
+    const {annotation} = job;
+    if (annotation.shape !== "Callout") continue;
+    const own = Array.isArray(annotation.data) ? annotation.data : [];
+    const picked =
+      typeof annotation.filter === "function"
+        ? filterAnchorRows(
+            viz,
+            annotation.filter as (d: DataPoint, i: number) => unknown,
+            marks(),
+            annotation.label !== undefined,
+          )
+        : [];
+    const data = [...own, ...picked];
+    if (!data.some(d => d && idAnchored(d))) continue;
+    // A connector to a circle ends at its edge, unless a standoff is set.
+    const edge = (d: Record<string, unknown>) => {
+      if (!d || !idAnchored(d) || d.standoff !== undefined) return d;
+      const r = markAnchor(marks(), d.id)?.r ?? 0;
+      return r > 0 ? {...d, standoff: r} : d;
+    };
+    job.annotation = {
+      ...annotation,
+      data: annotation.standoff === undefined ? data.map(edge) : data,
+    };
+  }
+  return {...ctx.frame, anchorOf: id => markAnchor(marks(), id)?.point ?? null};
 }
 
 /**
@@ -188,7 +248,8 @@ export function layoutDeferredAnnotations(
   ctx: {marks: SceneNode[]; chrome: SceneNode[]; frame: AnnotationFrame},
 ): void {
   if (!jobs.length) return;
-  const {marks, chrome, frame} = ctx;
+  const {marks, chrome} = ctx;
+  const frame = anchorJobs(viz, jobs, ctx);
   const obstacles = sceneObstacles(marks, chrome);
   const labelBoxes: Box[] = [];
   jobs

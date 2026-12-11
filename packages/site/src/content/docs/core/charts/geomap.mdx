@@ -35,6 +35,7 @@ import renderingToCanvas from "~/examples/core/charts/geomap/rendering-to-canvas
 import pointMotionTrails from "~/examples/core/charts/geomap/point-motion-trails.js?raw";
 import pointSizeLegend from "~/examples/core/charts/geomap/point-size-legend.js?raw";
 import sideColorScale from "~/examples/core/charts/geomap/side-color-scale.js?raw";
+import annotations from "~/examples/core/charts/geomap/annotations.js?raw";
 
 Creates a geographical map with zooming, panning, image tiles, and the ability to layer choropleth paths and coordinate points.
 
@@ -193,6 +194,12 @@ The color scale normally auto-detects its type from the data; setting `colorScal
 Set `ocean: "transparent"` and `tiles: false` to strip the water fill and background map tiles, leaving just the choropleth shapes.
 
 <Playground chart="Geomap" code={removingOceanAndTiles} controls={["ocean","tiles"]} />
+
+## Annotations
+
+A map takes the same `annotations` as a [Plot](/core/charts/plot/#callouts-and-reference-lines), naming its regions instead of x/y values. A `"Callout"` row with an `id` points at the inside of that region, and a callout with a `filter` gets one row for each region the function keeps, labeled with the chart's label unless the callout sets its own. An `"Enclose"` annotation draws one outline around the regions in its `ids`. Callouts find their own spots clear of the regions' labels and each other, with `priority` letting the less important give way, and both kinds follow the map as it zooms and pans. The kinds that need axes (`"Bracket"` and the plain shapes) are skipped with a console warning.
+
+<Playground chart="Geomap" code={annotations} controls={["annotations","renderer"]} />
 
 ## Rendering to canvas
 

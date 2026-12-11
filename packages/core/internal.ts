@@ -824,11 +824,39 @@ export type {SceneObstacles} from "./src/charts/features/annotationObstacles.js"
 export {
   dropEmptyGroups,
   finishAnnotations,
+  anchorJobs,
   isDeferred,
   layoutDeferredAnnotations,
   placeholderGroup,
 } from "./src/charts/features/annotationDeferred.js";
 export type {DeferredAnnotation} from "./src/charts/features/annotationDeferred.js";
+export {
+  filterAnchorRows,
+  idAnchored,
+  interiorPoint,
+  markAnchor,
+  markAnchorIndex,
+  markIds,
+  markRow,
+  subpathRings,
+} from "./src/charts/features/markAnchors.js";
+export type {MarkAnchor} from "./src/charts/features/markAnchors.js";
+export {
+  SCENE_ANNOTATION_KINDS,
+  sceneAnnotationLayers,
+  sceneAnnotationList,
+  viewFrame,
+  viewMarks,
+} from "./src/charts/features/sceneAnnotations.js";
+export type {
+  AnnotationLayers,
+  ChartView,
+} from "./src/charts/features/sceneAnnotations.js";
+export {
+  chartCellsNode,
+  chartOverlayLayers,
+  chartViews,
+} from "./src/charts/viz/chartOverlay.js";
 export {
   clipPolygon,
   ellipseAround,

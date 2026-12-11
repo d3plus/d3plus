@@ -404,15 +404,6 @@ export default class Plot extends Viz {
   }
 
   /**
-      Custom shapes drawn as annotations on the plot: a [Shape](http://d3plus.org/docs/#Shape) config object, or an array of them, each with a `shape` key naming the Shape class to use (`"Rect"`, `"Line"`, …) and an optional `layer`, `"back"` (the default) or `"front"`. More kinds draw chart notes: `"Callout"` (wrapped text joined to a data point by a connector, placed clear of the marks unless it sets `dx`/`dy`; see `CalloutAnnotation`), `"Enclose"` (an outline around the marks it names; see `EncloseAnnotation`), `"Bracket"` (a bracket outside the plot, past the axis labels, spanning two values; see `BracketAnnotation`), and `"ReferenceLine"` and `"ReferenceBand"` (what `referenceLines` and `referenceBands` expand into, `draggable` included).
-*/
-  annotations(_?: unknown): this | unknown[] {
-    return arguments.length
-      ? ((this._annotations = _ instanceof Array ? _ : [_]), this)
-      : this._annotations;
-  }
-
-  /**
       Determines whether the x and y axes should have their scales persist while users filter the data, the timeline being the prime example (set this to `true` to make the axes stay consistent when the timeline changes).
 */
   axisPersist(_?: boolean): this | boolean {

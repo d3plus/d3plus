@@ -12,6 +12,7 @@ import type {Scene, SceneNode} from "@d3plus/render";
 
 import type {FacetHooks} from "../facet/facetConfig.js";
 import type {InsetRegion} from "../features/insetState.js";
+import type {ChartView} from "../features/sceneAnnotations.js";
 import type {TransformStage, VizContext} from "../pipeline/stages.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type {SizeLegendScale} from "../../components/SizeLegend/sizeLegendLayout.js";
@@ -166,6 +167,15 @@ interface ChartDefinitionBase {
       work, and return the same `scene` object when it changes nothing.
   */
   decorateScene?: (viz: VizInstance, scene: Scene) => Scene;
+  /**
+      Nodes drawn over the chart's marks in the chart's own pixels, outside
+      its zoom group: laid out for each view (the chart, or each
+      small-multiples panel) with the transforms that place its marks, so
+      they follow a zoom or pan at their own size. Runs again when the scene
+      or the view changes, not on the repaints between. Its nodes draw
+      under the chart's annotations, which keep clear of them.
+  */
+  overlay?: (viz: VizInstance, views: ChartView[]) => SceneNode[];
   /**
       `false` when the chart's tooltip already shows its colorScale value
       (Calendar's "Value" row, Hexbin's measure), so shape tooltips don't

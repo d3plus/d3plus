@@ -33,6 +33,7 @@ import {handlerDatum, shapeClassTargets} from "./shapeClassTargets.js";
 import {reportHandlerError} from "./reportHandlerError.js";
 import {vizClassNameTargets} from "./vizClassName.js";
 import {themeBackground} from "./vizTheme.js";
+import {chartCellsNode} from "./chartOverlay.js";
 import {applyClassName, withRootClasses} from "../../utils/className.js";
 import {targetLegendMarkup} from "../features/legendExport.js";
 import {handleAxisTooltip} from "../features/axisTooltip.js";
@@ -137,12 +138,8 @@ export default class Viz extends VizBase {
       const clip =
         this._chartClip ??
         (this.schema.zoom && this._margin ? chartAreaRect(viz) : undefined);
-      children.push({
-        type: "group",
-        key: "viz-chart-cells",
-        ...(clip ? {clip} : {}),
-        children: zoomNode,
-      });
+      // Annotations and overlays sit beside the zoom group, unscaled.
+      children.push(chartCellsNode(viz, zoomNode, clip));
     }
     // Chart-level components that have their own toScene.
     const components: [string, Legend | ColorScale | Timeline | undefined][] = [

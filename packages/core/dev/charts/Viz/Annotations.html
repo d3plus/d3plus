@@ -1,0 +1,158 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Annotations</title>
+    <meta
+      name="description"
+      content="Callouts and enclosures on charts without axes: anchored on marks by id or filter, following zoom and pan."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+      }
+
+      .viz {
+        height: 420px;
+        margin: 20px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="viz" id="treemap"></div>
+    <div class="viz" id="network"></div>
+    <div class="viz" id="pie"></div>
+  </body>
+
+  <script>
+    var exports = [
+      {id: "Machinery", parent: "Manufactured", value: 412},
+      {id: "Vehicles", parent: "Manufactured", value: 318},
+      {id: "Electronics", parent: "Manufactured", value: 286},
+      {id: "Chemicals", parent: "Manufactured", value: 164},
+      {id: "Textiles", parent: "Manufactured", value: 71},
+      {id: "Crude Oil", parent: "Raw", value: 240},
+      {id: "Iron Ore", parent: "Raw", value: 96},
+      {id: "Copper", parent: "Raw", value: 58},
+      {id: "Soybeans", parent: "Agriculture", value: 120},
+      {id: "Coffee", parent: "Agriculture", value: 44},
+      {id: "Wheat", parent: "Agriculture", value: 39},
+    ];
+
+    new d3plus.Treemap()
+      .config({
+        select: "#treemap",
+        title: "Exports by Product (billions)",
+        data: exports,
+        groupBy: ["parent", "id"],
+        sum: "value",
+        legend: false,
+        annotations: [
+          {
+            shape: "Callout",
+            data: [{id: "Coffee", label: "Coffee fell 18% after the frost"}],
+          },
+          {
+            shape: "Enclose",
+            filter: d => d.parent === "Raw",
+            type: "rect",
+            padding: 4,
+            fill: "none",
+            strokeWidth: 2,
+            strokeDasharray: "6 3",
+          },
+        ],
+      })
+      .render();
+
+    var people = [
+      "Ada",
+      "Bo",
+      "Cy",
+      "Di",
+      "Ed",
+      "Flo",
+      "Gus",
+      "Hal",
+      "Ivy",
+      "Jo",
+      "Kai",
+      "Lu",
+    ];
+    var links = [
+      ["Ada", "Bo"],
+      ["Ada", "Cy"],
+      ["Bo", "Cy"],
+      ["Cy", "Di"],
+      ["Di", "Ed"],
+      ["Ed", "Flo"],
+      ["Flo", "Gus"],
+      ["Gus", "Hal"],
+      ["Hal", "Ed"],
+      ["Ivy", "Jo"],
+      ["Jo", "Kai"],
+      ["Kai", "Lu"],
+      ["Lu", "Ivy"],
+      ["Di", "Ivy"],
+      ["Bo", "Hal"],
+    ];
+    new d3plus.Network()
+      .config({
+        select: "#network",
+        title: "A Network Zoomed and Panned",
+        nodes: people.map(function (id) {
+          return {id: id, team: "ABCD".indexOf(id[0]) >= 0 ? "Red" : "Blue"};
+        }),
+        links: links.map(function (l) {
+          return {source: l[0], target: l[1]};
+        }),
+        groupBy: "id",
+        color: "team",
+        legend: false,
+        annotations: [
+          {
+            shape: "Callout",
+            data: [
+              {id: "Di", label: "Di bridges the two teams"},
+              {id: "Ivy", label: "Ivy is the other end"},
+            ],
+          },
+          {
+            shape: "Enclose",
+            ids: ["Ivy", "Jo", "Kai", "Lu"],
+            label: "Night shift",
+          },
+        ],
+      })
+      .render();
+
+    new d3plus.Pie()
+      .config({
+        select: "#pie",
+        title: "Budget Share",
+        data: [
+          {id: "Housing", value: 34},
+          {id: "Food", value: 18},
+          {id: "Transport", value: 15},
+          {id: "Health", value: 9},
+          {id: "Savings", value: 12},
+          {id: "Other", value: 12},
+        ],
+        groupBy: "id",
+        value: "value",
+        legend: false,
+        annotations: [
+          {
+            shape: "Callout",
+            filter: d => d.value > 30,
+            label: d => d.data.id + " takes a third",
+          },
+        ],
+      })
+      .render();
+  </script>
+</html>

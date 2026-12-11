@@ -9,6 +9,7 @@ import type Axis from "../../components/Axis/Axis.js";
 import {axisUtc} from "../../components/Axis/timeValues.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type {AnnotationRef} from "./annotationTypes.js";
+import {idAnchored} from "./markAnchors.js";
 import type {PlotAxisFn} from "./plotPaint.js";
 import {vizDiscrete} from "../viz/discrete.js";
 
@@ -49,6 +50,12 @@ export interface AnnotationFrame {
       any x2/y2 axis and marginal strip above and on the right.
   */
   edges?: Record<"top" | "bottom" | "left" | "right", number>;
+  /**
+      Where the drawn mark with an id sits, for a row that names its mark
+      by `id` (see `idAnchored`), or null when no mark has it. Set once the
+      marks are drawn.
+  */
+  anchorOf?: (id: unknown) => [number, number] | null;
 }
 
 /** Whether an axis runs vertically. */
@@ -209,7 +216,8 @@ export function inPlot(
 
 /**
     The pixel position of an annotation row's anchor: its `x` (or `x2`, on
-    that axis) and `y` (or `y2`), or NaN coordinates when it has none.
+    that axis) and `y` (or `y2`), or the drawn mark it names by `id`, or NaN
+    coordinates when it has none.
     @param frame The plot area and its axes.
     @param d The row.
     @param xRef How its x value is read.
@@ -221,6 +229,7 @@ export function anchorPoint(
   xRef: AnnotationRef = "data",
   yRef: AnnotationRef = "data",
 ): [number, number] {
+  if (idAnchored(d)) return frame.anchorOf?.(d.id) ?? [NaN, NaN];
   const xAxis = d.x === undefined && d.x2 !== undefined ? "x2" : "x";
   const yAxis = d.y === undefined && d.y2 !== undefined ? "y2" : "y";
   return [

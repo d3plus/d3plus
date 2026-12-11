@@ -118,6 +118,15 @@ Defaults to an empty array (`[]`).
   }
 
   /**
+      Notes drawn on the chart. On every chart: `"Callout"` (wrapped text joined to a mark by a connector, placed clear of the marks unless it sets `dx`/`dy`; see `CalloutAnnotation`) and `"Enclose"` (an outline around the marks it names; see `EncloseAnnotation`). A callout row names its mark by `id` (the chart's `groupBy` value), or a callout's `filter` picks the marks; on a Plot a row can instead give `x`/`y` values. Plots also draw `"Bracket"` (a bracket outside the plot, past the axis labels, spanning two values; see `BracketAnnotation`), `"ReferenceLine"` and `"ReferenceBand"` (what `referenceLines` and `referenceBands` expand into, `draggable` included), and custom shapes: a [Shape](http://d3plus.org/docs/#Shape) config object with a `shape` key naming the Shape class to use (`"Rect"`, `"Line"`, …). Each takes an optional `layer`, `"back"` or `"front"` of the data marks. On a chart without axes, annotations follow its zoom and pan, and the kinds that need axes are skipped with a console warning. Takes one annotation or an array of them.
+*/
+  annotations(_?: unknown): this | unknown[] {
+    return arguments.length
+      ? ((this._annotations = _ instanceof Array ? _ : [_]), this)
+      : (this._annotations ?? []);
+  }
+
+  /**
       Adds rows to the chart's data and redraws it: lines extend, the axes
       slide to take in the new rows, and every mark already drawn tweens to
       its new place rather than redrawing. Appends that land before the next

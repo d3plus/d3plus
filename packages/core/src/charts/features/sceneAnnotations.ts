@@ -1,0 +1,138 @@
+/**
+    The `annotations` of a chart without axes (everything but the Plot
+    family): callouts and enclosures anchored on the drawn marks they name
+    by `id` or `filter`, laid out over the chart's view (see `chartViews`)
+    so they follow its zoom and pan at their own size. The kinds that need
+    axes (brackets, reference lines and bands, quadrants, and Shape
+    annotations) are skipped with a warning.
+*/
+import type {SceneNode, Transform} from "@d3plus/render";
+
+import {warnConfigOnce} from "../../utils/configWarnings.js";
+import type {VizInstance} from "../viz/vizTypes.js";
+import type {AnnotationFrame} from "./annotationFrame.js";
+import {
+  dropEmptyGroups,
+  layoutDeferredAnnotations,
+  placeholderGroup,
+  type DeferredAnnotation,
+} from "./annotationDeferred.js";
+import type {Annotation} from "./annotationTypes.js";
+import {ENCLOSE} from "./encloseAnnotation.js";
+
+/** The annotation kinds a chart without axes draws. */
+export const SCENE_ANNOTATION_KINDS: ReadonlySet<string> = new Set([
+  "Callout",
+  ENCLOSE,
+]);
+
+/** One stretch of a chart's drawing that annotations lay out over: the whole chart, or one small-multiples panel. */
+export interface ChartView {
+  /** Prefixes the keys of the nodes laid out over it. */
+  key: string;
+  /** Its data marks, in the chart's own space. */
+  marks: SceneNode[];
+  /** The transforms that map the marks onto the chart, outermost first. */
+  chain: Transform[];
+  /** The chart area annotations stay inside, in the chart's pixels. */
+  area: {x: number; y: number; width: number; height: number};
+}
+
+/** Annotation groups behind the marks and in front of them. */
+export interface AnnotationLayers {
+  back: SceneNode[];
+  front: SceneNode[];
+}
+
+/**
+    The annotations a chart without axes draws: its callouts and
+    enclosures. Any other kind logs a warning, once per kind and chart.
+    @param viz The chart.
+*/
+export function sceneAnnotationList(viz: VizInstance): Annotation[] {
+  const own = (viz._annotations || []) as unknown as Annotation[];
+  return own.filter(d => {
+    if (!d || typeof d.shape !== "string") return false;
+    if (SCENE_ANNOTATION_KINDS.has(d.shape)) return true;
+    warnConfigOnce(
+      viz,
+      `annotation-${d.shape}`,
+      `annotations: a "${d.shape}" annotation needs a chart with axes; this chart draws only "Callout" and "Enclose" annotations, so it is skipped.`,
+    );
+    return false;
+  });
+}
+
+/**
+    The marks of a view in the chart's pixels: wrapped in a group for each
+    transform of its chain.
+    @param view The view.
+*/
+export function viewMarks(view: ChartView): SceneNode[] {
+  return view.chain.reduceRight<SceneNode[]>(
+    (inner, transform, k) => [
+      {type: "group", key: `${view.key}view-${k}`, transform, children: inner},
+    ],
+    view.marks,
+  );
+}
+
+/**
+    A view's frame: its chart area as the plot, with no axes, so rows
+    anchor by `id` or by `"plot"` fractions of the area.
+    @param view The view.
+*/
+export function viewFrame(view: ChartView): AnnotationFrame {
+  const {x, y, width, height} = view.area;
+  return {plot: {x0: x, y0: y, x1: x + width, y1: y + height}, axes: {}};
+}
+
+/** A callout without droplines, which need axes. */
+function withoutDroplines(annotation: Annotation): Annotation {
+  return annotation.shape === "Callout"
+    ? {...annotation, dropline: () => false}
+    : annotation;
+}
+
+/**
+    The annotation groups laid out over each view: enclosures behind the
+    marks (unless `layer: "front"`) and callouts in front of them (unless
+    `layer: "back"`), with every label in front. Callouts keep clear of the
+    marks, of `chrome` (an overlay's labels), and of each other.
+    @param viz The chart.
+    @param views The chart's views.
+    @param chrome Nodes already drawn over the marks.
+*/
+export function sceneAnnotationLayers(
+  viz: VizInstance,
+  views: ChartView[],
+  chrome: SceneNode[] = [],
+): AnnotationLayers {
+  const list = sceneAnnotationList(viz);
+  const out: AnnotationLayers = {back: [], front: []};
+  if (!list.length) return out;
+  for (const view of views) {
+    const jobs: DeferredAnnotation[] = list.map((annotation, i) => {
+      const layer =
+        annotation.layer || (annotation.shape === "Callout" ? "front" : "back");
+      const key = `${view.key}annotation-${layer}-${i}`;
+      const job: DeferredAnnotation = {
+        annotation: withoutDroplines(annotation),
+        key,
+        body: placeholderGroup(key),
+        labels: placeholderGroup(`${key}-labels`),
+      };
+      (layer === "front" ? out.front : out.back).push(job.body);
+      return job;
+    });
+    layoutDeferredAnnotations(viz, jobs, {
+      marks: viewMarks(view),
+      chrome,
+      frame: viewFrame(view),
+    });
+    out.front.push(...jobs.map(job => job.labels));
+  }
+  dropEmptyGroups(out.back);
+  dropEmptyGroups(out.front);
+  return out;
+}

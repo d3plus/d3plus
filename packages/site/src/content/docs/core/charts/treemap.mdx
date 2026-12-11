@@ -13,6 +13,7 @@ import smallDataThreshold from "~/examples/core/charts/treemap/small-data-thresh
 import backgroundImages from "~/examples/core/charts/treemap/background-images.js?raw";
 import clickToOpenLink from "~/examples/core/charts/treemap/click-to-open-link.js?raw";
 import colorScaleHoverMark from "~/examples/core/charts/treemap/color-scale-hover-mark.js?raw";
+import annotations from "~/examples/core/charts/treemap/annotations.js?raw";
 
 Uses the d3 treemap layout to create SVG rectangles based on an array of data.
 
@@ -63,5 +64,11 @@ Click a tile to open its site. `on` maps event names to handlers: `"click.shape"
 Hover a tile to mark its value on the colorScale: an extra axis tick marks the value on the color bar and a badge reads it where the tick's label would sit. With a bucketed scale drawn as swatches (`jenks`, `buckets`, `quantile`), the hover highlight already keeps the value's swatch lit, so no mark is drawn. Turn it off with `colorScaleConfig: {hoverMark: false}`, and style it with `colorScaleConfig.hoverMarkConfig`.
 
 <Playground chart="Treemap" code={colorScaleHoverMark} controls={["colorScaleConfig"]} />
+
+## Annotations
+
+A `"Callout"` annotation names a tile by `id` and points at its center; one with a `filter` instead calls out every tile the function keeps, each labeled by the callout's `label` function (or the chart's label). See [Plot](/core/charts/plot/#callouts-and-reference-lines) for the styles and placement callouts share.
+
+<Playground chart="Treemap" code={annotations} controls={["annotations"]} />
 
 <ApiReference name="Treemap" pkg="core" />
