@@ -4074,6 +4074,34 @@ export {
   layoutHierarchicalNetwork,
 } from "./src/charts/Network/hierarchicalLayout.js";
 export {
+  dropStraightPoints,
+  freeStretch,
+  groupRadius,
+  ROUTE_CORNER_RADIUS,
+  roundCorners,
+  routeLayeredEdges,
+  straightenColumns,
+  straightRuns,
+} from "./src/charts/features/orthogonalRoutes.js";
+export type {
+  RouteEdge,
+  RoutedEdge,
+  StraightRun,
+} from "./src/charts/features/orthogonalRoutes.js";
+export {
+  assignTracks,
+  JOG_MIN,
+  jogsOverlap,
+  trackCost,
+  trackGroups,
+  trackPositions,
+} from "./src/charts/features/orthogonalTracks.js";
+export type {
+  GapEnd,
+  GapPiece,
+  TrackGroup,
+} from "./src/charts/features/orthogonalTracks.js";
+export {
   networkLoops,
   placeNetworkLoops,
 } from "./src/charts/Network/networkLoops.js";
