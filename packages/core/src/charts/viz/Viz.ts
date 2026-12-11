@@ -50,6 +50,7 @@ import {nearestHoverSurface} from "./nearestHoverSurface.js";
 import {selectClick} from "../drawSteps/selectActions.js";
 import {chartWidth, placeCanvas, setLetterbox} from "./letterbox.js";
 import {ratioSize} from "./sizeRatio.js";
+import {applyForcedColors} from "./forcedColors.js";
 import {
   legendTargetElement,
   paintLegendTarget,
@@ -394,7 +395,10 @@ export default class Viz extends VizBase {
     // `svgA.querySelector('[data-key="viz-legend"]')` need the scene output
     // to live inside the user's container, not as a sibling.
     const mountTarget = mountTargetFor(kind, computeSvg as Element);
-    const scene = this.toScene();
+    const scene = applyForcedColors(
+      this as unknown as VizInstance,
+      this.toScene(),
+    );
     this._paintedScene = scene;
     const w = chartWidth(this) || 400;
     const h = this.schema.height || 300;

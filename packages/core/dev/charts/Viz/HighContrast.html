@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>HighContrast · Viz</title>
+    <meta
+      name="description"
+      content="A bar chart, a line plot, and a treemap switched between the auto theme (high contrast when the system asks for more contrast), high-contrast, and high-contrast-dark, on a light or dark page."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: sans-serif;
+      }
+
+      body.dark-page {
+        background: #16171b;
+        color: #f1f3f5;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 12px;
+        font-size: 14px;
+      }
+
+      section {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+        gap: 24px;
+      }
+
+      .viz {
+        height: 320px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="controls">
+      <fieldset>
+        <legend>theme</legend>
+        <label
+          ><input type="radio" name="theme" value="auto" checked /> auto</label
+        >
+        <label
+          ><input type="radio" name="theme" value="high-contrast" />
+          high-contrast</label
+        >
+        <label
+          ><input type="radio" name="theme" value="high-contrast-dark" />
+          high-contrast-dark</label
+        >
+      </fieldset>
+      <label><input type="checkbox" id="dark" /> dark page</label>
+      <span id="status"></span>
+    </div>
+    <section>
+      <div class="viz" id="bar"></div>
+      <div class="viz" id="line"></div>
+      <div class="viz" id="treemap"></div>
+    </section>
+  </body>
+
+  <script>
+    const status = document.getElementById("status");
+    const query = window.matchMedia("(prefers-contrast: more)");
+    const showStatus = () => {
+      status.textContent = `System prefers more contrast: ${query.matches ? "yes" : "no"}`;
+    };
+    showStatus();
+    query.addEventListener("change", showStatus);
+
+    const sales = [];
+    ["North", "South", "East", "West"].forEach((region, r) => {
+      [2021, 2022, 2023, 2024].forEach((year, y) => {
+        sales.push({region, year, sales: 20 + r * 8 + y * (6 - r * 2)});
+      });
+    });
+
+    const charts = [
+      new d3plus.BarChart().select("#bar").config({
+        data: sales,
+        groupBy: "region",
+        x: "year",
+        y: "sales",
+        stacked: true,
+        title: "Sales by region",
+        legendConfig: {title: "Region"},
+      }),
+      new d3plus.LinePlot().select("#line").config({
+        data: sales,
+        groupBy: "region",
+        x: "year",
+        y: "sales",
+        title: "Sales over time",
+        timeline: false,
+      }),
+      new d3plus.Treemap().select("#treemap").config({
+        data: sales.filter(d => d.year === 2024),
+        groupBy: "region",
+        sum: "sales",
+        title: "2024 share",
+      }),
+    ];
+    charts.forEach(chart => chart.render());
+
+    for (const input of document.querySelectorAll("input[name=theme]")) {
+      input.addEventListener("change", () => {
+        charts.forEach(chart => chart.theme(input.value).render());
+      });
+    }
+    document.getElementById("dark").addEventListener("change", event => {
+      document.body.classList.toggle("dark-page", event.target.checked);
+    });
+  </script>
+</html>

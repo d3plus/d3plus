@@ -140,6 +140,7 @@ function initDataDefaults(viz: Viz): void {
   viz.schema.detectVisibleUnload = true;
   viz.schema.duration = 600;
   viz.schema.reducedMotion = "auto";
+  viz.schema.forcedColors = "auto";
   viz.schema.fontFamily = fontFamily;
   viz._hidden = [];
   viz.schema.hiddenColor = () => themed(viz._theme, t => t.hidden, "#aaa");

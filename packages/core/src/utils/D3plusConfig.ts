@@ -2199,6 +2199,18 @@ export interface D3plusConfig {
   /** WordCloud: the words' font weight (default `600`), or an accessor `(d, i) => weight` per word. */
   fontWeight?: number | string | ((d: DataPoint, i: number) => number | string);
   /**
+      Whether the chart paints in the system's forced colors. `"auto"` (the
+      default) follows the `(forced-colors: active)` media query, on when
+      Windows (or another system) forces a high-contrast palette, and redraws
+      when it turns on or off. `true` always paints in forced colors, `false`
+      never. In forced colors, text, axes, and outlines take the system's
+      `CanvasText` over its `Canvas`, gridlines and hidden legend entries
+      `GrayText`, the focus ring `Highlight`, and series are told apart by
+      texture (filled marks) and dash (lines) instead of color. The Canvas
+      renderer paints the system colors' resolved values.
+  */
+  forcedColors?: "auto" | boolean;
+  /**
       Marks a forecast: a shaded backdrop, a rule, and a "Forecast" label over
       the forecast stretch, with lines dashed there (see `forecastConfig`).
       A function flags the forecast rows; `"auto"` (or `true`) flags rows whose

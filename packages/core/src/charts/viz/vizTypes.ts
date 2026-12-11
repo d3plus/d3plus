@@ -89,6 +89,7 @@ import type {
   PlotPaintContext,
 } from "../features/plotPaint.js";
 import type {FacetHooks, FacetPanelState} from "../facet/facetConfig.js";
+import type {ForcedSeriesMemo} from "./forcedColorsScene.js";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type {ResolvedSpec} from "../pipeline/resolveSpec.js";
 
@@ -825,6 +826,12 @@ export interface VizInstance extends VizLinkState {
   _ownColorDefaults?: Partial<ColorDefaults>;
   /** Stops the `"auto"` theme's page watcher, while one is installed. */
   _themeWatch?: () => void;
+  /** Whether the latest draw painted in forced colors (see `applyForcedColors`). */
+  _forcedColorsDrawn?: boolean;
+  /** Stops the `"auto"` forced-colors watcher, while one is installed. */
+  _forcedColorsWatch?: () => void;
+  /** The texture and dash each series color took in forced colors. */
+  _forcedSeries?: ForcedSeriesMemo;
   /** The attribution d3plus last set from the tile URL (vs. a user-set one). */
   _tileAttribution?: string | false;
   /** Whether a compact (ⓘ) attribution was clicked open. */

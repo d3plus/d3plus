@@ -1,6 +1,7 @@
 /**
-    Reads the page behind a chart (light or dark, and its background) and
-    redraws an `"auto"` themed chart when the page flips between the two.
+    Reads the page behind a chart (light or dark, its background, and whether
+    the viewer asks for more contrast) and redraws an `"auto"` themed chart
+    when any of them flips.
 
     @module
 */
@@ -17,11 +18,30 @@ const WHITE = "rgb(255, 255, 255)";
 const opaque = (bg: string | null | undefined): bg is string =>
   Boolean(bg) && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)";
 
+/** Whether a media query matches, false without `matchMedia`. */
+function matches(query: string): boolean {
+  if (typeof matchMedia !== "function") return false;
+  try {
+    return matchMedia(query).matches;
+  } catch {
+    return false;
+  }
+}
+
+/**
+    Whether the viewer asks for more contrast (`prefers-contrast: more`).
+    False without a `window` (server renders).
+*/
+export function prefersContrast(): boolean {
+  return typeof window !== "undefined" && matches("(prefers-contrast: more)");
+}
+
 /**
     The page behind the chart: the first non-transparent background among its
     ancestors decides, or, when none sets one, the browser's own page canvas,
     which is dark only when the page opts into a dark `color-scheme` and the
-    system prefers dark. Server renders are light.
+    system prefers dark. It holds `contrast: true` while the viewer asks for
+    more contrast. Server renders are light, at normal contrast.
 */
 export function pageTheme(viz: PageTarget): PageTheme {
   if (
@@ -30,19 +50,18 @@ export function pageTheme(viz: PageTarget): PageTheme {
     typeof getComputedStyle !== "function"
   )
     return {dark: false, background: WHITE};
+  const contrast = prefersContrast() ? {contrast: true} : {};
   let node: Element | null = viz._select?.node?.() ?? null;
   while (node) {
     const bg = getComputedStyle(node).backgroundColor;
-    if (opaque(bg)) return {dark: isDarkColor(bg), background: bg};
+    if (opaque(bg)) return {dark: isDarkColor(bg), background: bg, ...contrast};
     node = node.parentElement;
   }
   const scheme = getComputedStyle(document.documentElement).colorScheme || "";
   const dark =
     scheme.includes("dark") &&
-    (!scheme.includes("light") ||
-      (typeof matchMedia === "function" &&
-        matchMedia("(prefers-color-scheme: dark)").matches));
-  return dark ? {dark} : {dark, background: WHITE};
+    (!scheme.includes("light") || matches("(prefers-color-scheme: dark)"));
+  return dark ? {dark, ...contrast} : {dark, background: WHITE, ...contrast};
 }
 
 /** Whether the chart sits on a dark page (see `pageTheme`). */
@@ -52,7 +71,7 @@ export function pageIsDark(viz: PageTarget): boolean {
 
 /**
     Calls `onFlip` whenever the page might have changed theme: on a system
-    theme change, when the page flips a class/attribute/style on `<html>` or
+    theme or contrast change, when the page flips a class/attribute/style on `<html>` or
     `<body>` (how most theme toggles work), or when a background transition
     ends. Returns the unsubscribe.
 */
@@ -61,9 +80,12 @@ export function watchPage(onFlip: () => void): () => void {
     return () => undefined;
   const media =
     typeof matchMedia === "function"
-      ? matchMedia("(prefers-color-scheme: dark)")
-      : null;
-  media?.addEventListener?.("change", onFlip);
+      ? [
+          matchMedia("(prefers-color-scheme: dark)"),
+          matchMedia("(prefers-contrast: more)"),
+        ]
+      : [];
+  for (const m of media) m?.addEventListener?.("change", onFlip);
   const observer =
     typeof MutationObserver === "function"
       ? new MutationObserver(onFlip)
@@ -78,7 +100,7 @@ export function watchPage(onFlip: () => void): () => void {
   };
   document.addEventListener("transitionend", onTransition);
   return () => {
-    media?.removeEventListener?.("change", onFlip);
+    for (const m of media) m?.removeEventListener?.("change", onFlip);
     observer?.disconnect();
     document.removeEventListener("transitionend", onTransition);
   };
@@ -86,7 +108,8 @@ export function watchPage(onFlip: () => void): () => void {
 
 /**
     Keeps an `"auto"` themed chart in step with its page: redraws it when the
-    page's dark state differs from the one it last drew with. Installed once
+    page's dark state, or the viewer's contrast preference, differs from the
+    one it last drew with. Installed once
     per chart; `unwatchPageTheme` removes it.
 */
 export function watchPageTheme(viz: VizInstance): void {
@@ -94,7 +117,12 @@ export function watchPageTheme(viz: VizInstance): void {
   viz._themeWatch = watchPage(() => {
     const host = viz._select?.node?.();
     if (!host || !host.isConnected || !viz._theme || viz._theme.painted) return;
-    if (pageIsDark(viz) !== viz._theme.dark) viz.render?.();
+    const page = pageTheme(viz);
+    if (
+      page.dark !== viz._theme.dark ||
+      Boolean(page.contrast) !== viz._theme.highContrast
+    )
+      viz.render?.();
   });
 }
 

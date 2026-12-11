@@ -9,6 +9,13 @@ import {
 } from "@d3plus/color";
 import type {ColorDefaults} from "@d3plus/color";
 
+import {
+  isHighContrastPreset,
+  themeHighContrast,
+  themeHighContrastDark,
+} from "./themeHighContrast.js";
+import type {ThemePresetName} from "./themeHighContrast.js";
+
 /** The tooltip's colors. */
 export interface ThemeTooltipTokens {
   /** Tooltip fill. */
@@ -122,14 +129,14 @@ export interface ThemeTokens {
 }
 
 /**
-    A custom theme: any subset of the tokens, on top of the light or dark
-    preset named by `base`. Without a `base`, a custom `background` that reads
-    as dark selects the dark preset.
+    A custom theme: any subset of the tokens, on top of the preset named by
+    `base`. Without a `base`, a custom `background` that reads as dark
+    selects the dark preset.
 */
 export interface ThemeConfig extends Partial<
   Omit<ThemeTokens, "colorScale" | "tooltip" | "overlay" | "table">
 > {
-  base?: "light" | "dark";
+  base?: ThemePresetName;
   colorScale?: Partial<ThemeColorScaleTokens>;
   tooltip?: Partial<ThemeTooltipTokens>;
   overlay?: Partial<ThemeOverlayTokens>;
@@ -137,12 +144,14 @@ export interface ThemeConfig extends Partial<
 }
 
 /** The `theme` config value. */
-export type ThemeSetting = "auto" | "light" | "dark" | ThemeConfig;
+export type ThemeSetting = "auto" | ThemePresetName | ThemeConfig;
 
 /** A theme resolved for one draw. */
 export interface ResolvedTheme extends ThemeTokens {
   /** Whether the theme is dark. */
   dark: boolean;
+  /** Whether the theme is one of the high-contrast pair. */
+  highContrast: boolean;
   /** Whether the chart paints `background` behind itself (every theme but `"auto"`). */
   painted: boolean;
 }
@@ -278,6 +287,8 @@ export interface PageTheme {
   dark: boolean;
   /** The first opaque background behind the chart, when there is one. */
   background?: string;
+  /** Whether the viewer asks for more contrast (`prefers-contrast: more`). */
+  contrast?: boolean;
 }
 
 /** Whether a CSS color reads as dark (CIELAB lightness under 50). */
@@ -300,13 +311,36 @@ export function withOpacity(value: string, opacity: number): string {
 const isThemeConfig = (value: unknown): value is ThemeConfig =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** The presets a setting or a custom theme's `base` names. */
+const PRESETS: Record<ThemePresetName, ThemeTokens> = {
+  light: themeLight,
+  dark: themeDark,
+  "high-contrast": themeHighContrast,
+  "high-contrast-dark": themeHighContrastDark,
+};
+
+/** Whether a value names a preset. */
+const isPresetName = (value: unknown): value is ThemePresetName =>
+  typeof value === "string" && Object.hasOwn(PRESETS, value);
+
+/** The preset a forced setting (a preset name or a custom theme) builds on. */
+function presetName(setting: ThemePresetName | ThemeConfig): ThemePresetName {
+  if (isPresetName(setting)) return setting;
+  if (isPresetName(setting.base)) return setting.base;
+  return typeof setting.background === "string" &&
+    isDarkColor(setting.background)
+    ? "dark"
+    : "light";
+}
+
 /**
     Resolves a `theme` setting into the tokens one draw uses. `"auto"` (and
     anything unrecognized) follows the page: the preset matching its dark
-    state, with the page's own background and text that contrasts with it
-    (picked from `ink`, the chart's `colorDefaults`). Every other setting
-    paints its background, and a custom object layers its tokens over the
-    preset its `base` names.
+    state (the high-contrast one when the page asks for more contrast), with
+    the page's own background and text that contrasts with it (picked from
+    `ink`, the chart's `colorDefaults`, or black and white in high
+    contrast). Every other setting paints its background, and a custom
+    object layers its tokens over the preset its `base` names.
     @param setting The chart's `theme`.
     @param page The page behind the chart.
     @param ink The dark and light text colors auto mode picks between.
@@ -316,15 +350,10 @@ export function resolveTheme(
   page: PageTheme = {dark: false},
   ink: Partial<Pick<ColorDefaults, "dark" | "light">> = {},
 ): ResolvedTheme {
-  if (setting === "light" || setting === "dark" || isThemeConfig(setting)) {
+  if (isPresetName(setting) || isThemeConfig(setting)) {
     const custom: ThemeConfig = isThemeConfig(setting) ? setting : {};
-    const dark =
-      setting === "dark" ||
-      custom.base === "dark" ||
-      (!custom.base &&
-        typeof custom.background === "string" &&
-        isDarkColor(custom.background));
-    const preset = dark ? themeDark : themeLight;
+    const name = presetName(setting);
+    const preset = PRESETS[name];
     const {colorScale, tooltip, overlay, table, ...flat} = custom;
     delete flat.base;
     return Object.freeze({
@@ -341,21 +370,39 @@ export function resolveTheme(
       tooltip: {...preset.tooltip, ...tooltip},
       overlay: {...preset.overlay, ...overlay},
       table: {...preset.table, ...table},
-      dark,
+      dark: name === "dark" || name === "high-contrast-dark",
+      highContrast: isHighContrastPreset(name),
       painted: true,
     });
   }
-  const preset = page.dark ? themeDark : themeLight;
+  const contrast = Boolean(page.contrast);
+  const preset = contrast
+    ? page.dark
+      ? themeHighContrastDark
+      : themeHighContrast
+    : page.dark
+      ? themeDark
+      : themeLight;
   const background = page.background ?? preset.background;
-  const darkInk = ink.dark || colorDefaults.dark;
-  const text = colorContrast(background, ink);
+  const pair = contrast
+    ? {dark: themeHighContrast.text, light: themeHighContrastDark.text}
+    : ink;
+  const darkInk = pair.dark || colorDefaults.dark;
+  const text = colorContrast(background, pair);
+  const onLight = text === darkInk;
+  const gridline = contrast
+    ? (onLight ? themeHighContrast : themeHighContrastDark).gridline
+    : onLight
+      ? colorGray[200]
+      : colorGray[800];
   return Object.freeze({
     ...preset,
     background,
     text,
     axis: text,
-    gridline: text === darkInk ? colorGray[200] : colorGray[800],
+    gridline,
     dark: page.dark,
+    highContrast: contrast,
     painted: false,
   });
 }
