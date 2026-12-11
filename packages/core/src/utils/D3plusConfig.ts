@@ -3578,8 +3578,15 @@ export interface D3plusConfig {
   subtitlePadding?: boolean | ((viz: VizBase) => boolean);
   /** Value accessor for treemaps and aggregation. */
   sum?: DataPointAccessor<number>;
-  /** Accessible description applied to the root SVG (`<desc>`). */
-  svgDesc?: string;
+  /**
+      The chart's accessible description, in the root SVG's `<desc>` (and the
+      Canvas renderer's accessible label). Unset (or `""`, the default), the
+      chart writes one from its data on each draw, in its locale: its kind,
+      what it measures, how many series or items it draws, its range and
+      extremes, and the trend of a time series, in about three sentences. A
+      string replaces it, and `false` leaves the chart undescribed.
+  */
+  svgDesc?: string | false;
   /** Accessible title applied to the root SVG (`<title>`). */
   svgTitle?: string;
   /** Pyramid: centers the value axis on zero so both halves share one scale. */

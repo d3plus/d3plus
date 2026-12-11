@@ -85,7 +85,7 @@ function shows(value: string | undefined): value is string {
     The color a fill stands for: a texture token's background, a gradient's
     first stop, or the color itself, as hex when it parses.
 */
-export function seriesColor(fill: string): string {
+export function paintColor(fill: string): string {
   let raw = fill;
   try {
     if (fill.startsWith("pattern:"))
@@ -148,8 +148,8 @@ function dataPaint(node: SceneNode, p: Paint, opts: ForcedSceneOptions): Paint {
   const {palette, memo} = opts;
   const out: Paint = {...p};
   if (shows(p.fill)) {
-    const key = seriesColor(p.fill);
-    const hidden = opts.hidden && key === seriesColor(opts.hidden);
+    const key = paintColor(p.fill);
+    const hidden = opts.hidden && key === paintColor(opts.hidden);
     out.fill = hidden
       ? palette.canvas
       : p.fill.startsWith("gradient:")
@@ -162,7 +162,7 @@ function dataPaint(node: SceneNode, p: Paint, opts: ForcedSceneOptions): Paint {
     out.stroke = palette.canvasText;
     const ownDash = p.strokeDasharray?.some(v => v > 0);
     if (node.interactive !== false && !ownDash) {
-      const dash = forcedDash(indexOf(memo.strokes, seriesColor(p.stroke)));
+      const dash = forcedDash(indexOf(memo.strokes, paintColor(p.stroke)));
       if (dash.length) out.strokeDasharray = dash;
     }
   }
@@ -190,7 +190,7 @@ function chromePaint(
     out.fill =
       key === "viz-background"
         ? palette.canvas
-        : opts.accent && seriesColor(p.fill) === seriesColor(opts.accent)
+        : opts.accent && paintColor(p.fill) === paintColor(opts.accent)
           ? palette.highlight
           : palette.canvas;
   if (shows(p.stroke))

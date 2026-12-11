@@ -44,6 +44,10 @@ import {bottomRightControlsFeature} from "../drawSteps/bottomRightControls.js";
 import {tableViewFeature} from "../drawSteps/tableView.js";
 import type {VizInstance as Viz} from "../viz/vizTypes.js";
 import {applyOverlayColorScheme, applyVizTheme} from "../viz/vizTheme.js";
+import {
+  applyChartDescription,
+  updateChartDescription,
+} from "../describe/chartDescription.js";
 import {labelSizeSession} from "../../components/Axis/labelSizeSession.js";
 import {registerFacetZoomPipeline} from "../drawSteps/facetZoomRedraw.js";
 import {rangeSelectorRange} from "../drawSteps/rangeSelector.js";
@@ -102,7 +106,11 @@ function runVizStages(viz: Viz): void {
   // Resolve the drill-down morph's enter/exit boxes (if a drill click armed
   // one) now that this draw's _bodyRect/_chartScene are final.
   resolveDrillMorph(viz);
+  // The description reads this draw's data, before the keyboard host and
+  // the root SVG's `<desc>` show it.
+  updateChartDescription(viz);
   viz._drawSceneToTarget();
+  applyChartDescription(viz);
   // The overlay host exists once the scene has painted.
   applyOverlayColorScheme(viz);
   // Its plot now sits on the page: line it up with its link group's.

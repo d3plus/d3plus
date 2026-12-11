@@ -826,6 +826,8 @@ export interface VizInstance extends VizLinkState {
   _ownColorDefaults?: Partial<ColorDefaults>;
   /** Stops the `"auto"` theme's page watcher, while one is installed. */
   _themeWatch?: () => void;
+  /** The description the chart wrote from its data on its latest draw (see `updateChartDescription`). */
+  _description?: string;
   /** Whether the latest draw painted in forced colors (see `applyForcedColors`). */
   _forcedColorsDrawn?: boolean;
   /** Stops the `"auto"` forced-colors watcher, while one is installed. */

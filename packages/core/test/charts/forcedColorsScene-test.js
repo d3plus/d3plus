@@ -8,7 +8,7 @@ import {
   forcedDash,
   forcedSeriesMemo,
   forcedTexture,
-  seriesColor,
+  paintColor,
 } from "../../src/charts/viz/forcedColorsScene.ts";
 import {SYSTEM_COLORS} from "../../src/charts/viz/forcedColors.ts";
 
@@ -58,19 +58,19 @@ const find = (node, key) => {
   return undefined;
 };
 
-it("seriesColor reads a fill's color: plain, texture, or gradient", () => {
-  assert.strictEqual(seriesColor("red"), "#ff0000");
-  assert.strictEqual(seriesColor("rgb(0, 0, 255)"), "#0000ff");
+it("paintColor reads a fill's color: plain, texture, or gradient", () => {
+  assert.strictEqual(paintColor("red"), "#ff0000");
+  assert.strictEqual(paintColor("rgb(0, 0, 255)"), "#0000ff");
   assert.strictEqual(
-    seriesColor(`pattern:${JSON.stringify({background: "#00ff00"})}`),
+    paintColor(`pattern:${JSON.stringify({background: "#00ff00"})}`),
     "#00ff00",
   );
   assert.strictEqual(
-    seriesColor(`gradient:${JSON.stringify({stops: [{color: "#123456"}]})}`),
+    paintColor(`gradient:${JSON.stringify({stops: [{color: "#123456"}]})}`),
     "#123456",
   );
-  assert.strictEqual(seriesColor("pattern:{oops"), "pattern:{oops");
-  assert.strictEqual(seriesColor("Canvas"), "Canvas", "unparsed colors pass");
+  assert.strictEqual(paintColor("pattern:{oops"), "pattern:{oops");
+  assert.strictEqual(paintColor("Canvas"), "Canvas", "unparsed colors pass");
 });
 
 it("forcedTexture: a plain background first, then textures in text color", () => {

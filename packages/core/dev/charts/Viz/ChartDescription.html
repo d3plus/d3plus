@@ -1,0 +1,175 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>ChartDescription · Viz</title>
+    <meta
+      name="description"
+      content="A line plot, a stacked bar chart, a treemap, a pie, and a network, each with the description it writes from its data printed beneath it, in a locale picked from the list."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: sans-serif;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+        font-size: 14px;
+      }
+
+      section {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+        gap: 24px;
+      }
+
+      .viz {
+        height: 280px;
+      }
+
+      output {
+        display: block;
+        min-height: 3em;
+        margin-top: 4px;
+        padding: 8px;
+        font-size: 13px;
+        line-height: 1.4;
+        background: #f1f3f5;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="controls">
+      <label
+        >locale
+        <select id="locale">
+          <option>en-US</option>
+          <option>es-ES</option>
+          <option>pt-BR</option>
+          <option>zh-CN</option>
+          <option>ar-SA</option>
+        </select></label
+      >
+      <label><input type="checkbox" id="custom" /> svgDesc: "Custom"</label>
+    </div>
+    <section id="charts"></section>
+  </body>
+
+  <script>
+    const sales = [];
+    ["North", "South", "East"].forEach((region, r) => {
+      [2020, 2021, 2022, 2023, 2024].forEach((year, y) => {
+        sales.push({region, year, sales: 30 + r * 12 + y * (8 - r * 5)});
+      });
+    });
+
+    const configs = [
+      [
+        "LinePlot",
+        {
+          data: sales,
+          groupBy: "region",
+          x: "year",
+          y: "sales",
+          title: "Sales over time",
+          xConfig: {title: "Year"},
+          yConfig: {title: "Sales"},
+        },
+      ],
+      [
+        "BarChart",
+        {
+          data: sales,
+          groupBy: "region",
+          x: "year",
+          y: "sales",
+          stacked: true,
+          title: "Stacked sales",
+        },
+      ],
+      [
+        "Treemap",
+        {
+          data: sales.filter(d => d.year === 2024),
+          groupBy: "region",
+          sum: "sales",
+          title: "2024 sales",
+        },
+      ],
+      [
+        "Pie",
+        {
+          data: [
+            {fruit: "Apples", count: 42},
+            {fruit: "Pears", count: 18},
+            {fruit: "Plums", count: 9},
+            {fruit: "Figs", count: 4},
+          ],
+          groupBy: "fruit",
+          value: "count",
+          title: "Fruit",
+        },
+      ],
+      [
+        "Network",
+        {
+          nodes: [
+            {id: "alpha", x: 0, y: 0},
+            {id: "beta", x: 2, y: 0},
+            {id: "gamma", x: 1, y: 1},
+            {id: "delta", x: 0, y: 2},
+            {id: "epsilon", x: 2, y: 2},
+          ],
+          links: [
+            {source: "alpha", target: "gamma"},
+            {source: "beta", target: "gamma"},
+            {source: "gamma", target: "delta"},
+            {source: "gamma", target: "epsilon"},
+            {source: "alpha", target: "beta"},
+          ],
+          label: d => d.id,
+          title: "Network",
+        },
+      ],
+    ];
+
+    const host = document.getElementById("charts");
+    const charts = configs.map(([Chart, config], i) => {
+      const cell = document.createElement("div");
+      cell.innerHTML = `<div class="viz" id="viz-${i}"></div><output></output>`;
+      host.appendChild(cell);
+      const out = cell.querySelector("output");
+      const viz = new d3plus[Chart]()
+        .select(`#viz-${i}`)
+        .config(config)
+        .duration(0);
+      const show = () => {
+        out.textContent = cell.querySelector("desc").textContent;
+      };
+      return {viz, show};
+    });
+
+    const draw = () => {
+      const locale = document.getElementById("locale").value;
+      const custom = document.getElementById("custom").checked;
+      for (const {viz, show} of charts)
+        viz
+          .locale(locale)
+          .svgDesc(custom ? "Custom" : "")
+          .render(show);
+    };
+    draw();
+    document.getElementById("locale").addEventListener("change", draw);
+    document.getElementById("custom").addEventListener("change", draw);
+  </script>
+</html>
