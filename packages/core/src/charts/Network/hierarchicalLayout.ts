@@ -1,17 +1,18 @@
 /**
     Network's `layout: "hierarchical"`: the nodes in layers along the links'
     direction (see `layeredLayout`), the first layer at the side
-    `layoutDirection` names, and each link a smooth curve from its source
-    to its target that runs through the layers between them.
+    `layoutDirection` names, and each link routed like a flowchart's (see
+    `routeLayeredEdges`): straight out of its source, across in the gaps
+    between layers, and straight into its target.
 */
 
 import type {Point} from "../features/polyline.js";
 import {
   LAYER_DIRECTIONS,
-  layerCurvePoints,
   layeredLayout,
   orientLayerPoint,
 } from "../features/layeredLayout.js";
+import {routeLayeredEdges} from "../features/orthogonalRoutes.js";
 import type {LayerDirection, LayeredLayout} from "../features/layeredLayout.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type {GraphLink, GraphNode} from "./graph.js";
@@ -82,8 +83,9 @@ function cachedLayout(
 
 /**
     Gives every node an `fx`/`fy` in layout space, and returns each laid-out
-    link's path, from its source's center to its target's, in the same
-    space (fit to the chart along with the nodes).
+    link's bends in the same space (fit to the chart along with the nodes):
+    its source's center, a point in each layer it passes, and its target's
+    center.
     @param v The Network.
     @param nodes The nodes.
     @param links The links.
@@ -115,11 +117,55 @@ export function layoutHierarchicalNetwork(
   links.forEach((l, k) => {
     const bends = layout.edges[k];
     if (!bends || !l.datum) return;
-    const curve = layerCurvePoints(bends.map(([x, layer]) => [x, layer * gap]));
     paths.set(
       l,
-      curve.map(p => orientLayerPoint(p, direction)),
+      bends.map(p => orientLayerPoint(p, direction, gap)),
     );
   });
   return paths;
+}
+
+/** How far a node reaches from its center along `axis`'s other axis. */
+function nodeReach(n: GraphNode, axis: "x" | "y"): number {
+  if (n.shape === "Rect")
+    return ((axis === "x" ? n.height : n.width) ?? n.r * 2) / 2;
+  return n.r;
+}
+
+/**
+    Routes the drawn links among `bends` (see `routeLayeredEdges`), from
+    their nodes' centers where they are drawn, and gives each its `points`,
+    its label's place (`labelAt`), and the stems it shares (`stems`).
+    @param v The Network.
+    @param bends Each laid-out link's bends, in pixels.
+    @param drawn The links drawn.
+*/
+export function routeHierarchicalLinks(
+  v: VizInstance,
+  bends: ReadonlyMap<GraphLink, Point[]>,
+  drawn: readonly GraphLink[],
+): void {
+  const direction = layoutDirectionOf(v.schema.layoutDirection);
+  const axis = direction === "down" || direction === "up" ? "x" : "y";
+  const shown = new Set(drawn);
+  const links = [...bends].filter(([l]) => shown.has(l));
+  const routes = routeLayeredEdges(
+    links.map(([l, points]) => ({
+      points: [
+        [l.source.x ?? 0, l.source.y ?? 0],
+        ...points.slice(1, -1),
+        [l.target.x ?? 0, l.target.y ?? 0],
+      ],
+      source: l.source.id,
+      target: l.target.id,
+      sourceReach: nodeReach(l.source, axis),
+      targetReach: nodeReach(l.target, axis),
+    })),
+    axis,
+  );
+  links.forEach(([l], k) => {
+    l.points = routes[k].points;
+    l.labelAt = routes[k].label ?? undefined;
+    l.stems = routes[k].stems;
+  });
 }

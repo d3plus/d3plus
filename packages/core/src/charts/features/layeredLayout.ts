@@ -208,37 +208,3 @@ export function orientLayerPoint(
   if (direction === "left") return [-along, across];
   return [across, along];
 }
-
-/**
-    An edge's bends as a smooth curve, sampled `samples` times between each
-    pair of bends: an S-curve whose ends both run along the layers'
-    direction, so a long edge flows through its bends and leaves and meets
-    its nodes square to their layers.
-    @param bends The edge's bends in layer space, `layer` already scaled.
-    @param samples The points sampled between each pair of bends.
-*/
-export function layerCurvePoints(
-  bends: readonly LayerPoint[],
-  samples = 12,
-): LayerPoint[] {
-  if (bends.length < 2) return bends.map(p => [...p] as LayerPoint);
-  const out: LayerPoint[] = [[...bends[0]] as LayerPoint];
-  for (let k = 1; k < bends.length; k++) {
-    const [x0, l0] = bends[k - 1];
-    const [x1, l1] = bends[k];
-    const mid = (l0 + l1) / 2;
-    for (let s = 1; s <= samples; s++) {
-      const t = s / samples;
-      const u = 1 - t;
-      const b0 = u * u * u;
-      const b1 = 3 * u * u * t;
-      const b2 = 3 * u * t * t;
-      const b3 = t * t * t;
-      out.push([
-        b0 * x0 + b1 * x0 + b2 * x1 + b3 * x1,
-        b0 * l0 + b1 * mid + b2 * mid + b3 * l1,
-      ]);
-    }
-  }
-  return out;
-}

@@ -44,6 +44,7 @@ import type {CircleNetwork} from "./circleLayout.js";
 import {
   HIERARCHICAL_NODE_SHARE,
   layoutHierarchicalNetwork,
+  routeHierarchicalLinks,
 } from "./hierarchicalLayout.js";
 import type {Point} from "../features/polyline.js";
 
@@ -581,15 +582,15 @@ export const applyNetworkLayout: TransformStage = ({viz}) => {
     keepNodesInside(shown.nodes, shown.links, width, height, paths)
   )
     placeNetworkLoops(shown.nodes, shown.links);
-  // Dropped nodes move along their layers, their links bending to follow.
+  // Dropped nodes move along their layers.
   if (layered) {
-    placeLayeredNodes(v, nodes, layered, {width, height});
+    placeLayeredNodes(v, nodes, {width, height});
     placeNetworkLoops(nodes, links);
   }
   if (!circle && !layered) rememberPositions(v, nodes);
   if (circle) placeCircleNetworkLabels(v, nodes, links, circle.circle);
-  // The hierarchical layout's links follow its layers, unbundled.
-  if (layered) for (const [l, points] of layered) l.points = points;
+  // The hierarchical layout's links are routed through its layers, unbundled.
+  if (layered) routeHierarchicalLinks(v, layered, shown.links);
   else bundleNetworkLinks(v, shown.links);
   if (circle)
     curveCircleLinks(links, circle.circle.center, linkBowOf(v.schema.linkBow));

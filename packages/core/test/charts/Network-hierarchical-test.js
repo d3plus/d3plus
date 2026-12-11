@@ -6,7 +6,6 @@ import {Network} from "../../index.ts";
 import {
   alongLayer,
   applyNetworkLayout,
-  bendPath,
   layerAxis,
   networkLive,
   nudgeNetworkNode,
@@ -18,6 +17,7 @@ import {
   layoutHierarchicalNetwork,
   resolveGraphLinks,
   resolveGraphNodes,
+  routeHierarchicalLinks,
   runStages,
 } from "../../internal.ts";
 
@@ -26,7 +26,7 @@ useJsdom();
 /**
     Network's `layout: "hierarchical"`: nodes in layers along the links'
     direction, the first layer at the side `layoutDirection` names, links
-    curving through the layers between their ends.
+    routed like a flowchart's through the layers between their ends.
 */
 
 const links = [
@@ -78,7 +78,7 @@ it("hierarchicalLayerGap: gives the layout the chart's shape, within bounds", ()
   assert.strictEqual(hierarchicalLayerGap(4, 1, "down", 500, 500), 1);
 });
 
-it("layoutHierarchicalNetwork: layer positions, and a path for each link", () => {
+it("layoutHierarchicalNetwork: layer positions, and bends for each link", () => {
   const chart = new Network().config({links, layout: "hierarchical"});
   chart._preDraw();
   const nodes = resolveGraphNodes(chart);
@@ -86,11 +86,15 @@ it("layoutHierarchicalNetwork: layer positions, and a path for each link", () =>
   const paths = layoutHierarchicalNetwork(chart, nodes, graph, 400, 400);
   const at = Object.fromEntries(nodes.map(n => [n.id, [n.fx, n.fy]]));
   assert.ok(at.a[1] < at.b[1] && at.b[1] < at.c[1] && at.c[1] < at.d[1]);
-  // Every link but the loop gets a path, from its source to its target.
+  // Every link but the loop gets bends, from its source to its target,
+  // one in each layer it passes.
   assert.strictEqual(paths.size, 5);
   for (const [l, points] of paths) {
     assert.deepStrictEqual(points[0], at[l.source.id]);
     assert.deepStrictEqual(points.at(-1), at[l.target.id]);
+    const layers = Math.abs(at[l.target.id][1] - at[l.source.id][1]);
+    const step = Math.abs(points[1][1] - points[0][1]);
+    assert.ok(Math.abs(points.length - 1 - layers / step) < 1e-9);
   }
   // The cached layout is reused.
   const cached = chart.ctx.networkLayeredCache.layout;
@@ -129,9 +133,15 @@ it("applyNetworkLayout: each layoutDirection turns the layers", () => {
 
 it("applyNetworkLayout: linkBundle is ignored, nodes smaller than their spacing", () => {
   const {byId, links: laid} = layout({linkBundle: true});
-  const straight = laid.find(l => l.source.id === "a" && l.target.id === "b");
-  // A link between neighboring layers is an S-curve, not a bundle.
-  assert.strictEqual(straight.points.length, 13);
+  const ab = laid.find(l => l.source.id === "a" && l.target.id === "b");
+  // A link between neighboring layers leaves and enters straight down, not
+  // a bundle.
+  const [p0, p1] = ab.points;
+  const [q1, q0] = ab.points.slice(-2);
+  assert.strictEqual(p1[0], p0[0]);
+  assert.ok(p1[1] > p0[1]);
+  assert.strictEqual(q1[0], q0[0]);
+  assert.ok(q1[1] < q0[1]);
   const gap = Math.abs(byId.a.y - byId.b.y);
   assert.ok(byId.a.r < gap / 2);
 });
@@ -156,31 +166,6 @@ it("alongLayer: keeps the coordinate off the axis", () => {
   assert.deepStrictEqual(alongLayer(to, from, "x"), {x: 10, y: 2});
   assert.deepStrictEqual(alongLayer(to, from, "y"), {x: 1, y: 20});
   assert.strictEqual(alongLayer(to, from, undefined), to);
-});
-
-it("bendPath: one end moves, the other stays, the middle in between", () => {
-  const path = () => [
-    [0, 0],
-    [0, 5],
-    [0, 10],
-  ];
-  const start = path();
-  bendPath(start, [4, 0], true);
-  assert.deepStrictEqual(start, [
-    [4, 0],
-    [2, 5],
-    [0, 10],
-  ]);
-  const end = path();
-  bendPath(end, [4, 0], false);
-  assert.deepStrictEqual(end, [
-    [0, 0],
-    [2, 5],
-    [4, 10],
-  ]);
-  const still = path();
-  bendPath(still, [0, 0], true);
-  assert.deepStrictEqual(still, path());
 });
 
 it("placeLayeredNodes: a dropped node on its layer, its links following", () => {
@@ -209,8 +194,45 @@ it("placeLayeredNodes: a dropped node on its layer, its links following", () => 
   // Not in small multiples.
   chart._facetStep = "panel";
   const before = new Map(state.positions);
-  placeLayeredNodes(chart, [], new Map(), {width: 1, height: 1});
+  placeLayeredNodes(chart, [], {width: 1, height: 1});
   assert.deepStrictEqual(state.positions, before);
+});
+
+it("routeHierarchicalLinks: routes from the nodes' centers, each run square", () => {
+  for (const layoutDirection of ["down", "up", "right", "left"]) {
+    const {byId, links: laid} = layout({layoutDirection});
+    const vertical = layoutDirection === "down" || layoutDirection === "up";
+    for (const l of laid.filter(l => l.points)) {
+      const [s, t] = [byId[l.source.id], byId[l.target.id]];
+      assert.deepStrictEqual(l.points[0], [s.x, s.y]);
+      assert.deepStrictEqual(l.points.at(-1), [t.x, t.y]);
+      // Out of the source and into the target along the layers.
+      const across = vertical ? 0 : 1;
+      assert.strictEqual(l.points[1][across], s[vertical ? "x" : "y"]);
+      assert.strictEqual(l.points.at(-2)[across], t[vertical ? "x" : "y"]);
+      assert.ok(l.stems.source.startsWith(`${l.source.id}\u0000`));
+      assert.ok(l.labelAt && Number.isFinite(l.labelAt.x));
+    }
+  }
+  // Only the drawn links are routed.
+  const {chart, links: laid} = layout();
+  const ab = laid.find(l => l.source.id === "a" && l.target.id === "b");
+  const before = ab.points;
+  const bends = new Map([
+    [
+      ab,
+      [
+        [0, 0],
+        [0, 1],
+      ],
+    ],
+  ]);
+  routeHierarchicalLinks(chart, bends, []);
+  assert.strictEqual(ab.points, before);
+  routeHierarchicalLinks(chart, bends, [ab]);
+  assert.notStrictEqual(ab.points, before);
+  assert.deepStrictEqual(ab.points[0], [ab.source.x, ab.source.y]);
+  assert.deepStrictEqual(ab.points.at(-1), [ab.target.x, ab.target.y]);
 });
 
 it("nudgeNetworkNode and unpinNetworkNode: along the layer, then home", () => {

@@ -7,7 +7,6 @@ import {
   breakCycles,
   countCrossings,
   layerCoordinates,
-  layerCurvePoints,
   layeredLayout,
   layerGap,
   orderLayers,
@@ -333,21 +332,4 @@ it("orientLayerPoint: maps layer space for each direction", () => {
   assert.deepStrictEqual(orientLayerPoint([2, 3], "up", 2), [2, -6]);
   assert.deepStrictEqual(orientLayerPoint([2, 3], "right", 2), [6, 2]);
   assert.deepStrictEqual(orientLayerPoint([2, 3], "left", 2), [-6, 2]);
-});
-
-it("layerCurvePoints: passes through each bend, leaving along the layers", () => {
-  const bends = [
-    [0, 0],
-    [2, 1],
-    [2, 2],
-  ];
-  const curve = layerCurvePoints(bends, 4);
-  assert.strictEqual(curve.length, 9);
-  assert.deepStrictEqual(curve[0], [0, 0]);
-  assert.deepStrictEqual(curve[4], [2, 1]);
-  assert.deepStrictEqual(curve[8], [2, 2]);
-  // It leaves its first bend along the layer axis.
-  const [x, l] = layerCurvePoints(bends, 100)[1];
-  assert.ok(x < l / 10);
-  assert.deepStrictEqual(layerCurvePoints([[1, 1]]), [[1, 1]]);
 });

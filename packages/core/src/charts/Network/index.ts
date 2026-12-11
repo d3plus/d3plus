@@ -511,14 +511,19 @@ export const networkDef: ChartDefinition = {
         loops point outward. With `linkBundle`, the bundled paths replace
         the bowed ones. `"hierarchical"` places them in layers along the
         links' direction, from each link's `source` to its `target`, the
-        first layer at the side `layoutDirection` names: links that close a
+        first layer at the side `layoutDirection` names: each link leaves
+        its source and enters its target straight along the layers,
+        turning across in the gaps between them on rounded corners, links
+        out of one node share a stem that splits in the gap, links into
+        one node join one stem with one arrowhead, links that close a
         cycle run back against the flow, links that span several layers
-        curve through the layers between, the order within each layer keeps
-        links from crossing where it can, and unlinked parts of the network
-        sit side by side, nodes with no links in rows after the last layer.
-        A node drags along its layer only and stays where it is dropped,
-        its links bending to follow, `linkBundle` is ignored, and clusters
-        color the nodes without naming them on the chart.
+        run straight through the layers between, the order within each
+        layer keeps links from crossing where it can, and unlinked parts
+        of the network sit side by side, nodes with no links in rows after
+        the last layer. A node drags along its layer only and stays where
+        it is dropped, its links routed again as it moves, `linkBundle` is
+        ignored, and clusters color the nodes without naming them on the
+        chart.
         @type {"force" | "circle" | "hierarchical"}
     */
     {key: "layout", default: "force"},

@@ -47,6 +47,7 @@ import type {LinkDatum} from "../features/linkInteraction.js";
 import {linkColorResolver} from "../features/linkColor.js";
 import type {LinkEnds} from "../features/linkColor.js";
 import {segmentMidpoint} from "../features/linkLabelGeometry.js";
+import type {LinkAnchor} from "../features/linkLabelGeometry.js";
 import {selfLoopArrows, selfLoopD} from "../features/selfLoops.js";
 import type {SelfLoopGeometry} from "../features/selfLoops.js";
 import {emitLinkLabels} from "../features/linkLabels.js";
@@ -63,6 +64,7 @@ import type {LabelSegment, LabelSlot} from "../features/labelSlots.js";
 import {networkLive} from "./liveForce.js";
 import {collapsedAriaLabel} from "./clusterCollapseEvents.js";
 import {clickableClusterNames, openClusterHulls} from "./clusterHulls.js";
+import {mergeStemArrows, sharedStems, stemArrowSizes} from "./stemArrows.js";
 
 export interface NetworkLink {
   source: DataPoint & {x: number; y: number};
@@ -71,6 +73,10 @@ export interface NetworkLink {
   datum?: LinkDatum;
   loop?: SelfLoopGeometry;
   points?: [number, number][];
+  /** Where a routed link's label goes (see `routeHierarchicalLinks`). */
+  labelAt?: LinkAnchor;
+  /** The stems a routed link shares with others. */
+  stems?: {source: string; target: string};
 }
 type NetworkNode = DataPoint & {
   __d3plus__?: true;
@@ -99,7 +105,8 @@ interface NetworkCtx {
     along its loop, or along its bundle), drawn `scale` times as wide (see
     `emphasizedArrowEdge`): cut short at each node's outline, or at its
     arrowheads' bases (see `edgeArrowTrims`), so the line doesn't overlap
-    them.
+    them. `arrowSize` sets its heads' size at `scale`, for a link sharing a
+    stem (see `stemArrowSizes`).
 */
 function networkLinkEdge(
   viz: VizInstance,
@@ -109,10 +116,13 @@ function networkLinkEdge(
   paint: Paint,
   keyPrefix: string,
   scale: number,
+  arrowSize?: (scale: number) => number,
 ): ArrowEdge {
   const common = {
     arrows: viz.schema.arrows as ArrowValue,
-    arrowSize: scaledArrowSize(viz.schema.arrowSize, scale),
+    arrowSize: arrowSize
+      ? arrowSize(scale)
+      : scaledArrowSize(viz.schema.arrowSize, scale),
     strokeWidth: scaledStrokeWidth(
       typeof paint.strokeWidth === "number" ? paint.strokeWidth : undefined,
       scale,
@@ -142,24 +152,33 @@ function networkLinkEdge(
 
 /**
     Link Paths, one per resolved `c.links` entry, each followed by a wider
-    transparent hit path over it and its arrowheads.
+    transparent hit path over it and its arrowheads. Arrowheads on a stem
+    routed links share are drawn once, after every link (see
+    `mergeStemArrows`).
 */
 function emitNetworkLinks(viz: VizInstance, c: NetworkCtx): SceneNode[] {
-  const out: SceneNode[] = [];
   const linkColor = linkColorResolver(viz);
-  for (const link of c.links) {
+  const drawn = c.links.flatMap(link => {
     const datum = link.datum;
-    if (!datum) continue;
+    if (!datum) return [];
     const i = linkMeta(datum)!.index;
     const paint = paintFromShapeConfig(c.linkConfig, datum, i);
     // Link's strokeWidth comes from the layout-injected `d.size`.
     if (typeof link.size === "number") paint.strokeWidth = link.size;
     const stroke = linkColor(datum, link as unknown as LinkEnds);
     if (stroke) paint.stroke = stroke;
+    const strokeWidth =
+      typeof paint.strokeWidth === "number" ? paint.strokeWidth : undefined;
+    return [{link, datum, index: i, paint, stems: link.stems, strokeWidth}];
+  });
+  const stems = sharedStems(viz, drawn);
+  const sizes = stemArrowSizes(viz, drawn, stems);
+  const paths: SceneNode[][] = [];
+  const arrows: SceneNode[][] = [];
+  drawn.forEach(({link, datum, index: i, paint}, k) => {
     const srcId = (link.source as DataPoint).id ?? "";
     const tgtId = (link.target as DataPoint).id ?? "";
     const key = networkLinkKey(link, i);
-    const d = c.linkD(link);
     // Optional directional arrowheads at the node boundary.
     const edge = emphasizedArrowEdge(scale =>
       networkLinkEdge(
@@ -170,22 +189,29 @@ function emitNetworkLinks(viz: VizInstance, c: NetworkCtx): SceneNode[] {
         paint,
         `network-arrow-${srcId}-${tgtId}-${i}`,
         scale,
+        sizes[k],
       ),
     );
-    out.push({
-      type: "path",
-      key,
-      d: edge.d,
-      ...(edge.emphasis ? {emphasis: edge.emphasis} : {}),
-      datum,
-      index: i,
-      paint,
-      aria: {label: linkAriaLabel(viz, datum)},
-    } as SceneNode);
-    out.push(linkHitPath(key, d, datum, paint.strokeWidth) as SceneNode);
-    out.push(...edge.arrows);
-  }
-  return out;
+    paths.push([
+      {
+        type: "path",
+        key,
+        d: edge.d,
+        ...(edge.emphasis ? {emphasis: edge.emphasis} : {}),
+        datum,
+        index: i,
+        paint,
+        aria: {label: linkAriaLabel(viz, datum)},
+      } as SceneNode,
+      linkHitPath(key, c.linkD(link), datum, paint.strokeWidth) as SceneNode,
+    ]);
+    arrows.push(edge.arrows);
+  });
+  const shared = mergeStemArrows(drawn, stems, arrows, (k, end) => {
+    const node = drawn[k].link[end];
+    return [node.x, node.y];
+  });
+  return [...paths.flatMap((p, k) => [...p, ...arrows[k]]), ...shared];
 }
 
 /** A link's scene key. */
@@ -220,19 +246,21 @@ function networkLinkLabels(
           i,
           anchor: link.loop
             ? link.loop.apex
-            : link.points
-              ? bundledLinkAnchor({...link, points: link.points})
-              : link.source && link.target
-                ? segmentMidpoint(
-                    [link.source.x, link.source.y],
-                    [link.target.x, link.target.y],
-                    (link.source as NetworkNode).r ?? 0,
-                    (link.target as NetworkNode).r ?? 0,
-                  )
-                : null,
+            : link.labelAt
+              ? link.labelAt
+              : link.points
+                ? bundledLinkAnchor({...link, points: link.points})
+                : link.source && link.target
+                  ? segmentMidpoint(
+                      [link.source.x, link.source.y],
+                      [link.target.x, link.target.y],
+                      (link.source as NetworkNode).r ?? 0,
+                      (link.target as NetworkNode).r ?? 0,
+                    )
+                  : null,
           path: link.loop
             ? curvePoints(link.loop.d)
-            : link.points
+            : link.points && !link.labelAt
               ? bundledLinkPath({...link, points: link.points})
               : null,
           priority: link.size,

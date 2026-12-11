@@ -4056,7 +4056,6 @@ export {
 } from "./src/charts/features/layeredCoords.js";
 export {
   LAYER_DIRECTIONS,
-  layerCurvePoints,
   layeredLayout,
   orientLayerPoint,
   weakComponents,
@@ -4072,6 +4071,7 @@ export {
   hierarchicalLayerGap,
   layoutDirectionOf,
   layoutHierarchicalNetwork,
+  routeHierarchicalLinks,
 } from "./src/charts/Network/hierarchicalLayout.js";
 export {
   dropStraightPoints,
@@ -4106,8 +4106,13 @@ export {
   placeNetworkLoops,
 } from "./src/charts/Network/networkLoops.js";
 export {
+  mergeStemArrows,
+  sharedStems,
+  stemArrowSizes,
+} from "./src/charts/Network/stemArrows.js";
+export type {StemLink} from "./src/charts/Network/stemArrows.js";
+export {
   alongLayer,
-  bendPath,
   layerAxis,
   placeLayeredNodes,
 } from "./src/charts/Network/hierarchicalDrag.js";

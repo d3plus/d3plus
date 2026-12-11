@@ -2624,12 +2624,16 @@ export interface D3plusConfig {
       bowing in toward the center and each label turned outward along its
       node's spoke past the circle. `"hierarchical"` places them in layers
       along the links' direction, from each link's `source` to its
-      `target` (see `layoutDirection`), with few crossings: links that
-      close a cycle run back against the flow, links that span several
-      layers curve through the layers between, and unlinked parts sit side
-      by side. A node drags along its layer only and stays where it is
-      dropped, its links bending to follow, `linkBundle` is ignored, and
-      clusters color the nodes without naming them on the chart.
+      `target` (see `layoutDirection`), with few crossings: each link
+      leaves its source and enters its target straight along the layers,
+      turning across in the gaps between them on rounded corners, links
+      out of (or into) one node share a stem, links that close a cycle
+      run back against the flow, links that span several layers run
+      straight through the layers between, and unlinked parts sit side by
+      side. A node drags along its layer only and stays where it is
+      dropped, its links routed again as it moves, `linkBundle` is
+      ignored, and clusters color the nodes without naming them on the
+      chart.
   */
   layout?: "force" | "circle" | "hierarchical";
   /**
