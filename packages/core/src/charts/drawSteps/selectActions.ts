@@ -9,6 +9,7 @@
 import type {DataPoint} from "@d3plus/data";
 import type {SceneEvent, SceneNode} from "@d3plus/render";
 
+import {broadcastLinkFilter} from "../viz/linkFilter.js";
 import {reportHandlerError} from "../viz/reportHandlerError.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {
@@ -46,7 +47,9 @@ export function hasSelection(viz: VizInstance): boolean {
 /**
     Stores a chart's selection and repaints: a predicate as given, rows as
     a predicate matching them (and the series they belong to, see
-    `seriesRows`), or nothing for an empty array, `false`, or `null`.
+    `seriesRows`), or nothing for an empty array, `false`, or `null`. In a
+    link group's filter mode, the selection filters the group's other
+    charts (see `broadcastLinkFilter`).
     @param viz The chart.
     @param value The selection.
 */
@@ -57,6 +60,7 @@ export function setSelection(viz: VizInstance, value: SelectionValue): void {
     viz._selection = rowMatcher([...value, ...seriesRows(scene, value)]);
   } else viz._selection = false;
   viz._scheduleSceneRepaint?.();
+  broadcastLinkFilter(viz);
 }
 
 /** Announces a selection's size through keyboard navigation's live region. */

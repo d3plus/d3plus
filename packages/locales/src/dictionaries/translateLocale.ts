@@ -31,6 +31,7 @@ export interface TranslationStrings {
   "Cumulative Count": string;
   "Cumulative Relative Frequency": string;
   "Cumulative Share": string;
+  Day: string;
   day: string;
   days: string;
   Decrease: string;
@@ -66,6 +67,7 @@ export interface TranslationStrings {
   Increase: string;
   "interactive chart": string;
   "interactive legend": string;
+  Interval: string;
   "JPG image": string;
   "Lasso Select": string;
   Legend: string;
@@ -95,6 +97,7 @@ export interface TranslationStrings {
   Minimum: string;
   minute: string;
   minutes: string;
+  Month: string;
   month: string;
   months: string;
   more: string;
@@ -120,6 +123,7 @@ export interface TranslationStrings {
   Previous: string;
   Progress: string;
   Projected: string;
+  Quarter: string;
   Range: string;
   "Reference band": string;
   "Reference line": string;
@@ -161,12 +165,14 @@ export interface TranslationStrings {
   "Vertical divider": string;
   Volume: string;
   "vs. previous": string;
+  Week: string;
   week: string;
   weeks: string;
   Width: string;
   Window: string;
   "working day": string;
   "working days": string;
+  Year: string;
   year: string;
   "Year to date": string;
   years: string;
@@ -249,6 +255,7 @@ const translateLocale: Record<string, TranslationStrings> = {
       "\u0627\u0644\u062a\u0643\u0631\u0627\u0631 \u0627\u0644\u0646\u0633\u0628\u064a \u0627\u0644\u062a\u0631\u0627\u0643\u0645\u064a",
     "Cumulative Share":
       "\u0627\u0644\u062d\u0635\u0629 \u0627\u0644\u062a\u0631\u0627\u0643\u0645\u064a\u0629",
+    Day: "\u064a\u0648\u0645",
     day: "\u064a\u0648\u0645",
     days: "\u0623\u064a\u0627\u0645",
     Decrease: "\u0627\u0646\u062e\u0641\u0627\u0636",
@@ -295,6 +302,7 @@ const translateLocale: Record<string, TranslationStrings> = {
       "\u0645\u062e\u0637\u0637 \u062a\u0641\u0627\u0639\u0644\u064a",
     "interactive legend":
       "\u0648\u0633\u064a\u0644\u0629 \u0625\u064a\u0636\u0627\u062d \u062a\u0641\u0627\u0639\u0644\u064a\u0629",
+    Interval: "\u0627\u0644\u0641\u062a\u0631\u0629",
     "JPG image": "\u0635\u0648\u0631\u0629 JPG",
     "Lasso Select": "\u062a\u062d\u062f\u064a\u062f \u062d\u0631",
     Legend:
@@ -323,6 +331,7 @@ const translateLocale: Record<string, TranslationStrings> = {
       "\u0627\u0644\u0634\u0627\u0631\u0628 \u0627\u0644\u0633\u0641\u0644\u064a",
     minute: "\u062f\u0642\u064a\u0642\u0629",
     minutes: "\u062f\u0642\u0627\u0626\u0642",
+    Month: "\u0634\u0647\u0631",
     month: "\u0634\u0647\u0631",
     months: "\u0623\u0634\u0647\u0631",
     "Move {0}": "\u062a\u062d\u0631\u064a\u0643 {0}",
@@ -366,6 +375,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Previous: "\u0627\u0644\u0633\u0627\u0628\u0642",
     Progress: "\u0627\u0644\u062a\u0642\u062f\u0645",
     Projected: "\u0645\u062a\u0648\u0642\u0639",
+    Quarter: "\u0631\u0628\u0639 \u0633\u0646\u0629",
     Range: "\u0627\u0644\u0646\u0637\u0627\u0642",
     "Reference band": "\u0646\u0637\u0627\u0642 \u0645\u0631\u062c\u0639\u064a",
     "Reference line": "\u062e\u0637 \u0645\u0631\u062c\u0639\u064a",
@@ -425,12 +435,14 @@ const translateLocale: Record<string, TranslationStrings> = {
     Volume: "\u062d\u062c\u0645 \u0627\u0644\u062a\u062f\u0627\u0648\u0644",
     "vs. previous":
       "\u0645\u0642\u0627\u0631\u0646\u0629 \u0628\u0627\u0644\u0633\u0627\u0628\u0642",
+    Week: "\u0623\u0633\u0628\u0648\u0639",
     week: "\u0623\u0633\u0628\u0648\u0639",
     weeks: "\u0623\u0633\u0627\u0628\u064a\u0639",
     Width: "\u0627\u0644\u0639\u0631\u0636",
     Window: "\u0627\u0644\u0646\u0627\u0641\u0630\u0629",
     "working day": "\u064a\u0648\u0645 \u0639\u0645\u0644",
     "working days": "\u0623\u064a\u0627\u0645 \u0639\u0645\u0644",
+    Year: "\u0633\u0646\u0629",
     year: "\u0633\u0646\u0629",
     "Year to date":
       "\u0645\u0646\u0630 \u0628\u062f\u0627\u064a\u0629 \u0627\u0644\u0639\u0627\u0645 \u062d\u062a\u0649 \u0627\u0644\u0622\u0646",
@@ -497,6 +509,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Cumulative Count": "Recuento Acumulado",
     "Cumulative Relative Frequency": "Frecuencia Relativa Acumulada",
     "Cumulative Share": "Porcentaje Acumulado",
+    Day: "D\u00eda",
     day: "d\u00eda",
     days: "d\u00edas",
     Decrease: "Disminuci\u00f3n",
@@ -536,6 +549,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Increase: "Aumento",
     "interactive chart": "gr\u00e1fico interactivo",
     "interactive legend": "leyenda interactiva",
+    Interval: "Intervalo",
     "JPG image": "Imagen JPG",
     "Lasso Select": "Selecci\u00f3n de Lazo",
     Legend: "Leyenda",
@@ -561,6 +575,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Maximum: "M\u00e1ximo",
     Mean: "Media",
     Median: "Mediana",
+    Month: "Mes",
     "Move {0}": "Mover {0}",
     Notch: "Muesca",
     Milestone: "Hito",
@@ -590,6 +605,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Previous: "Anterior",
     Progress: "Progreso",
     Projected: "Proyectado",
+    Quarter: "Trimestre",
     Range: "Rango",
     "Reference band": "Banda de referencia",
     "Reference line": "L\u00ednea de referencia",
@@ -633,12 +649,14 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Vertical divider": "Divisor vertical",
     Volume: "Volumen",
     "vs. previous": "vs. anterior",
+    Week: "Semana",
     week: "semana",
     weeks: "semanas",
     Width: "Ancho",
     Window: "Ventana",
     "working day": "d\u00eda laborable",
     "working days": "d\u00edas laborables",
+    Year: "A\u00f1o",
     year: "a\u00f1o",
     "Year to date": "En lo que va del a\u00f1o",
     years: "a\u00f1os",
@@ -699,6 +717,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Cumulative Count": "Contagem Acumulada",
     "Cumulative Relative Frequency": "Frequ\u00eancia Relativa Acumulada",
     "Cumulative Share": "Porcentagem Acumulada",
+    Day: "Dia",
     day: "dia",
     days: "dias",
     Decrease: "Redu\u00e7\u00e3o",
@@ -738,6 +757,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Increase: "Aumento",
     "interactive chart": "gr\u00e1fico interativo",
     "interactive legend": "legenda interativa",
+    Interval: "Intervalo",
     "JPG image": "Imagem JPG",
     "Lasso Select": "Sele\u00e7\u00e3o de La\u00e7o",
     Legend: "Legenda",
@@ -763,6 +783,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Maximum: "M\u00e1ximo",
     Mean: "M\u00e9dia",
     Median: "Mediana",
+    Month: "M\u00eas",
     "Move {0}": "Mover {0}",
     Notch: "Entalhe",
     Milestone: "Marco",
@@ -792,6 +813,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Previous: "Anterior",
     Progress: "Progresso",
     Projected: "Projetado",
+    Quarter: "Trimestre",
     Range: "Intervalo",
     "Reference band": "Faixa de refer\u00eancia",
     "Reference line": "Linha de refer\u00eancia",
@@ -835,12 +857,14 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Vertical divider": "Divisor vertical",
     Volume: "Volume",
     "vs. previous": "vs. anterior",
+    Week: "Semana",
     week: "semana",
     weeks: "semanas",
     Width: "Largura",
     Window: "Janela",
     "working day": "dia \u00fatil",
     "working days": "dias \u00fateis",
+    Year: "Ano",
     year: "ano",
     "Year to date": "No acumulado do ano",
     years: "anos",
@@ -903,6 +927,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Cumulative Count": "\u7d2f\u8ba1\u8ba1\u6570",
     "Cumulative Relative Frequency": "\u7d2f\u8ba1\u76f8\u5bf9\u9891\u7387",
     "Cumulative Share": "\u7d2f\u8ba1\u5360\u6bd4",
+    Day: "\u65e5",
     day: "\u5929",
     days: "\u5929",
     Decrease: "\u51cf\u5c11",
@@ -943,6 +968,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Increase: "\u589e\u52a0",
     "interactive chart": "\u4ea4\u4e92\u5f0f\u56fe\u8868",
     "interactive legend": "\u4ea4\u4e92\u5f0f\u56fe\u4f8b",
+    Interval: "\u65f6\u95f4\u95f4\u9694",
     "JPG image": "JPG \u56fe\u7247",
     "Lasso Select": "\u5957\u7d22\u9009\u62e9",
     Legend: "\u56fe\u4f8b",
@@ -968,6 +994,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Maximum: "\u6700\u5927\u503c",
     Mean: "\u5e73\u5747\u503c",
     Median: "\u4e2d\u4f4d\u6570",
+    Month: "\u6708",
     "Move {0}": "\u79fb\u52a8{0}",
     Notch: "\u51f9\u53e3",
     Milestone: "\u91cc\u7a0b\u7891",
@@ -997,6 +1024,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     Previous: "\u4e0a\u671f",
     Progress: "\u8fdb\u5ea6",
     Projected: "\u9884\u6d4b",
+    Quarter: "\u5b63\u5ea6",
     Range: "\u8303\u56f4",
     "Reference band": "\u53c2\u8003\u5e26",
     "Reference line": "\u53c2\u8003\u7ebf",
@@ -1040,12 +1068,14 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Vertical divider": "\u5782\u76f4\u5206\u9694\u7ebf",
     Volume: "\u6210\u4ea4\u91cf",
     "vs. previous": "\u8f83\u4e0a\u671f",
+    Week: "\u5468",
     week: "\u5468",
     weeks: "\u5468",
     Width: "\u5bbd\u5ea6",
     Window: "\u7a97\u53e3",
     "working day": "\u5de5\u4f5c\u65e5",
     "working days": "\u5de5\u4f5c\u65e5",
+    Year: "\u5e74",
     year: "\u5e74",
     "Year to date": "\u5e74\u521d\u81f3\u4eca",
     years: "\u5e74",

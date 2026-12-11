@@ -9,6 +9,8 @@ import LiveSales from "~/components/demos/LiveSales.astro";
 import StreamingLine from "~/components/demos/StreamingLine.astro";
 import linkedTreemap from "~/examples/core/charts/viz/linked-treemap.js?raw";
 import linkedBarChart from "~/examples/core/charts/viz/linked-bar-chart.js?raw";
+import linkedFilterScatter from "~/examples/core/charts/viz/linked-filter-scatter.js?raw";
+import linkedFilterBars from "~/examples/core/charts/viz/linked-filter-bars.js?raw";
 import smallMultiples from "~/examples/core/charts/viz/small-multiples.js?raw";
 import smallMultiplesLinePlot from "~/examples/core/charts/viz/small-multiples-line-plot.js?raw";
 import smallMultiplesIndependentScales from "~/examples/core/charts/viz/small-multiples-independent-scales.js?raw";
@@ -59,6 +61,30 @@ mirroring that interaction.
 <Playground chart="Treemap" code={linkedTreemap} controls={[]} height={320} />
 
 <Playground chart="BarChart" code={linkedBarChart} controls={[]} height={320} />
+
+### Linked charts: filtering
+
+With `filter: true` in the object form, picking rows in one chart filters the
+others instead of dimming them: a box or lasso selection, or a click on a
+mark (Shift+click adds or removes marks; clicking the only picked mark, a
+click on no mark within the chart area, or Escape clears them). Lasso countries in the scatter plot and the bars keep only those
+countries; click a bar and the scatter keeps only that country. Rows match by
+`by`, and only charts that both set `filter: true` filter each other (others
+in the group keep mirroring as dims). A chart is never filtered by its own
+pick, and a chart picked from in two charts keeps the rows both keep. A
+filtered chart's legend keeps every entry, so it holds still, and fades the
+entries left with no rows; they stay clickable.
+
+A filtered Plot draws its unfiltered marks behind the filtered ones, gray and
+faded like [small multiples' context](#small-multiples), on axes that keep
+the unfiltered range, so the filtered marks read against the whole.
+`filterBackdrop: false` leaves it out, and `{opacity, color}` styles it. The
+backdrop doesn't answer the pointer. Other charts (a Treemap, a Pie, a map)
+just draw their filtered rows.
+
+<Playground chart="Plot" code={linkedFilterScatter} controls={[]} height={340} />
+
+<Playground chart="BarChart" code={linkedFilterBars} controls={[]} height={320} />
 
 ## Small multiples
 

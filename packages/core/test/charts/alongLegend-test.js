@@ -105,6 +105,20 @@ it("allAlongLabeled — more than one line, each asked for and labeled", () => {
     false,
   );
   assert.strictEqual(allAlongLabeled(undefined), false);
+  assert.strictEqual(
+    allAlongLabeled({series: 1, requested: 1, placed: 1}),
+    false,
+    "a lone line",
+  );
+  assert.strictEqual(
+    allAlongLabeled({series: 1, requested: 1, placed: 1}, true),
+    true,
+    "a lone line its link group filters the chart down to",
+  );
+  assert.strictEqual(
+    allAlongLabeled({series: 0, requested: 0, placed: 0}, true),
+    false,
+  );
   assert.deepStrictEqual(emptyAlongStats(), {
     series: 0,
     requested: 0,

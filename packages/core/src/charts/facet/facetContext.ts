@@ -38,11 +38,16 @@ const CHROME_KEY = /^(plot-(x|x2|y|y2)-axis|marginal-)/;
 /** The marks that draw as outlines: their fills would build up where they overlap. */
 const OUTLINED = new Set(["Bar", "Box", "Area"]);
 
-/** The faded marks' look: lines and points in `color` at `opacity`, outlined marks in the solid `outline`. */
-interface ContextPaint {
+/**
+    The faded marks' look: lines and points in `color` at `opacity`,
+    outlined marks in the solid `outline`, or, with `filled`, every mark
+    filled like a point.
+*/
+export interface ContextPaint {
   color: string;
   opacity: number;
   outline?: string;
+  filled?: boolean;
 }
 
 /**
@@ -142,7 +147,7 @@ export function contextMarks(
     if (!MARK_TYPES.has(node.type) || node.datum === undefined) continue;
     const p = node.paint ?? {};
     const shape = (node as {shapeType?: string}).shapeType;
-    if (shape ? OUTLINED.has(shape) : node.type === "rect") {
+    if (!paint.filled && (shape ? OUTLINED.has(shape) : node.type === "rect")) {
       out.push({
         ...inert(node),
         paint: {

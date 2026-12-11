@@ -82,7 +82,10 @@ export const barChartDef: ChartDefinition = {
             .map(viz.schema.groupBy[viz._legendDepth!].bind(viz))
             .sort()
             .join();
-          const barIds = viz._filteredData
+          // A chart its link group filters keeps the legend its
+          // unfiltered bars would.
+          const bars = viz._linkUnfilteredRows ?? viz._filteredData;
+          const barIds = bars
             .map(viz.schema.groupBy[viz._legendDepth!].bind(viz))
             .sort()
             .join();

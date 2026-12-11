@@ -9,6 +9,7 @@
 import type {DataPoint} from "@d3plus/data";
 
 import {zoomToNodeBounds} from "../Network/graph.js";
+import {backgroundClicked} from "../viz/backgroundClick.js";
 import {surfaceOrigin} from "../viz/pointTooltipAnchor.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {chartBounds} from "./chartGeometry.js";
@@ -74,7 +75,7 @@ const boundSurfaces = new WeakSet<Element>();
 /**
     Routes clicks on the chart's own outer `<svg>` (the empty space around an
     SVG scene, which only takes the pointer over what it paints) to
-    `viz._backgroundClick`. Clicks on marks, on the chart's chrome, or on a
+    its background click handlers (see `backgroundClicked`). Clicks on marks, on the chart's chrome, or on a
     zoom surface's background land on other elements and are left alone; the
     Canvas renderer reports its empty clicks itself.
 */
@@ -87,7 +88,11 @@ export function bindSvgBackgroundClick(viz: VizInstance): void {
     if (e.target !== outer) return;
     const origin = surfaceOrigin(viz);
     const {clientX, clientY} = e as MouseEvent;
-    viz._backgroundClick?.([clientX - origin.left, clientY - origin.top]);
+    backgroundClicked(
+      viz,
+      [clientX - origin.left, clientY - origin.top],
+      e as MouseEvent,
+    );
   });
 }
 

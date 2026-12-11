@@ -48,6 +48,10 @@ import type {
   ChartControl,
   ControlsConfig,
 } from "../charts/drawSteps/controlsTypes.js";
+import type {
+  TimeIntervalConfig,
+  TimeIntervalName,
+} from "../charts/viz/timeIntervalTypes.js";
 import type {ZoomAxesSetting} from "../charts/Plot/zoomAxes.js";
 import type {
   BinValueOption,
@@ -2697,7 +2701,7 @@ export interface D3plusConfig {
       any other TextBox setting, such as `fontColor`.
   */
   linkLabelConfig?: LinkLabelConfig;
-  /** Links this chart to every other chart with the same group name, so hovering, `active`, `highlight` (including search), and legend hide/solo clicks in one are mirrored in the rest, and a value gets the same categorical color in every chart. Rows match across charts by the value of `by` (a data key or accessor), which defaults to the chart's own id. A string is shorthand for `{group}`; set `hover`, `active`, `highlight`, `legend`, or `color` to `false` to stop sharing that behavior. Plots also share their zoom: zooming or panning one shows the same window of dates or values on the others (set `zoom: false` to keep a chart's zoom its own, or `zoom: "overview"` to make it the group's overview, which keeps its whole view and shows the others' window as a band you drag, with `rangeSelector` buttons at its top-right). Plots that share zoom and sit one above another on the page also line up their plots, the widest margins winning, so a date sits at the same x in each (`align: false` opts a chart out). */
+  /** Links this chart to every other chart with the same group name, so hovering, `active`, `highlight` (including search), and legend hide/solo clicks in one are mirrored in the rest, and a value gets the same categorical color in every chart. Rows match across charts by the value of `by` (a data key or accessor), which defaults to the chart's own id. A string is shorthand for `{group}`; set `hover`, `active`, `highlight`, `legend`, or `color` to `false` to stop sharing that behavior. Plots also share their zoom: zooming or panning one shows the same window of dates or values on the others (set `zoom: false` to keep a chart's zoom its own, or `zoom: "overview"` to make it the group's overview, which keeps its whole view and shows the others' window as a band you drag, with `rangeSelector` buttons at its top-right). Plots that share zoom and sit one above another on the page also line up their plots, the widest margins winning, so a date sits at the same x in each (`align: false` opts a chart out). With `filter: true`, a chart's box or lasso selection, or the marks clicked active in it (Shift-click adds more; a click on the only active mark, a click on no mark within the chart area, or Escape clears them), filters the rows of every other chart in the group that sets `filter: true` too, matched through `by`, crossfilter-style: each chart is filtered by the others' picks, never its own. A filtered chart's legend keeps every entry, fading those left with no rows (they stay clickable). A filtered Plot draws its unfiltered marks faded behind the filtered ones on axes that keep the unfiltered domains (`filterBackdrop: false` turns that off, or `{opacity, color}` styles it); other charts just filter. */
   link?: LinkOption;
   /**
       Network, Rings, ArcDiagram, and Geomap: each link's thickness, as a
@@ -3704,6 +3708,36 @@ export interface D3plusConfig {
 {timeFilter: d => d.year === 2015}
   */
   timeFilter?: ((d: DataPoint, i: number) => boolean) | false;
+  /**
+      Rolls the chart's dates up to a calendar period: `"day"`, `"week"`,
+      `"month"`, `"quarter"`, or `"year"`. Each row's `time` value, and on a
+      Plot each axis's value when the axis plots dates, is floored to the
+      start of its period before the rows are grouped, so rows in the same
+      period aggregate with the chart's usual `aggs` (summed, by default),
+      and the timeline, the axes, and the tooltips read one date per
+      period. Weeks start on the first day of the week in the chart's
+      `locale`, and an axis in UTC floors in UTC. Keys and accessors both
+      floor (an accessor's Dates are floored as it returns them), within
+      the draw only: `data()` returns the rows as given.
+
+      Setting it also adds an "Interval" row of buttons to the chart's
+      `controls`, offering the periods that split the chart's dates into
+      more than one period, for the viewer to switch between (see
+      `timeIntervalConfig`). Changing the period keeps the timeline's
+      selection and `timeFilter`, widened out to whole periods of the new
+      one; a selection that then covers every period goes back to the
+      chart's default. Defaults to `false`.
+      @example
+{time: "date", x: "date", y: "sales", timeInterval: "month"}
+  */
+  timeInterval?: TimeIntervalName | false;
+  /**
+      The `timeInterval` switcher: `control: false` leaves it out,
+      `intervals` lists the periods it offers (the current one is always
+      offered), and `position` places it, in place of
+      `controlsConfig.position` (the "More Controls" menu by default).
+  */
+  timeIntervalConfig?: TimeIntervalConfig;
   /** Whether to show the timeline component. */
   timeline?: boolean;
   /** Configuration object for the timeline. */
