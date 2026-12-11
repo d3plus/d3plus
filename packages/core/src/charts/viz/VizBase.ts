@@ -11,6 +11,7 @@ import {coerceFacet} from "../facet/facetConfig.js";
 import type {FacetConfig} from "../facet/facetConfig.js";
 import {dropLegendHistory} from "./history.js";
 import {broadcastLink} from "./linkGroup.js";
+import {broadcastLinkFilter} from "./linkFilter.js";
 import {shapeHoverEnabled} from "./shapeHover.js";
 import {appendData} from "./appendRows.js";
 import type {AppendOptions} from "./appendRows.js";
@@ -28,6 +29,7 @@ import {currentSelection, setSelection} from "../drawSteps/selectActions.js";
 import type {SelectionValue} from "../drawSteps/selectActions.js";
 import type Viz from "./Viz.js";
 import type {VizFieldKey} from "./vizFields.js";
+import {timeIntervalSource} from "./timeIntervalState.js";
 import type {VizInstance} from "./vizTypes.js";
 import {isPlainObject, mergeConfigBag, resolvesReset} from "../../fluent.js";
 import type {D3plusConfig} from "../../utils/index.js";
@@ -77,6 +79,7 @@ class VizBase extends BaseClass {
       this._scheduleSceneRepaint();
 
     broadcastLink(this as unknown as VizInstance, "active", _);
+    broadcastLinkFilter(this as unknown as VizInstance);
     return this;
   }
 
@@ -111,7 +114,7 @@ Defaults to an empty array (`[]`).
       stopDataPolling(this as unknown as Viz);
       return this;
     }
-    return this._data;
+    return timeIntervalSource(this as unknown as VizInstance);
   }
 
   /**

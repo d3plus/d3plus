@@ -19,6 +19,7 @@ import type {VizInstance as Viz} from "../viz/vizTypes.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {keepGroupLevels} from "../viz/groupByLevels.js";
 import {combineFilters, controlsRowFilter} from "../drawSteps/controlsState.js";
+import {linkRowFilter} from "../viz/linkFilter.js";
 import {glyphRollup, isGlyphShape} from "../glyph/glyphData.js";
 import type {GlyphViz} from "../glyph/glyphData.js";
 
@@ -37,16 +38,19 @@ export interface VizPreDrawResult {
 }
 
 /**
-    The configured `filter`, and the filter the chart's `controls` add on
-    top of it (see `controlsRowFilter`).
+    The configured `filter`, and the filters the chart's `controls` (see
+    `controlsRowFilter`) and, unless `linked` is false, its link group (see
+    `linkRowFilter`) add on top of it.
 */
 function rowFilter(
   viz: Viz,
+  linked = true,
 ): ((d: DataPoint, i: number) => boolean) | undefined {
   return combineFilters(
     [
       viz.schema.filter as ((d: DataPoint, i: number) => boolean) | undefined,
       controlsRowFilter(viz),
+      linked ? linkRowFilter(viz) : undefined,
     ],
     "all",
   );
@@ -54,13 +58,16 @@ function rowFilter(
 
 /**
     The `filter` the pipeline runs over `viz._data`: the configured `filter`
-    (with the controls' filter, see `rowFilter`),
+    (with the controls' and link group's filters, see `rowFilter`),
     passing the rows the chart has already filtered (see `_filterApplied`).
+    @param viz The chart.
+    @param linked Whether the link group's filter applies.
 */
 export function dataFilter(
   viz: Viz,
+  linked = true,
 ): ((d: DataPoint, i: number) => boolean) | undefined {
-  const filter = rowFilter(viz);
+  const filter = rowFilter(viz, linked);
   const applied = viz._filterApplied;
   return filter && applied ? (d, i) => applied(d) || filter(d, i) : filter;
 }
@@ -239,7 +246,8 @@ export function rowIndex<T extends object>(
 /**
     Filters + groups `data` (default: `viz._data`) into the result's
     `filteredData`, `legendData`, and (when data exists) `_thresholdTree`.
-    Small multiples pass one panel's rows as `data`.
+    Small multiples pass one panel's rows as `data`; `linked: false` leaves
+    out the link group's filter (see `linkRowFilter`).
 */
 export function computeFilteredData(
   viz: Viz,
@@ -248,6 +256,7 @@ export function computeFilteredData(
   id: (d: DataPoint, i: number) => DataPoint[keyof DataPoint],
   computedTimeFilter: TimeFilterFn | undefined,
   data: DataPoint[] = viz._data,
+  linked = true,
 ): void {
   const filteredData: DataPoint[] = [];
   const legendData: DataPoint[] = [];
@@ -258,7 +267,7 @@ export function computeFilteredData(
     let flatData = effectiveTimeFilter
       ? data.filter(effectiveTimeFilter)
       : data;
-    const filter = dataFilter(viz);
+    const filter = dataFilter(viz, linked);
     if (filter) flatData = flatData.filter(filter);
 
     const nestKeys: ((

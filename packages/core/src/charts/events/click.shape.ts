@@ -7,6 +7,7 @@ import {
   inGroup,
 } from "../viz/groupRow.js";
 import {takeLegendState} from "../viz/history.js";
+import {clickLinkFilter} from "../viz/linkFilter.js";
 import {setCursor} from "../viz/setCursor.js";
 import {tooltipEnabled} from "../viz/tooltipEnabled.js";
 import type Viz from "../viz/Viz.js";
@@ -37,7 +38,9 @@ function zoomIntoGroup(viz: Viz, d: DataPoint, depth: number): void {
 
 /**
     @module clickShape
-    On click event for all shapes in a Viz.
+    On click event for all shapes in a Viz: drills into a deeper `groupBy`
+    level, or, at the deepest, picks the mark for a link group's filter
+    mode (see `clickLinkFilter`).
     @private
 */
 export default function (
@@ -106,5 +109,5 @@ export default function (
       filter: (f: DataPoint, x: number) =>
         (!oldFilter || oldFilter(f, x)) && inGroup(filterGroup(f, x)),
     }).render();
-  }
+  } else clickLinkFilter(this as unknown as VizInstance, d, i, event?.shiftKey);
 }

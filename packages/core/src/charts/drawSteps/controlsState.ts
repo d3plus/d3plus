@@ -24,6 +24,10 @@ import {mergeConfig} from "../../fluent.js";
 import {isControlsEntry} from "../viz/history.js";
 import type {HistoryEntry, VizInstance} from "../viz/vizTypes.js";
 import {announceControl} from "./controlsAnnounce.js";
+import {
+  isTimeIntervalControl,
+  timeIntervalControl,
+} from "./timeIntervalControl.js";
 import type {
   ChartControl,
   ControlOption,
@@ -75,16 +79,22 @@ export type ControlsHost = Pick<VizInstance, "schema"> &
 const TYPES = new Set(["buttons", "select", "checkbox", "slider", "text"]);
 const POSITIONS = new Set(["menu", "top-left", "top-right"]);
 
-/** The chart's controls: the entries of `controls` that name a known `type`. */
+/**
+    The chart's controls: the entries of `controls` that name a known
+    `type`, then the `timeInterval` switcher (see `timeIntervalControl`).
+*/
 export function chartControls(
   viz: Pick<VizInstance, "schema">,
 ): ChartControl[] {
   const list = viz.schema.controls as unknown;
-  if (!Array.isArray(list)) return [];
-  return list.filter(
-    (c): c is ChartControl =>
-      Boolean(c) && typeof c === "object" && TYPES.has(c.type),
-  );
+  const own = Array.isArray(list)
+    ? list.filter(
+        (c): c is ChartControl =>
+          Boolean(c) && typeof c === "object" && TYPES.has(c.type),
+      )
+    : [];
+  const switcher = timeIntervalControl(viz as VizInstance);
+  return switcher ? [...own, switcher] : own;
 }
 
 /** Where a control shows: its own `position`, else `controlsConfig.position`, else the menu. */
@@ -295,8 +305,11 @@ function applyControl(
 */
 export function syncControls(viz: ControlsHost): void {
   const source = viz.schema.controls;
-  if (viz._controls && viz._controls.source === source) return;
   const controls = chartControls(viz);
+  if (viz._controls && viz._controls.source === source) {
+    syncSwitchers(viz._controls, controls);
+    return;
+  }
   const state: ControlsState = {
     source,
     values: controls.map(initialControlValue),
@@ -309,6 +322,18 @@ export function syncControls(viz: ControlsHost): void {
   viz._controls = state;
   controls.forEach((control, i) => applyControl(viz, state, i, control));
   settle(viz, state);
+}
+
+/**
+    Gives the `timeInterval` switcher (see `timeIntervalControl`), which
+    can come and go without `controls` changing, the period the chart
+    draws at.
+*/
+function syncSwitchers(state: ControlsState, controls: ChartControl[]): void {
+  controls.forEach((control, i) => {
+    if (isTimeIntervalControl(control))
+      state.values[i] = initialControlValue(control);
+  });
 }
 
 /** Combines every control's filter, and on a Dashboard their `chartConfig`s in order. */

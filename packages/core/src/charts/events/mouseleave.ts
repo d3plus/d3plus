@@ -19,6 +19,15 @@ function sameId(a: unknown, b: unknown): boolean {
   return as.size === bs.size && [...as].every(v => bs.has(v));
 }
 
+type Wrapped = DataPoint & {__d3plus__?: boolean; data?: DataPoint};
+
+/** The source row a scene datum wraps. */
+function sourceRow(d: unknown): Wrapped | null | undefined {
+  let row = d as Wrapped | null | undefined;
+  while (row && row.__d3plus__ && row.data) row = row.data as Wrapped;
+  return row;
+}
+
 /**
     @module mouseLeave
     On mouseleave event for all shapes in a Viz.
@@ -29,9 +38,7 @@ export default function (this: Viz, d: DataPoint, i: number): void {
   // once the leave handlers return.
   const legend = Boolean(this._lastScenePick?.isLegend);
   setTimeout(() => {
-    let leaveDatum = d as DataPoint & {__d3plus__?: boolean; data?: DataPoint};
-    while (leaveDatum && leaveDatum.__d3plus__ && leaveDatum.data)
-      leaveDatum = leaveDatum.data as typeof leaveDatum;
+    const leaveDatum = sourceRow(d);
     // A node without a datum (a plot background, an inset backing) set no
     // hover or tooltip, so there is nothing to clear — and resetting hover
     // here would wipe the one the next mark just set.
@@ -42,10 +49,7 @@ export default function (this: Viz, d: DataPoint, i: number): void {
     // other. `_hoverDatum` is what the pointer rests on once that hand-off
     // settles; if it's the same datum we left, this isn't a real exit — bail
     // before resetting hover or hiding the tooltip so neither flickers.
-    let hoverDatum = this._hoverDatum as
-      (DataPoint & {__d3plus__?: boolean; data?: DataPoint}) | null | undefined;
-    while (hoverDatum && hoverDatum.__d3plus__ && hoverDatum.data)
-      hoverDatum = hoverDatum.data as typeof hoverDatum;
+    const hoverDatum = sourceRow(this._hoverDatum);
     if (hoverDatum && sameId(this._id(hoverDatum), this._id(leaveDatum)))
       return;
 
@@ -55,11 +59,19 @@ export default function (this: Viz, d: DataPoint, i: number): void {
     // A colorScale swatch clears only its own highlight: crossing straight
     // to the next swatch has lit that one already. Crossing the gap between
     // two entries of a key holds the highlight (see `holdKeyHover`).
+    // A mark entered since, whose own highlight may well take this one in
+    // (a linked node, a parent slice), has set the hover: it clears it when
+    // the pointer leaves it in turn.
+    const owner = sourceRow(this._hoverOwner);
+    const movedOn = owner && !sameId(this._id(owner), this._id(leaveDatum));
     const own =
       (shapeHoverEnabled(this) || colorScaleBucketOf(d)) && this._hover
         ? this._hover(d, i)
         : true;
-    if (own && !this._keyHold) this.hover(false);
+    if (own && !movedOn && !this._keyHold) {
+      this._hoverOwner = null;
+      this.hover(false);
+    }
     const tooltipData = this._tooltipClass.data();
     // An axis label's tooltip, shown since, isn't this shape's to hide.
     if (

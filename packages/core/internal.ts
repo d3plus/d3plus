@@ -2924,6 +2924,59 @@ export {
 } from "./src/charts/viz/linkGroup.js";
 export type {LinkKind, ResolvedLink} from "./src/charts/viz/linkGroup.js";
 export {
+  broadcastLinkFilter,
+  clearLinkFilterPick,
+  clickLinkFilter,
+  escapeLinkFilter,
+  joinLinkFilters,
+  linkFilterBackgroundClick,
+  linkFilterSource,
+  linkRowFilter,
+  setLinkFilter,
+} from "./src/charts/viz/linkFilter.js";
+export {
+  drawWithLinkBackdrop,
+  LINK_BACKDROP_KEY,
+  linkBackdropNodes,
+  unlinkedRows,
+} from "./src/charts/viz/linkBackdrop.js";
+export {linkLegendEmpty, linkLegendIds} from "./src/charts/viz/linkLegend.js";
+export {backgroundClicked} from "./src/charts/viz/backgroundClick.js";
+export {
+  applyTimeInterval,
+  asDate,
+  chartWeekStart,
+  flooredKey,
+  floorRows,
+  isTimeInterval,
+  offeredIntervals,
+  periodCount,
+  settleTimeInterval,
+  TIME_INTERVALS,
+  timeIntervalFields,
+  timeIntervalOf,
+  timeIntervalSource,
+  wrapAccessor,
+} from "./src/charts/viz/timeInterval.js";
+export type {
+  TimeIntervalField,
+  TimeIntervalSlot,
+} from "./src/charts/viz/timeInterval.js";
+export {
+  mapTimeSelection,
+  pickedPeriods,
+} from "./src/charts/viz/timeIntervalRange.js";
+export type {TimeIntervalState} from "./src/charts/viz/timeIntervalState.js";
+export type {
+  TimeIntervalConfig,
+  TimeIntervalName,
+} from "./src/charts/viz/timeIntervalTypes.js";
+export {
+  isTimeIntervalControl,
+  TIME_INTERVAL_LABELS,
+  timeIntervalControl,
+} from "./src/charts/drawSteps/timeIntervalControl.js";
+export {
   broadcastWindows,
   broadcastZoom,
   coversDims,

@@ -57,3 +57,18 @@ it("mouseleave — leaving a datum still hides its tooltip", () => {
   assert.deepStrictEqual(calls.hover, [false]);
   assert.strictEqual(calls.cleared, true);
 });
+
+it("mouseleave — a mark entered since owns the hover", () => {
+  const {viz, calls} = fakeViz({hoverDatum: {id: "b"}});
+  viz._hoverOwner = {__d3plus__: true, data: {id: "b"}};
+  leave(viz, {id: "a"});
+  assert.deepStrictEqual(calls.hover, [], "b's highlight stays");
+});
+
+it("mouseleave — leaving the mark that owns the hover clears it", () => {
+  const {viz, calls} = fakeViz();
+  viz._hoverOwner = {id: "a"};
+  leave(viz, {id: "a"});
+  assert.deepStrictEqual(calls.hover, [false]);
+  assert.strictEqual(viz._hoverOwner, null);
+});

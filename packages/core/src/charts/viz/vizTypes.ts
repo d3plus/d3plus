@@ -52,6 +52,7 @@ import type {TabStopTest} from "./focusTargets.js";
 import type {KeyboardNavState} from "./keyboardNav.js";
 import type {KeyboardGesture} from "./keyboardNavHost.js";
 import type {NearestHoverState} from "./nearestHover.js";
+import type {HoverFocus} from "./hoverFocus.js";
 import type {ResolvedTheme} from "../../utils/theme.js";
 
 import type {ColorDefaults} from "@d3plus/color";
@@ -90,6 +91,8 @@ import type {
 import type {FacetHooks, FacetPanelState} from "../facet/facetConfig.js";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type {ResolvedSpec} from "../pipeline/resolveSpec.js";
+
+import type {VizLinkState} from "./vizLinkTypes.js";
 
 /** Reads one `confidence` bound from a data row. */
 export type ConfidenceAccessor = (d: DataPoint, i: number) => unknown;
@@ -182,7 +185,7 @@ export interface TickHoverMatch {
     Class instances satisfy it via their `[key: string]: any` signature;
     chart-specific extensions (TreeViz, PieViz, etc.) add stash slots.
 */
-export interface VizInstance {
+export interface VizInstance extends VizLinkState {
   /**
       Post-coercion fluent storage. `any` is deliberate (see BaseClass.schema):
       accessor/const fields are stored as functions and called as such.
@@ -379,16 +382,8 @@ export interface VizInstance {
   _backgroundClick?: (point: [number, number]) => void;
   _active?: ((d: DataPoint, i?: number) => boolean) | false;
   _hover?: ((d: DataPoint, i?: number) => boolean) | false;
-  /**
-      The marks a hover stands for when its predicate lights more of them
-      (a Matrix cell lights its whole row and column): while `hover` is the
-      current hover, `hoverMatch` labels follow `rows` instead of every
-      matched mark.
-  */
-  _hoverFocus?: {
-    hover: (d: DataPoint, i: number) => boolean;
-    rows: DataPoint[];
-  };
+  /** The marks a hover stands for (see `HoverFocus`). */
+  _hoverFocus?: HoverFocus;
   /** True while the current hover came from a colorScale bucket swatch. */
   _hoverBucket?: boolean;
   /** The colorScale bucket a hovered swatch label lights (see `handleSwatchLabelHover`). */
@@ -406,20 +401,6 @@ export interface VizInstance {
   _highlight?: ((d: DataPoint, i?: number) => boolean) | false;
   /** The data rows reference lines with `highlight` emphasize, while no `_highlight` is set. */
   _referenceHighlight?: Set<DataPoint> | null;
-  /** The `link` group this chart is registered under (see `linkGroup.ts`). */
-  _linkGroup?: string;
-  /** The value a row matches other linked charts' rows on, when it isn't the chart's id (a Dashboard's legend rows match on their entry and every chart's id). */
-  _linkBy?: (d: DataPoint, i: number) => unknown;
-  /** The padding its margins take to line its plot up with its link group's (see `linkAlign.ts`). */
-  _linkAlign?: {left: number; right: number};
-  /** The padding its last draw took (see `linkAlign.ts`). */
-  _linkAlignDrawn?: {left: number; right: number};
-  /** Redraws in a row its link group has asked of it to line up (see `linkAlign.ts`). */
-  _linkAlignRuns?: number;
-  /** Whether the coming draw is one its link group asked for to line up. */
-  _linkAlignRedraw?: boolean;
-  /** The categorical scale `initColorDefaults` created; linked charts still using it share their group's instead. */
-  _autoColorScale?: unknown;
   /** The `controls`' current values and filters (see `controlsState.ts`). */
   _controls?: ControlsState;
   /** The row filter the chart's `controls` add on top of its `filter`. */
@@ -440,6 +421,8 @@ export interface VizInstance {
   _searchMatchIndex?: number;
   _ordinalColorScale?: ((value: string) => string) | undefined;
   _hoverDatum?: DataPoint | null;
+  /** The datum of the mark whose pointer handlers set the current hover. */
+  _hoverOwner?: DataPoint | null;
   /** The node the pointer last entered, and the datum it reports to handlers. */
   _lastScenePick?: {
     node?: SceneNode;

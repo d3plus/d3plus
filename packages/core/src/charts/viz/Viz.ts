@@ -56,6 +56,9 @@ import {
   tagInteractionGroup,
 } from "../features/legendTarget.js";
 
+/** The interaction groups of chart chrome, whose nodes are not chart shapes. */
+const chromeGroups = new Set(["axis", "timeline", "trend", "marginal"]);
+
 /**
     The base class every d3plus chart extends. Owns the shared configuration surface (data, groupBy, size and color accessors, title, legend, tooltip, timeline, zoom, table view) and the render lifecycle that each chart type's definition plugs its layout into. Not used directly; see the chart classes (BarChart, Treemap, …).
 */
@@ -768,13 +771,7 @@ export default class Viz extends VizBase {
     // strips are chrome — they carry data but are not chart shapes, so they
     // must not fire shape tooltips/handlers (their own tooltips run in
     // `_sharedHover`).
-    if (
-      nodeAny.interactionGroup === "axis" ||
-      nodeAny.interactionGroup === "timeline" ||
-      nodeAny.interactionGroup === "trend" ||
-      nodeAny.interactionGroup === "marginal"
-    )
-      return;
+    if (chromeGroups.has(nodeAny.interactionGroup ?? "")) return;
     // Prefer the node's stamped interaction group (set by Viz.toScene), so
     // legend swatches route to legend handlers on Canvas too — where the
     // single canvas element has no per-shape DOM to walk. Fall back to SVG
@@ -827,12 +824,16 @@ export default class Viz extends VizBase {
     };
     this._hoverDatum = rawDatum;
     syncHoverBand(this as unknown as VizInstance);
+    const hover = this._hover;
     fire(handlerKey, sourceDatum, sourceIndex, rawDatum);
     for (const t of shapeTargets)
       fire(`${event.type}.${t.shapeType}`, t.d, t.i, t.x);
     // Also fire the un-suffixed handler (e.g. "mousemove") so user-registered
     // global handlers see the event too.
     fire(event.type, sourceDatum, sourceIndex, rawDatum);
+    // The mark whose handlers set the current hover, so leaving another mark
+    // leaves it in place (see `mouseleave.ts`).
+    if (this._hover !== hover) this._hoverOwner = rawDatum;
   }
 
   /**
