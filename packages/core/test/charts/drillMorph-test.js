@@ -246,3 +246,25 @@ it("resolveDrillMorph degrades to no resolved exit box when the reunion node can
     "no matching node — falls back to a plain fade, never throws",
   );
 });
+
+it("resolveDrillMorph shrinks exiting nodes into the node _pendingExitInto finds", () => {
+  const into = {type: "circle", key: "b", cx: 50, cy: 40, r: 10};
+  const viz = {
+    _chartScene: [{type: "circle", key: "a", cx: 0, cy: 0, r: 5}, into],
+    _pendingExitInto: n => n.key === "b",
+  };
+  resolveDrillMorph(viz);
+  assert.deepStrictEqual(viz._resolvedExitTo, {
+    x: 40,
+    y: 30,
+    width: 20,
+    height: 20,
+  });
+  assert.strictEqual(viz._resolvedExitToBody, undefined);
+  assert.strictEqual(viz._resolvedInstantExitAll, undefined);
+  assert.strictEqual(viz._pendingExitInto, undefined, "one-shot");
+  // Nothing matching: no exit box.
+  viz._pendingExitInto = () => false;
+  resolveDrillMorph(viz);
+  assert.strictEqual(viz._resolvedExitTo, undefined);
+});

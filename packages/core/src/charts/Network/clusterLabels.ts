@@ -385,7 +385,7 @@ function nodeObstacles(
     middle whose ends and middle all lie nearer one of its own nodes than
     any other node, at the largest font size from `fontMax` down to
     `fontMin` that finds one. A cluster with fewer than three drawn nodes
-    goes unnamed.
+    goes unnamed, and so does every cluster in the hierarchical layout.
     @param besides The boxes of node labels drawn beside their nodes.
 */
 export function layoutClusterLabels(
@@ -396,6 +396,8 @@ export function layoutClusterLabels(
   const state = viz.ctx.clusterState as ClusterState | undefined;
   const settings = clusterLabelSettings(viz);
   if (!state?.active || !settings || !(settings.fontMax > 0)) return [];
+  // The hierarchical layout doesn't gather a cluster's nodes.
+  if (viz.schema.layout === "hierarchical") return [];
   const drawn = nodes.filter(n => Number.isFinite(n.x) && Number.isFinite(n.y));
   const byId = new Map(drawn.map(n => [n.id, n]));
   const obstacles = nodeObstacles(drawn, besides);

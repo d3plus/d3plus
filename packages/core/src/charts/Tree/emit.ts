@@ -100,6 +100,8 @@ type TreeLinkNode = DataPoint & {
   row?: number;
   depth?: number;
   parent?: TreeLinkNode;
+  /** Set on each link to a node with more than one parent. */
+  linkKey?: string;
 };
 
 /**
@@ -168,7 +170,7 @@ function treeLinkNodes(
     const ty = d.y ?? 0;
     out.push({
       type: "path",
-      key: `tree-link-${id}`,
+      key: `tree-link-${d.linkKey ?? id}`,
       d: linkD(d, {
         child: reach(d, linkDirections(viz, d).child),
         parent: reach(d.parent, linkDirections(viz, d).parent),

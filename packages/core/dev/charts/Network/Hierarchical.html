@@ -1,0 +1,154 @@
+<!doctype html>
+<html dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hierarchical Layout</title>
+    <meta
+      name="description"
+      content="Network layout hierarchical: a module dependency graph with a cycle and long edges laid out in layers in all four layoutDirections, with arrows, link labels, a self-loop, a second unlinked part, lone nodes, sized nodes, and a dark theme; drag a node along its layer (double-click returns it)."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      .viz {
+        height: 520px;
+      }
+      .dark {
+        background: #1b1d21;
+        color: #e9ecef;
+        padding: 8px;
+      }
+      h3 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="grid">
+      <div>
+        <h3>layoutDirection("down") (the default)</h3>
+        <div class="viz" id="down"></div>
+      </div>
+      <div>
+        <h3>layoutDirection("right")</h3>
+        <div class="viz" id="right"></div>
+      </div>
+      <div>
+        <h3>layoutDirection("up")</h3>
+        <div class="viz" id="up"></div>
+      </div>
+      <div>
+        <h3>layoutDirection("left")</h3>
+        <div class="viz" id="left"></div>
+      </div>
+      <div>
+        <h3>Link labels, a self-loop, a second part, and lone nodes</h3>
+        <div class="viz" id="parts"></div>
+      </div>
+      <div class="dark">
+        <h3>Dark theme, sized nodes, links sized by weight</h3>
+        <div class="viz" id="dark"></div>
+      </div>
+    </div>
+  </body>
+
+  <script>
+    // A front-end app's module imports: `auth` imports `store`, which
+    // closes a cycle (store → api → auth → store), and `app` reaches
+    // `logger` and `config` across several layers.
+    const links = [
+      {source: "app", target: "router", weight: 3},
+      {source: "app", target: "store", weight: 5},
+      {source: "app", target: "ui", weight: 4},
+      {source: "app", target: "logger", weight: 1},
+      {source: "router", target: "ui", weight: 2},
+      {source: "router", target: "auth", weight: 2},
+      {source: "store", target: "api", weight: 6},
+      {source: "store", target: "cache", weight: 2},
+      {source: "ui", target: "icons", weight: 3},
+      {source: "ui", target: "utils", weight: 2},
+      {source: "api", target: "auth", weight: 4},
+      {source: "api", target: "http", weight: 5},
+      {source: "auth", target: "store", weight: 1},
+      {source: "auth", target: "http", weight: 2},
+      {source: "http", target: "cache", weight: 3},
+      {source: "http", target: "logger", weight: 2},
+      {source: "cache", target: "db", weight: 4},
+      {source: "db", target: "config", weight: 1},
+      {source: "logger", target: "config", weight: 1},
+      {source: "utils", target: "config", weight: 1},
+    ];
+    const lines = {
+      app: 420,
+      router: 180,
+      store: 260,
+      ui: 640,
+      api: 310,
+      auth: 150,
+      http: 220,
+      cache: 120,
+      db: 380,
+      logger: 60,
+      config: 40,
+      icons: 90,
+      utils: 70,
+    };
+    const nodes = Object.keys(lines).map(id => ({id, lines: lines[id]}));
+
+    ["down", "right", "up", "left"].forEach(direction =>
+      new d3plus.Network()
+        .select(`#${direction}`)
+        .layout("hierarchical")
+        .layoutDirection(direction)
+        .links(links)
+        .arrows(true)
+        .render(),
+    );
+
+    new d3plus.Network()
+      .select("#parts")
+      .layout("hierarchical")
+      .links([
+        ...links.slice(0, 8),
+        {source: "store", target: "store", weight: 1},
+        {source: "build", target: "bundle", weight: 2},
+        {source: "bundle", target: "deploy", weight: 1},
+        {source: "build", target: "deploy", weight: 1},
+      ])
+      .nodes([
+        ...nodes.slice(0, 8),
+        {id: "build"},
+        {id: "bundle"},
+        {id: "deploy"},
+        {id: "README"},
+        {id: "LICENSE"},
+      ])
+      .arrows(true)
+      .linkLabel(d => d.weight)
+      .render();
+
+    new d3plus.Network()
+      .select("#dark")
+      .theme("dark")
+      .layout("hierarchical")
+      .layoutDirection("right")
+      .nodes(nodes)
+      .links(links)
+      .size("lines")
+      .linkSize(d => d.weight)
+      .arrows(true)
+      .render();
+  </script>
+</html>

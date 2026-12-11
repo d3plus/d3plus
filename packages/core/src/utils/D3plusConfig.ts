@@ -998,6 +998,8 @@ export interface ClusterConfig {
   label?: (d: DataPoint, i: number, nodes: DataPoint[]) => string;
   /** Styles the cluster names a Network draws inside its clusters, or `false` for none. */
   labelConfig?: ClusterLabelConfig | false;
+  /** With `clusterCollapse`, how far zooming back out closes a cluster that was opened: as a share of the zoom scale it opened at (at least the chart's starting scale), or `false` to close clusters only through Back. Defaults to `0.5`. */
+  collapseZoom?: number | false;
 }
 
 export interface ColorScaleConfig {
@@ -1650,6 +1652,21 @@ export interface D3plusConfig {
       only while the chart's color is its default. Defaults to `true`.
   */
   cluster?: boolean;
+  /**
+      Draws each cluster (see `cluster`) as one node, sized by the area of
+      its members together and named and colored as its cluster is, with
+      the links between clusters rerouted to it and summed (links inside it
+      are left out). Clicking it, or its cluster's legend entry, opens it:
+      its members grow out of it, over a soft hull in its color, as the
+      chart zooms to them (hovering the hull dims the rest of the chart,
+      and its tooltip is the closed node's). Back
+      closes it again, as does a click on its hull or its name, and so does zooming back out (see
+      `clusterConfig.collapseZoom`). Its tooltip lists how many nodes it
+      holds, the largest (or most connected) of them, and their summed
+      `size`. Applies while clusters color the chart, with the `"force"`
+      layout, outside small multiples. Defaults to `false`.
+  */
+  clusterCollapse?: boolean;
   /**
       Network and ArcDiagram: names and styles the clusters (see `cluster`).
       `label` names each cluster: it receives the row of the cluster's
@@ -2605,9 +2622,23 @@ export interface D3plusConfig {
       none. `"circle"` spaces them evenly around a circle, ordered by
       cluster and then most connected first (see `nodeSort`), with links
       bowing in toward the center and each label turned outward along its
-      node's spoke past the circle.
+      node's spoke past the circle. `"hierarchical"` places them in layers
+      along the links' direction, from each link's `source` to its
+      `target` (see `layoutDirection`), with few crossings: links that
+      close a cycle run back against the flow, links that span several
+      layers curve through the layers between, and unlinked parts sit side
+      by side. A node drags along its layer only and stays where it is
+      dropped, its links bending to follow, `linkBundle` is ignored, and
+      clusters color the nodes without naming them on the chart.
   */
-  layout?: "force" | "circle";
+  layout?: "force" | "circle" | "hierarchical";
+  /**
+      Network's hierarchical layout (`layout: "hierarchical"`): which way
+      the layers run. `"down"` (the default) puts the first layer at the
+      top, `"up"` at the bottom, `"right"` at the left, and `"left"` at the
+      right.
+  */
+  layoutDirection?: "down" | "up" | "right" | "left";
   /**
       Dashboard: the grid its charts are placed on. `columns` and `rows` set
       the track count, or each track's size relative to the others
@@ -2891,6 +2922,17 @@ export interface D3plusConfig {
         i: number,
         node: {id: string; level: number; leaf: boolean},
       ) => number | undefined);
+  /**
+      Tree: draws a node that sits under more than one parent once, with a
+      link from each parent: the same `groupBy` value at the same level in
+      rows with different parents (one row per parent), its rows merged as
+      `aggs` sets. While any node is shared, the levels are laid out in
+      layers that keep the links crossing as little as they can, the
+      layered layout of Network's `layout: "hierarchical"` (`"vertical"`
+      runs down, `"horizontal"` runs right). Not used by `"radial"`.
+      Defaults to `false`, which draws the value once under each parent.
+  */
+  multiParent?: boolean;
   /**
       Network, Rings, Sankey, Chord, and ArcDiagram: transforms `nodes`
       before they are drawn. The function receives the loaded file (or the

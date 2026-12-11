@@ -18,6 +18,8 @@ import {dragHeat, networkLive, reheat, scheduleRedraw} from "./liveForce.js";
 import type {Bounds, Position} from "./livePositions.js";
 import {isLinkDatum} from "../features/linkInteraction.js";
 import {graphNodeId} from "./graph.js";
+import {collapsedCluster} from "./clusterCollapse.js";
+import {alongLayer, layerAxis} from "./hierarchicalDrag.js";
 
 /** How long a click on a pinned node waits to see if it is a double-click. */
 export const DOUBLE_CLICK_WAIT = 300;
@@ -65,8 +67,14 @@ export function networkNodeDrag(viz: VizInstance): NodeDrag {
   const simNode = (id: string) => simNodeOf(viz, id);
   return {
     nodeAt(node) {
-      const lookup = (viz.ctx.nodeLookup ?? {}) as Record<string, unknown>;
-      return networkNodeId(node, {has: id => id in lookup});
+      const lookup = (viz.ctx.nodeLookup ?? {}) as Record<
+        string,
+        {data?: unknown} | undefined
+      >;
+      // A collapsed cluster isn't dragged.
+      return networkNodeId(node, {
+        has: id => id in lookup && !collapsedCluster(lookup[id]?.data),
+      });
     },
     start(id, at) {
       const state = networkLive(viz);
@@ -77,7 +85,13 @@ export function networkNodeDrag(viz: VizInstance): NodeDrag {
     },
     move(id, at) {
       const state = networkLive(viz);
-      const p = clampToBounds([at[0] + grab[0], at[1] + grab[1]], state.bounds);
+      const to = clampToBounds(
+        [at[0] + grab[0], at[1] + grab[1]],
+        state.bounds,
+      );
+      const from = state.positions.get(id) ?? to;
+      // A hierarchical layout's node moves along its layer only.
+      const p = alongLayer(to, from, layerAxis(viz));
       state.pinned.set(id, p);
       state.positions.set(id, p);
       const n = simNode(id);
@@ -102,8 +116,8 @@ const simNodeOf = (viz: VizInstance, id: string) =>
     .find(n => n.id === id);
 
 /**
-    Moves a node `by` pixels (kept inside the chart) and pins it there; a
-    live simulation reacts. Returns whether it moved.
+    Moves a node `by` pixels (kept inside the chart, and on its layer under
+    the hierarchical layout) and pins it there; a live simulation reacts. Returns whether it moved.
     @param viz The chart.
     @param id The node.
     @param by How far to move it, `[dx, dy]`.
@@ -116,7 +130,11 @@ export function nudgeNetworkNode(
   const state = networkLive(viz);
   const from = state.positions.get(id);
   if (!from) return false;
-  const p = clampToBounds([from.x + dx, from.y + dy], state.bounds);
+  const p = alongLayer(
+    clampToBounds([from.x + dx, from.y + dy], state.bounds),
+    from,
+    layerAxis(viz),
+  );
   state.pinned.set(id, p);
   state.positions.set(id, p);
   const n = simNodeOf(viz, id);
