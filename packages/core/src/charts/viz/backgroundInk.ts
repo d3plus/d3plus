@@ -28,6 +28,19 @@ export function backgroundInk(viz: InkTarget): string {
 }
 
 /**
+    Secondary text that reads against the chart's background (a footer's
+    source line): the theme's `textMuted`, or a step from the text color
+    toward the background.
+    @private
+*/
+export function mutedInk(viz: InkTarget): string {
+  return (
+    viz._theme?.textMuted ??
+    interpolateRgb(backgroundInk(viz), chartBackground(viz))(0.25)
+  );
+}
+
+/**
     The chart's gridline color: the theme's `gridline`, a faint step off the
     chart's background.
     @private

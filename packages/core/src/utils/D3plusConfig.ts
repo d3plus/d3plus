@@ -2199,6 +2199,25 @@ export interface D3plusConfig {
   /** WordCloud: the words' font weight (default `600`), or an accessor `(d, i) => weight` per word. */
   fontWeight?: number | string | ((d: DataPoint, i: number) => number | string);
   /**
+      A source line under the chart, below the timeline and legend: a string
+      or a function of the chart's data (`"Source: Statistics Canada"`). It
+      claims room the way the title does and is kept in PNG and SVG saves.
+      Small multiples and a Dashboard draw it once, under the whole figure.
+  */
+  footer?: string | ((data: DataPoint[]) => string);
+  /**
+      Styles the `footer`: TextBox config (`fontColor`, `fontSize`,
+      `textAnchor`, `padding`, …). Defaults to 10px muted text aligned to the
+      start (the left, or the right in a right-to-left locale).
+  */
+  footerConfig?: Record<string, unknown>;
+  /**
+      Whether the `footer` lines up with the chart's internal padding (as
+      `titlePadding` does for the title). By default, applied on screens
+      wider than 600 pixels.
+  */
+  footerPadding?: boolean | ((viz: VizBase) => boolean);
+  /**
       Marks a forecast: a shaded backdrop, a rule, and a "Forecast" label over
       the forecast stretch, with lines dashed there (see `forecastConfig`).
       A function flags the forecast rows; `"auto"` (or `true`) flags rows whose
@@ -2931,6 +2950,26 @@ export interface D3plusConfig {
       betweenness and closeness; by default every link is one step.
   */
   nodeTooltipStatsConfig?: {weighted?: boolean};
+  /**
+      A units line above the chart body, under the title, subtitle, and
+      total: a string or a function of the chart's data (`"Millions of
+      dollars"`). It claims room the way the subtitle does and is kept in
+      PNG and SVG saves. Small multiples and a Dashboard draw it once, above
+      the whole figure.
+  */
+  note?: string | ((data: DataPoint[]) => string);
+  /**
+      Styles the `note`: TextBox config (`fontColor`, `fontSize`,
+      `textAnchor`, `padding`, …). Defaults to 11px text in the chart's
+      text color, aligned to the start.
+  */
+  noteConfig?: Record<string, unknown>;
+  /**
+      Whether the `note` lines up with the chart's internal padding (as
+      `titlePadding` does for the title), so on a Plot it starts above the
+      plot area. By default, applied on screens wider than 600 pixels.
+  */
+  notePadding?: boolean | ((viz: VizBase) => boolean);
   /**
       Ocean color for geomaps (any CSS value including 'transparent'), or a
       `{light, dark}` pair chosen by the chart's `theme` (the page behind it

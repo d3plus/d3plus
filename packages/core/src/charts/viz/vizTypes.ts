@@ -780,6 +780,8 @@ export interface VizInstance extends VizLinkState {
   _timelineClass?: Timeline;
   _titleClass?: TextBox;
   _subtitleClass?: TextBox;
+  _noteClass?: TextBox;
+  _footerClass?: TextBox;
   _messageClass?: Message;
   _tooltipClass?: Tooltip;
   _legendDepth?: number;

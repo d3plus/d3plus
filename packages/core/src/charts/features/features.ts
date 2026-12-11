@@ -441,12 +441,13 @@ function fitTextBlock(
 }
 
 /**
-    Shared layout logic for any "single line of text claiming margin.top" feature
-    (title, subtitle, total). Each feature passes the viz fields that source its
-    text + TextBox + config; the helper computes the panel + margin claim using
-    the TextBox's pure `_textData()` (no DOM).
+    Shared layout logic for any "single line of text claiming margin" feature
+    (title, subtitle, total and note at the top, footer at the bottom). Each
+    feature passes the viz fields that source its text + TextBox + config;
+    the helper computes the panel + margin claim using the TextBox's pure
+    `_textData()` (no DOM).
 */
-function textBlockLayout(
+export function textBlockLayout(
   ctx: VizContext & {layoutMargin: Required<MarginClaim>},
   opts: {
     panelKey: string;
@@ -454,6 +455,8 @@ function textBlockLayout(
     textClassKey: string; // e.g. "_titleClass"
     configKey: string; // schema key, e.g. "titleConfig"
     paddingMethod: string; // schema key, e.g. "titlePadding"
+    /** The side it claims: `"top"` (the default) or `"bottom"`. */
+    side?: "top" | "bottom";
   },
 ): FeatureLayout {
   const {viz, layoutMargin} = ctx;
@@ -471,10 +474,12 @@ function textBlockLayout(
     .data([{text}])
     .locale(viz.schema.locale)
     .config(viz.schema[opts.configKey]);
+  const bottom = opts.side === "bottom";
+  // A bottom block sits clear of the corner controls, which sit at the top.
   const {x, width, drop, boxes} = fitTextBlock(
     viz,
     textClass,
-    layoutMargin.top,
+    bottom ? viz.schema.height : layoutMargin.top,
     layoutMargin.left + padding.left,
     layoutMargin.right + padding.right,
     chartWidth(viz) -
@@ -494,7 +499,9 @@ function textBlockLayout(
   // which is why the default title padding (5px) had no visible effect —
   // the title sat at the top of its claim regardless, reading noticeably
   // higher than the same-row zoom/back/search buttons beside it.
-  const y = layoutMargin.top + drop + blockPadding;
+  const y = bottom
+    ? viz.schema.height - layoutMargin.bottom - height + blockPadding
+    : layoutMargin.top + drop + blockPadding;
 
   const rtl = detectRTL();
   const placed = textBoxLines(box, width, rtl);
@@ -520,7 +527,10 @@ function textBlockLayout(
     transform: {x, y},
   };
 
-  return {panel, margin: {top: drop + height}};
+  return {
+    panel,
+    margin: bottom ? {bottom: height} : {top: drop + height},
+  };
 }
 
 /**

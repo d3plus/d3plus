@@ -72,9 +72,9 @@ export interface ThemeColorScaleTokens {
 export interface ThemeTokens {
   /** The chart's background, painted behind it when the theme is forced. */
   background: string;
-  /** Chrome text: the title, subtitle, total, legend and timeline labels. */
+  /** Chrome text: the title, subtitle, total, note, legend and timeline labels. */
   text: string;
-  /** Secondary text and guides: the table view's empty state, the crosshair and axis hover marks. */
+  /** Secondary text and guides: the footer, the table view's empty state, the crosshair and axis hover marks. */
   textMuted: string;
   /** Axis lines, ticks, and tick labels. */
   axis: string;

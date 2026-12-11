@@ -182,10 +182,12 @@ Unlike setting `data`, appending keeps the series a viewer hid or soloed in the 
           if (this[method]) this[method](axisConfig);
         },
       );
-      ["back", "title", "total", "subtitle"].forEach((label: string) => {
-        const method = `${label}Config`;
-        if (this[method]) this[method](labelConfig);
-      });
+      ["back", "title", "total", "subtitle", "note", "footer"].forEach(
+        (label: string) => {
+          const method = `${label}Config`;
+          if (this[method]) this[method](labelConfig);
+        },
+      );
 
       this.tooltipConfig({
         tooltipStyle: {"font-family": fontFamilyStringify(_!)},

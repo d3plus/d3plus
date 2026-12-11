@@ -2787,10 +2787,16 @@ export {
   runLayout,
   sideControlsDrop,
   subtitleFeature,
+  textBlockLayout,
   timelineFeature,
   titleFeature,
   totalFeature,
 } from "./src/charts/features/features.js";
+export {
+  footerFeature,
+  noteFeature,
+  textBlockText,
+} from "./src/charts/features/textBlockFeatures.js";
 export {legendLabelsWhole} from "./src/charts/features/featuresLegend.js";
 export {
   getTopLeftContributions,
