@@ -3576,6 +3576,22 @@ export {
 export type {Edge, EdgeStep} from "./src/charts/Sankey/ribbons.js";
 
 export {geomapPointLabels} from "./src/charts/Geomap/pointLabels.js";
+export {
+  centerlineFit,
+  geomapRegionLabels,
+  REGION_LABEL_DEFAULTS,
+  regionTextShapes,
+} from "./src/charts/Geomap/regionLabels.js";
+export {
+  densifyRing,
+  mainRing,
+  ringCenterline,
+  ringLabelRect,
+} from "./src/charts/Geomap/regionLabelGeometry.js";
+export type {
+  CenterRect,
+  Centerline,
+} from "./src/charts/Geomap/regionLabelGeometry.js";
 export type {GeomapPoints} from "./src/charts/Geomap/pointLabels.js";
 export type {
   PointVoronoi,

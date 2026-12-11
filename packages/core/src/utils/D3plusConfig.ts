@@ -1254,6 +1254,32 @@ export interface OutlierConfig {
 }
 
 /**
+    How Geomap's `regionLabels` look (see `regionLabels`).
+*/
+export interface RegionLabelConfig {
+  /**
+      Whether a name that does not fit straight inside its region may follow
+      the region's centerline instead, curving along a long, thin region.
+      Defaults to `true`.
+  */
+  curved?: boolean;
+  /** Text color: a color or a `(d, i)` accessor. Defaults to the color that reads on each region's fill. */
+  fontColor?: string | ((d: DataPoint, i: number) => string);
+  /** Font family. Defaults to the chart's `fontFamily`. */
+  fontFamily?: string | string[];
+  /** Font size, in pixels. Defaults to `11`. */
+  fontSize?: number;
+  /** Font weight. Defaults to `600`. */
+  fontWeight?: number | string;
+  /** Each region's name, as a `(d, i)` accessor. Defaults to the chart's label for the region. */
+  label?: (d: DataPoint, i: number) => string | false;
+  /** Line height of a name wrapped onto two lines, in pixels. Defaults to 1.3 times `fontSize`. */
+  lineHeight?: number;
+  /** Room kept between a name and its region's edge, in pixels. Defaults to `2`. */
+  padding?: number;
+}
+
+/**
     One entry of `responsive`: a chart width range and the config the chart
     takes while its width is in it.
 */
@@ -3289,6 +3315,18 @@ export interface D3plusConfig {
       }
   */
   responsive?: ResponsiveBreakpoint[];
+  /**
+      Geomap: writes each region's name on the map. A name sits straight
+      inside the largest rectangle its region holds when it fits there; a
+      long, thin region's name (Chile, Florida) that does not fits along the
+      region's centerline instead; a name that fits neither way is hidden.
+      Names keep their size as the map zooms, so zooming in reveals smaller
+      regions' names. Only regions with data are named. Off (`false`) by
+      default; `regionLabelConfig` styles them.
+  */
+  regionLabels?: boolean;
+  /** Geomap: how the `regionLabels` look (see `RegionLabelConfig`). */
+  regionLabelConfig?: RegionLabelConfig;
   /**
       WordCloud: the angle, in degrees clockwise, each word is drawn at: a
       number for every word, an array of angles (each word takes one,

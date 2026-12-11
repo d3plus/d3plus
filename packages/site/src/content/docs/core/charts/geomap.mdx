@@ -35,6 +35,7 @@ import renderingToCanvas from "~/examples/core/charts/geomap/rendering-to-canvas
 import pointMotionTrails from "~/examples/core/charts/geomap/point-motion-trails.js?raw";
 import pointSizeLegend from "~/examples/core/charts/geomap/point-size-legend.js?raw";
 import sideColorScale from "~/examples/core/charts/geomap/side-color-scale.js?raw";
+import regionLabels from "~/examples/core/charts/geomap/region-labels.js?raw";
 import annotations from "~/examples/core/charts/geomap/annotations.js?raw";
 
 Creates a geographical map with zooming, panning, image tiles, and the ability to layer choropleth paths and coordinate points.
@@ -194,6 +195,12 @@ The color scale normally auto-detects its type from the data; setting `colorScal
 Set `ocean: "transparent"` and `tiles: false` to strip the water fill and background map tiles, leaving just the choropleth shapes.
 
 <Playground chart="Geomap" code={removingOceanAndTiles} controls={["ocean","tiles"]} />
+
+## Region labels
+
+`regionLabels: true` writes each region's name on the map, from `label`. A name goes straight across the region's largest rectangle when it fits there; a long, thin region that can't hold it straight takes it curved along its middle instead, and a name that fits neither way is left off. Zoom in and the names refit, so smaller states gain theirs. Each name contrasts with its region's fill. `regionLabelConfig` styles them: `fontSize` (`11`), `fontWeight` (`600`), `fontColor`, `fontFamily`, `padding` (`2`), `label` for text other than the chart's label, and `curved: false` to keep every name straight. Only regions with data are named. Existing maps are unchanged: the option is off by default.
+
+<Playground chart="Geomap" code={regionLabels} controls={["regionLabels","regionLabelConfig","renderer"]} />
 
 ## Annotations
 

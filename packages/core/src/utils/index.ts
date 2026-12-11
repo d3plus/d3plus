@@ -19,6 +19,7 @@ export type {
   OutlierConfig,
   OutlierSetting,
   PointLabelConfig,
+  RegionLabelConfig,
   ResponsiveBreakpoint,
   SaveControlConfig,
   SaveFormat,
