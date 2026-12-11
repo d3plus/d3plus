@@ -4,9 +4,10 @@ import {withPage} from "~test/browser/page.js";
 
 /**
     Moving the real pointer straight from one mark onto another whose hover
-    highlight takes the first one in (a linked Network node, a Sunburst
-    slice's child): the leave of the first mark, which settles a moment
-    later, keeps the second mark's highlight in place.
+    highlight takes the first one in (a linked node in a Network, Rings,
+    Sankey or ArcDiagram, a Sunburst slice's child): the leave of the first
+    mark, which settles a moment later, keeps the second mark's highlight in
+    place.
 */
 
 const box = "<div id='viz' style='width:800px;height:500px'></div>";
@@ -52,6 +53,59 @@ const sunburst = {
   lit: ["P", "P/A"],
 };
 
+// Rings, Sankey and ArcDiagram light a node, its linked nodes and their links.
+const rings = {
+  chart: "Rings",
+  config: {
+    center: "c",
+    links: [
+      {source: "c", target: "a"},
+      {source: "c", target: "b"},
+      {source: "a", target: "a1"},
+      {source: "b", target: "b1"},
+    ],
+  },
+  key: id => `rings-Circle-${id}`,
+  marks: ["a", "a1", "b", "b1", "c"],
+  from: "a",
+  to: "a1",
+  lit: ["a", "a1"],
+};
+
+const sankey = {
+  chart: "Sankey",
+  config: {
+    nodes: [{id: "A"}, {id: "B"}, {id: "C"}, {id: "D"}, {id: "E"}],
+    links: [
+      {source: "A", target: "B", value: 5},
+      {source: "B", target: "C", value: 5},
+      {source: "D", target: "E", value: 3},
+    ],
+  },
+  key: id => `sankey-Rect-${id}`,
+  marks: ["A", "B", "C", "D", "E"],
+  from: "A",
+  to: "B",
+  lit: ["A", "B", "C"],
+};
+
+const arcDiagram = {
+  chart: "ArcDiagram",
+  config: {
+    nodes: [{id: "A"}, {id: "B"}, {id: "C"}, {id: "D"}],
+    links: [
+      {source: "A", target: "B"},
+      {source: "B", target: "C"},
+      {source: "C", target: "D"},
+    ],
+  },
+  key: id => `arc-node-${id}`,
+  marks: ["A", "B", "C", "D"],
+  from: "A",
+  to: "B",
+  lit: ["A", "B", "C"],
+};
+
 /**
     Runs in the page: draws the chart and stores it on `window.__viz`. The
     config arrives as JSON, so its arrays belong to the page.
@@ -68,7 +122,8 @@ const draw = ([chart, renderer, config]) =>
 
 /**
     Runs in the page: each listed mark's scene node, by key, with a screen
-    point inside it (a circle's center, or a point well inside a path) and
+    point inside it (a circle's or rect's center, or a point well inside a
+    path) and
     its painted opacity.
 */
 const readMarks = keys => {
@@ -92,6 +147,8 @@ const readMarks = keys => {
     if (keys.includes(String(n.key))) {
       let point = null;
       if (n.type === "circle") point = [nx + n.cx, ny + n.cy];
+      else if (n.type === "rect")
+        point = [nx + n.x + n.width / 2, ny + n.y + n.height / 2];
       else if (n.type === "path") {
         const p = new Path2D(n.d);
         for (let r = 10; r < 400 && !point; r += 4)
@@ -110,7 +167,13 @@ const readMarks = keys => {
   return out;
 };
 
-for (const {chart, config, key, marks, from, to, lit} of [network, sunburst]) {
+for (const {chart, config, key, marks, from, to, lit} of [
+  network,
+  sunburst,
+  rings,
+  sankey,
+  arcDiagram,
+]) {
   for (const renderer of ["svg", "canvas"]) {
     it(`${chart} ${renderer}: moving straight onto a highlighted neighbor keeps its highlight`, async () => {
       await withPage(box, async page => {
