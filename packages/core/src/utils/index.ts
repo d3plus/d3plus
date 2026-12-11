@@ -17,6 +17,7 @@ export type {
   MarginalPaintConfig,
   MarginalPaintValue,
   NestedChartConfig,
+  TableColumnConfig,
   OutlierConfig,
   OutlierSetting,
   PointLabelConfig,

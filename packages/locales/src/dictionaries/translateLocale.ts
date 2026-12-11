@@ -104,6 +104,7 @@ export interface TranslationStrings {
   "More Controls": string;
   "Move {0}": string;
   "Moving Average": string;
+  Next: string;
   "No Data": string;
   "No Data Available": string;
   "No Matches": string;
@@ -145,6 +146,7 @@ export interface TranslationStrings {
   "Shift+Enter to Hide": string;
   "Shift+Enter to Highlight": string;
   Slack: string;
+  "Sort by {0}": string;
   Start: string;
   "Start of {0}": string;
   "SVG vector": string;
@@ -335,6 +337,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     month: "\u0634\u0647\u0631",
     months: "\u0623\u0634\u0647\u0631",
     "Move {0}": "\u062a\u062d\u0631\u064a\u0643 {0}",
+    Next: "\u0627\u0644\u062a\u0627\u0644\u064a",
     "No Data":
       "\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u064a\u0627\u0646\u0627\u062a",
     "No Data Available":
@@ -408,6 +411,7 @@ const translateLocale: Record<string, TranslationStrings> = {
       "Shift+Enter \u0644\u0644\u062a\u062d\u062f\u064a\u062f",
     Slack:
       "\u0627\u0644\u0648\u0642\u062a \u0627\u0644\u0641\u0627\u0626\u0636",
+    "Sort by {0}": "\u062a\u0631\u062a\u064a\u0628 \u062d\u0633\u0628 {0}",
     Start: "\u0627\u0644\u0628\u062f\u0627\u064a\u0629",
     "Start of {0}": "\u0628\u062f\u0627\u064a\u0629 {0}",
     "SVG vector": "\u0631\u0633\u0645 \u0645\u062a\u062c\u0647 SVG",
@@ -587,6 +591,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     more: "m\u00e1s",
     "More Controls": "M\u00e1s Controles",
     "Moving Average": "Media M\u00f3vil",
+    Next: "Siguiente",
     "No Data": "Sin Datos",
     "No Data Available": "Datos No Disponibles",
     "No Matches": "Sin Coincidencias",
@@ -627,6 +632,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Shift+Enter to Hide": "May\u00fas+Enter para Ocultar",
     "Shift+Enter to Highlight": "May\u00fas+Enter para Resaltar",
     Slack: "Holgura",
+    "Sort by {0}": "Ordenar por {0}",
     Start: "Inicio",
     "Start of {0}": "Inicio de {0}",
     "SVG vector": "Vector SVG",
@@ -795,6 +801,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     more: "mais",
     "More Controls": "Mais Controles",
     "Moving Average": "M\u00e9dia M\u00f3vel",
+    Next: "Pr\u00f3ximo",
     "No Data": "Sem Dados",
     "No Data Available": "Dados N\u00e3o Dispon\u00edveis",
     "No Matches": "Sem Correspond\u00eancias",
@@ -835,6 +842,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Shift+Enter to Hide": "Shift+Enter para Ocultar",
     "Shift+Enter to Highlight": "Shift+Enter para Destacar",
     Slack: "Folga",
+    "Sort by {0}": "Ordenar por {0}",
     Start: "In\u00edcio",
     "Start of {0}": "In\u00edcio de {0}",
     "SVG vector": "Vetor SVG",
@@ -1006,6 +1014,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     more: "\u66f4\u591a",
     "More Controls": "\u66f4\u591a\u63a7\u4ef6",
     "Moving Average": "\u79fb\u52a8\u5e73\u5747",
+    Next: "\u4e0b\u4e00\u9875",
     "No Data": "\u65e0\u6570\u636e",
     "No Data Available": "\u65e0\u53ef\u7528\u6570\u636e",
     "No Matches": "\u65e0\u5339\u914d\u9879",
@@ -1046,6 +1055,7 @@ const translateLocale: Record<string, TranslationStrings> = {
     "Shift+Enter to Hide": "Shift+Enter \u9690\u85cf",
     "Shift+Enter to Highlight": "Shift+Enter \u7a81\u51fa\u663e\u793a",
     Slack: "\u6d6e\u52a8\u65f6\u95f4",
+    "Sort by {0}": "\u6309{0}\u6392\u5e8f",
     Start: "\u5f00\u59cb",
     "Start of {0}": "{0}\u8d77\u70b9",
     "SVG vector": "SVG \u77e2\u91cf\u56fe",

@@ -58,6 +58,7 @@ import {
   Streamgraph as StreamgraphClass,
   StripPlot as StripPlotClass,
   Sunburst as SunburstClass,
+  Table as TableClass,
   TileGridMap as TileGridMapClass,
   Tree as TreeClass,
   Treemap as TreemapClass,
@@ -221,6 +222,8 @@ export const Streamgraph = createD3plusComponent(StreamgraphClass, "chart");
 export const StripPlot = createD3plusComponent(StripPlotClass, "chart");
 /** Vue component for rendering a d3plus Sunburst visualization. */
 export const Sunburst = createD3plusComponent(SunburstClass, "chart");
+/** Vue component for rendering a d3plus Table visualization. */
+export const Table = createD3plusComponent(TableClass, "chart");
 /** Vue component for rendering a d3plus TileGridMap visualization. */
 export const TileGridMap = createD3plusComponent(TileGridMapClass, "chart");
 /** Vue component for rendering a d3plus Tree visualization. */

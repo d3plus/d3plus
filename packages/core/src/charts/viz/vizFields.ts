@@ -147,6 +147,7 @@ const fields = {
   svgTitle: {},
   tableView: {},
   tableViewClassName: {},
+  tableViewColumns: {},
   tableViewControlClassName: {},
   tableViewControlStyle: {},
   tableViewControlStyleActive: {},

@@ -515,6 +515,47 @@ export interface NestedChartConfig {
     | ((d: DataPoint, i: number, rows: DataPoint[]) => D3plusConfig | false);
 }
 
+/**
+    A column of a Table (`columns`) or of the table view
+    (`tableViewColumns`).
+*/
+export interface TableColumnConfig {
+  /** The cell's value: a data key, or an accessor `(d, i)`. */
+  value?: string | ((d: DataPoint, i: number) => unknown);
+  /** The column's header. Defaults to its `value` key. */
+  label?: string;
+  /**
+      What its cells draw: `"text"`, `"number"` (right-aligned and
+      abbreviated), `"bar"` (a bar from zero, with its value), `"sparkline"`
+      (the row's history: `value` read from each raw row behind it in every
+      period, one point per `x`), `"distribution"` (the row's raw values in
+      the period), or `"chart"` (any d3plus chart, set by `chart`). Without
+      one, a column whose first value is a number is `"number"`, one with a
+      `chart` is `"chart"`, and the rest are `"text"`.
+  */
+  type?: "text" | "number" | "bar" | "sparkline" | "distribution" | "chart";
+  /** The value as text: `(value, d, i) => string`. */
+  format?: (value: unknown, d: DataPoint, i: number) => string;
+  /** Where its text sits. Defaults to `"right"` for a number column, else `"left"`. */
+  align?: "left" | "center" | "right";
+  /** Its width in pixels. Text and number columns fit their text by default, and the rest share the room left. */
+  width?: number;
+  /** `false` to keep a header click from sorting by it, or a comparator of two rows. Chart columns don't sort by default. */
+  sort?: false | ((a: DataPoint, b: DataPoint) => number);
+  /** A sparkline's order: a data key or accessor. Defaults to the chart's `time`. */
+  x?: string | ((d: DataPoint, i: number) => unknown);
+  /** A sparkline's form: `"line"` (the default), `"area"`, or `"bar"`. */
+  sparkline?: "line" | "area" | "bar";
+  /** A distribution's form: `"box"` (a box plot, the default) or `"strip"` (a tick per value). */
+  distribution?: "box" | "strip";
+  /** A chart column's chart. It draws the raw rows behind the row in every period, unless its config gives its own `data`. */
+  chart?: NestedChartConfig;
+  /** Its marks' color, or an accessor `(d, i)` for one. Defaults to the row's color. */
+  color?: string | ((d: DataPoint, i: number) => string);
+  /** A bar or distribution column's `[min, max]`. Defaults to what its values span. */
+  domain?: [number, number];
+}
+
 export interface TooltipConfig {
   /** The inner HTML content of the arrow element, empty by default. */
   arrow?: ((d: DataPoint) => string) | string;
@@ -3611,6 +3652,16 @@ export interface D3plusConfig {
       An additional CSS class name (or space-separated list of class names) applied to the `<table>` element the table-view toggle renders, alongside the fixed `d3plus-table-view-table` class. Lets a host page style the data table with its own table styling (Tailwind, Bootstrap, a design system) via descendant selectors.
   */
   tableViewClassName?: string;
+  /**
+      The data table's columns, in place of one per data key: the same
+      column types a Table takes (text, numbers, bars, sparklines,
+      distributions, and charts; see `TableColumnConfig`), drawn into the
+      table's cells. A header click sorts by a column (a sparkline by its
+      last value, a distribution by its median), and the CSV download saves
+      each column but a chart's. The raw-data toggle shows the raw rows'
+      own keys.
+  */
+  tableViewColumns?: (TableColumnConfig | string)[];
   /**
       An additional CSS class name (or space-separated list of class names) applied to the table-view toggle button, alongside the fixed `table-view-control`/`table-view-toggle` classes. Setting this automatically disables d3plus's built-in inline `tableViewControlStyle`/`tableViewControlStyleActive`/`tableViewControlStyleHover` defaults (as long as you haven't already customized them yourself), so a host page's own button styling applies through the cascade with no other configuration needed.
   */
