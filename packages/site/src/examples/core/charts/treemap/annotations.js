@@ -17,12 +17,13 @@ const config = {
       filter: d => d.value < 15,
       label: d => `${d.data.id}: under 15`,
     },
-    // An enclosure outlines the tiles it names, drawn over them.
+    // An enclosure outlines the tiles it names, drawn over them; no padding
+    // keeps the outline on the tiles' edges, inside the chart.
     {
       shape: "Enclose",
       ids: ["alpha", "delta"],
       type: "rect",
-      padding: 4,
+      padding: 0,
       label: "Tied for first",
       strokeWidth: 2,
     },
