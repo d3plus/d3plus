@@ -2,9 +2,12 @@
     Geomap's `regionLabels`: each region's name, written straight inside the
     largest rectangle its main landmass holds when it fits there, else along
     its centerline when the region is long and thin enough to carry it (see
-    `regionLabelGeometry.ts`), else hidden. They are laid out over the map's
-    view (see `ChartDefinition.overlay`), so they keep their size and fit
-    again as the map zooms: a zoom in reveals the names of smaller regions.
+    `regionLabelGeometry.ts`), else hidden, as is a name that would sit
+    under the chrome drawn inside the map (an inset legend or colorScale).
+    They are laid out over the map's view (see `ChartDefinition.overlay`),
+    so they keep their size and fit again as the map zooms: a zoom in
+    reveals the names of smaller regions. Each carries its region's datum,
+    so it fades with its region on hover.
 */
 import {colorContrast} from "@d3plus/color";
 import type {DataPoint} from "@d3plus/data";
@@ -179,6 +182,61 @@ function textColor(
   );
 }
 
+/** The name properties a feature without data is read by, in order. */
+export const FEATURE_NAME_KEYS = ["name", "NAME", "Name"];
+
+/**
+    A region's name: for a region with data, `regionLabelConfig.label` or
+    the chart's label; for a feature without data, its first
+    `FEATURE_NAME_KEYS` property. Null when it has none.
+    @param viz The Geomap.
+    @param node The region's path.
+    @param label The `regionLabelConfig.label` accessor, if any.
+*/
+export function regionName(
+  viz: VizInstance,
+  node: PathNode,
+  label: unknown,
+): string | null {
+  const datum = node.datum as DataPoint;
+  let raw: unknown;
+  if (bareFeature(node)) {
+    const props = (datum.feature as {properties?: Record<string, unknown>})
+      .properties;
+    raw = FEATURE_NAME_KEYS.map(k => props?.[k]).find(
+      v => typeof v === "string" && v.trim(),
+    );
+  } else {
+    const i = num(node.index, 0);
+    raw =
+      typeof label === "function" ? label(datum, i) : viz._drawLabel(datum, i);
+  }
+  if (raw === undefined || raw === null || raw === false) return null;
+  const text = `${raw}`.trim();
+  return text ? text : null;
+}
+
+type Box = {x: number; y: number; width: number; height: number};
+
+/** Whether two boxes overlap. */
+const overlaps = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height;
+
+/**
+    The boxes a region label keeps clear of: the chrome drawn inside the
+    map (an inset size legend, legend or colorScale), in chart pixels.
+    @param viz The Geomap.
+*/
+export function regionLabelObstacles(viz: VizInstance): Box[] {
+  const inset = viz._insetPlacement;
+  return inset
+    ? [{x: inset.x, y: inset.y, width: inset.width, height: inset.height}]
+    : [];
+}
+
 /** Whether a box lies inside an area. */
 const within = (
   box: {x: number; y: number; width: number; height: number},
@@ -194,17 +252,20 @@ function regionLabel(
   viz: VizInstance,
   node: PathNode,
   view: ChartView,
-  ctx: {config: Record<string, unknown>; k: number; map: (p: Pt) => Pt},
+  ctx: {
+    config: Record<string, unknown>;
+    k: number;
+    map: (p: Pt) => Pt;
+    obstacles: Box[];
+  },
 ): SceneNode[] {
-  const {config, k, map} = ctx;
+  const {config, k, map, obstacles} = ctx;
   const datum = node.datum as DataPoint;
   const i = num(node.index, 0);
-  const own = config.label;
-  const raw =
-    typeof own === "function" ? own(datum, i) : viz._drawLabel(datum, i);
-  if (raw === undefined || raw === null || raw === false || `${raw}` === "")
-    return [];
-  const text = `${raw}`;
+  const text = regionName(viz, node, config.label);
+  if (!text) return [];
+  const open = (box: Box) =>
+    within(box, view.area) && !obstacles.some(o => overlaps(o, box));
   const style = annotationTextStyle(viz, key => config[key]);
   style.fontColor = textColor(viz, node, config, [datum, i]);
   const padding = Math.max(0, num(config.padding, 2));
@@ -224,7 +285,7 @@ function regionLabel(
       width: shape.width,
       height: shape.height,
     };
-    if (!within(box, view.area)) return [];
+    if (!open(box)) return [];
     return [
       {
         ...annotationTextNode(shape.block, style, {
@@ -234,6 +295,8 @@ function regionLabel(
           align: "middle",
         }),
         aria: {hidden: true},
+        datum,
+        index: i,
       },
     ];
   }
@@ -245,9 +308,23 @@ function regionLabel(
       length: shapes[0].block.width + 2 * padding,
       fontSize: style.fontSize,
     });
+  if (!fit) return [];
+  const half = style.fontSize / 2;
+  const xs = fit.map(p => p[0]),
+    ys = fit.map(p => p[1]);
+  const x0 = Math.min(...xs),
+    y0 = Math.min(...ys);
+  const reach = {
+    x: x0 - half,
+    y: y0 - half,
+    width: Math.max(...xs) - x0 + 2 * half,
+    height: Math.max(...ys) - y0 + 2 * half,
+  };
   if (
-    !fit ||
-    !fit.every(p => within({x: p[0], y: p[1], width: 0, height: 0}, view.area))
+    !fit.every(p =>
+      within({x: p[0], y: p[1], width: 0, height: 0}, view.area),
+    ) ||
+    obstacles.some(o => overlaps(o, reach))
   )
     return [];
   return pathLabelNodes(
@@ -260,7 +337,13 @@ function regionLabel(
       fontWeight: style.fontWeight,
     },
     {halo: false},
-  ).map(n => ({...n, interactive: false, aria: {hidden: true}}));
+  ).map(n => ({
+    ...n,
+    interactive: false,
+    aria: {hidden: true},
+    datum,
+    index: i,
+  }));
 }
 
 /** The scale a chain of transforms draws at. */
@@ -268,8 +351,8 @@ const chainScale = (view: ChartView): number =>
   view.chain.reduce((k, t) => k * (t.scale ?? 1), 1);
 
 /**
-    The region labels over each view (see the module notes), for regions
-    drawn with data, when `regionLabels` is on.
+    The region labels over each view (see the module notes), for every
+    region with a name (see `regionName`), when `regionLabels` is on.
     @param viz The Geomap.
     @param views The map's views.
 */
@@ -282,8 +365,14 @@ export function geomapRegionLabels(
     ...REGION_LABEL_DEFAULTS,
     ...(viz.schema.regionLabelConfig as Record<string, unknown> | undefined),
   };
+  const obstacles = regionLabelObstacles(viz);
   return views.flatMap(view => {
-    const ctx = {config, k: chainScale(view), map: mapper(view.chain)};
+    const ctx = {
+      config,
+      k: chainScale(view),
+      map: mapper(view.chain),
+      obstacles,
+    };
     const out: SceneNode[] = [];
     const walk = (nodes: SceneNode[]): void => {
       for (const node of nodes) {
@@ -291,8 +380,7 @@ export function geomapRegionLabels(
         else if (
           node.type === "path" &&
           String(node.key).startsWith("geomap-path-") &&
-          node.datum &&
-          !bareFeature(node)
+          node.datum
         )
           out.push(...regionLabel(viz, node, view, ctx));
       }

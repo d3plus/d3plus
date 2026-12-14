@@ -14,6 +14,7 @@ import {
   type AnnotationLayers,
   type ChartView,
 } from "../features/sceneAnnotations.js";
+import {applyInteractionOpacity} from "./interactionOpacity.js";
 import type {VizInstance} from "./vizTypes.js";
 
 /**
@@ -96,7 +97,9 @@ export function chartOverlayLayers(viz: VizInstance): AnnotationLayers {
 /**
     The chart cells group of `Viz.toScene`: the zoomed chart body between
     the layers drawn behind and in front of its marks (see
-    `chartOverlayLayers`), under the chart's clip.
+    `chartOverlayLayers`), under the chart's clip. The nodes in front that
+    carry a mark's datum (Geomap's region labels) fade with their mark on
+    hover, as `applyInteractionOpacity` fades the marks.
     @param viz The chart.
     @param body The zoom group holding the chart body.
     @param clip The chart's clip.
@@ -106,7 +109,9 @@ export function chartCellsNode(
   body: SceneNode[],
   clip: ClipShape | undefined,
 ): SceneNode {
-  const {back, front} = chartOverlayLayers(viz);
+  const layers = chartOverlayLayers(viz);
+  const back = layers.back;
+  const front = applyInteractionOpacity(layers.front, viz);
   const layer = (key: string, children: SceneNode[]): SceneNode[] =>
     children.length ? [{type: "group", key, interactive: false, children}] : [];
   return {

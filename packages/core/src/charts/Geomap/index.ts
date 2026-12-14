@@ -537,7 +537,10 @@ export const geomapDef: ChartDefinition = {
         Writes each region's name on the map: straight inside the largest
         rectangle its region holds when it fits there, else along a long,
         thin region's centerline, else hidden. Names keep their size as the
-        map zooms. Only regions with data are named.
+        map zooms. A region with data takes the chart's label; one without
+        takes its feature's `name` (or `NAME`, `Name`) property. A name
+        under an inset legend or colorScale hides, and names fade with
+        their regions on hover.
         @type {boolean}
     */
     {key: "regionLabels", default: false},

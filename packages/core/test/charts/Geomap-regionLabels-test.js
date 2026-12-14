@@ -11,8 +11,11 @@ import {
 } from "../../src/charts/Geomap/regionLabelGeometry.ts";
 import {
   centerlineFit,
+  FEATURE_NAME_KEYS,
   geomapRegionLabels,
   REGION_LABEL_DEFAULTS,
+  regionLabelObstacles,
+  regionName,
   regionTextShapes,
 } from "../../src/charts/Geomap/regionLabels.ts";
 import {annotationTextStyle} from "../../src/charts/features/annotationText.ts";
@@ -152,7 +155,11 @@ it("geomapRegionLabels: straight inside a wide region, along a thin one, none in
     region("tiny", rectD(800, 100, 8, 8), "Tinyland"),
     {
       ...region("bare", rectD(100, 300, 200, 120), "Bare"),
-      datum: {feature: {}, id: "bare"},
+      datum: {feature: {properties: {name: "Nodataland"}}, id: "bare"},
+    },
+    {
+      ...region("nameless", rectD(400, 450, 200, 120), "Nameless"),
+      datum: {feature: {properties: {}}, id: "nameless"},
     },
   ];
   const nodes = geomapRegionLabels(viz, [view(marks)]);
@@ -165,8 +172,12 @@ it("geomapRegionLabels: straight inside a wide region, along a thin one, none in
   const thin = nodes.find(n => n.path && n.lines?.[0]?.text === "Thinland");
   assert.ok(thin, "the thin region's name follows its centerline");
   assert.ok(!text("Tinyland"), "too small for its name");
-  assert.ok(!text("Bare"), "a region without data is not named");
+  assert.ok(text("Nodataland"), "a feature without data by its name");
+  assert.ok(!text("Bare"), "not by the chart's label");
+  assert.ok(!text("Nameless"), "a feature without a name has none");
   assert.ok(nodes.every(n => n.interactive === false));
+  assert.strictEqual(wide.datum.id, "wide", "each carries its region's datum");
+  assert.strictEqual(thin.datum.id, "thin");
 });
 
 it("geomapRegionLabels: off by default, `curved: false` keeps names straight, labels refit on zoom", () => {
@@ -202,4 +213,67 @@ it("geomapRegionLabels: regionLabelConfig sets the text, its color and size", ()
   assert.strictEqual(node.lines[0].text, "WIDELAND");
   assert.strictEqual(node.paint.fill, "red");
   assert.strictEqual(node.font.size, 9);
+});
+
+it("regionName: the label for a region with data, the feature's name property without", () => {
+  const viz = geomap({});
+  const named = (datum, extra = {}) => ({
+    type: "path",
+    key: "geomap-path-x",
+    d: "",
+    datum,
+    index: 0,
+    ...extra,
+  });
+  assert.strictEqual(regionName(viz, named({id: "a", name: "Ay"})), "Ay");
+  assert.strictEqual(
+    regionName(viz, named({id: "a", name: "Ay"}), d => `${d.id}!`),
+    "a!",
+  );
+  assert.strictEqual(regionName(viz, named({id: "a", name: "  "})), null);
+  const feature = properties => named({feature: {properties}, id: "f"});
+  assert.strictEqual(regionName(viz, feature({name: "Chile"})), "Chile");
+  assert.strictEqual(regionName(viz, feature({NAME: "Ohio"})), "Ohio");
+  assert.strictEqual(regionName(viz, feature({Name: "Oslo"})), "Oslo");
+  assert.strictEqual(
+    regionName(viz, feature({name: "", NAME: "Iowa"})),
+    "Iowa",
+  );
+  assert.strictEqual(regionName(viz, feature({iso: "CL"})), null);
+  assert.deepStrictEqual(FEATURE_NAME_KEYS, ["name", "NAME", "Name"]);
+});
+
+it("regionLabelObstacles / geomapRegionLabels: names under inset chrome hide", () => {
+  const viz = geomap({regionLabels: true});
+  assert.deepStrictEqual(regionLabelObstacles(viz), []);
+  const marks = [
+    region("wide", rectD(100, 100, 200, 120), "Wideland"),
+    region("thin", "M400,100L700,400L712,388L412,88Z", "Thinland"),
+  ];
+  const all = geomapRegionLabels(viz, [view(marks)]);
+  assert.strictEqual(all.length, 2);
+  // An inset colorScale over the wide region's middle, then over the thin one.
+  viz._insetPlacement = {
+    key: "colorScale",
+    x: 180,
+    y: 140,
+    width: 60,
+    height: 40,
+  };
+  assert.deepStrictEqual(regionLabelObstacles(viz), [
+    {x: 180, y: 140, width: 60, height: 40},
+  ]);
+  const covered = geomapRegionLabels(viz, [view(marks)]);
+  assert.deepStrictEqual(
+    covered.map(n => n.lines[0].text),
+    ["Thinland"],
+    "the covered name hides",
+  );
+  viz._insetPlacement = {key: "legend", x: 500, y: 180, width: 80, height: 80};
+  const curved = geomapRegionLabels(viz, [view(marks)]);
+  assert.deepStrictEqual(
+    curved.map(n => n.lines[0].text),
+    ["Wideland"],
+    "a curved name under a legend hides",
+  );
 });

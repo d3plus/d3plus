@@ -76,3 +76,94 @@ for (const renderer of ["svg", "canvas"])
     assert.ok(r.scale > 1, "zoomed in");
     assert.ok(r.zoomed.includes("Smallland"), `refit on zoom: ${r.zoomed}`);
   });
+
+const TOPO = `const square = (x, y, w, h) => [[x, y], [x, y + h], [x + w, y + h], [x + w, y], [x, y]];
+  const topo = {
+    type: "Topology",
+    objects: {geo: {type: "GeometryCollection", geometries: [
+      {type: "Polygon", id: "west", arcs: [[0]], properties: {name: "West Feature"}},
+      {type: "Polygon", id: "east", arcs: [[1]], properties: {name: "East Feature"}},
+      {type: "Polygon", id: "south", arcs: [[2]], properties: {NAME: "Southland"}},
+    ]}},
+    arcs: [square(-60, 0, 25, 25), square(-25, 0, 25, 25), square(-60, -40, 60, 25)],
+  };
+  const labels = chart => entries(chart).filter(e => String(e.n.key).includes("geomap-region-label-") && e.n.type === "text");
+  const region = (chart, id) => entries(chart).find(e => e.n.type === "path" && e.n.key === "geomap-path-" + id);
+  const opacity = e => (e.n.paint && typeof e.n.paint.opacity === "number" ? e.n.paint.opacity : 1);`;
+
+for (const renderer of ["svg", "canvas"])
+  it(`[${renderer}] Geomap: a feature without data takes its name property, and labels fade with their region`, async () => {
+    const r = await page(
+      `${TOPO}
+      const chart = new d3plus.Geomap()
+        .renderer(arg)
+        .topojson(topo).tiles(false).legend(false)
+        .data([{id: "west", name: "Westland"}, {id: "east", name: "Eastland"}])
+        .groupBy("id").label(d => d.name)
+        .regionLabels(true);
+      await done(chart);
+      await settle();
+      const names = labels(chart).map(e => e.n.lines.map(l => l.text).join(" ")).sort();
+      chart.active(d => d.id === "west").render();
+      await settle();
+      const by = text => labels(chart).find(e => e.n.lines.map(l => l.text).join(" ") === text);
+      const active = {
+        westLabel: opacity(by("Westland")),
+        eastLabel: opacity(by("Eastland")),
+        eastRegion: opacity(region(chart, "east")),
+        south: opacity(by("Southland")),
+      };
+      chart.active(false).render();
+      await settle();
+      const cleared = labels(chart).map(opacity);
+      return {names, active, cleared};`,
+      renderer,
+    );
+    assert.deepStrictEqual(
+      r.names,
+      ["Eastland", "Southland", "Westland"],
+      "the data's label, else the feature's name",
+    );
+    assert.strictEqual(r.active.westLabel, 1, "the active region's name stays");
+    assert.ok(r.active.eastLabel < 1, "another region's name fades");
+    assert.strictEqual(
+      r.active.eastLabel,
+      r.active.eastRegion,
+      "as much as its region",
+    );
+    assert.ok(r.active.south < 1, "a feature without data fades too");
+    assert.ok(
+      r.cleared.every(o => o === 1),
+      "and comes back when nothing is active",
+    );
+  });
+
+it("Geomap: region labels keep clear of an inset colorScale", async () => {
+  const r = await page(
+    `${TOPO}
+    const chart = new d3plus.Geomap()
+      .topojson(topo).tiles(false)
+      .data([{id: "west", name: "Westland", v: 1}, {id: "east", name: "Eastland", v: 5}, {id: "south", name: "Southland", v: 9}])
+      .groupBy("id").label(d => d.name).colorScale("v")
+      .regionLabels(true);
+    await done(chart);
+    await settle();
+    const inset = chart._insetPlacement;
+    const host = document.querySelector("#viz svg").getBoundingClientRect();
+    const boxes = [...document.querySelectorAll('#viz [data-key*="geomap-region-label-"]')]
+      .map(n => n.getBoundingClientRect())
+      .map(b => ({x: b.x - host.x, y: b.y - host.y, width: b.width, height: b.height}));
+    return {inset: inset && {x: inset.x, y: inset.y, width: inset.width, height: inset.height}, boxes};`,
+  );
+  assert.ok(r.inset, "the colorScale is drawn inside the map");
+  assert.ok(r.boxes.length > 0, "some names are drawn");
+  const {inset} = r;
+  for (const b of r.boxes)
+    assert.ok(
+      b.x >= inset.x + inset.width ||
+        inset.x >= b.x + b.width ||
+        b.y >= inset.y + inset.height ||
+        inset.y >= b.y + b.height,
+      `a name clear of the inset: ${JSON.stringify(b)} vs ${JSON.stringify(inset)}`,
+    );
+});

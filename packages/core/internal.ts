@@ -3579,8 +3579,11 @@ export type {Edge, EdgeStep} from "./src/charts/Sankey/ribbons.js";
 export {geomapPointLabels} from "./src/charts/Geomap/pointLabels.js";
 export {
   centerlineFit,
+  FEATURE_NAME_KEYS,
   geomapRegionLabels,
   REGION_LABEL_DEFAULTS,
+  regionLabelObstacles,
+  regionName,
   regionTextShapes,
 } from "./src/charts/Geomap/regionLabels.js";
 export {

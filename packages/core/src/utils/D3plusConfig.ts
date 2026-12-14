@@ -1271,7 +1271,7 @@ export interface RegionLabelConfig {
   fontSize?: number;
   /** Font weight. Defaults to `600`. */
   fontWeight?: number | string;
-  /** Each region's name, as a `(d, i)` accessor. Defaults to the chart's label for the region. */
+  /** Each name of a region with data, as a `(d, i)` accessor. Defaults to the chart's label for the region. */
   label?: (d: DataPoint, i: number) => string | false;
   /** Line height of a name wrapped onto two lines, in pixels. Defaults to 1.3 times `fontSize`. */
   lineHeight?: number;
@@ -3321,8 +3321,11 @@ export interface D3plusConfig {
       long, thin region's name (Chile, Florida) that does not fits along the
       region's centerline instead; a name that fits neither way is hidden.
       Names keep their size as the map zooms, so zooming in reveals smaller
-      regions' names. Only regions with data are named. Off (`false`) by
-      default; `regionLabelConfig` styles them.
+      regions' names. A region with data takes the chart's label; a
+      feature without data takes its `name` (or `NAME`, `Name`) property. A
+      name that would sit under an inset legend or colorScale hides, and
+      names fade with their regions on hover. Off (`false`) by default;
+      `regionLabelConfig` styles them.
   */
   regionLabels?: boolean;
   /** Geomap: how the `regionLabels` look (see `RegionLabelConfig`). */
