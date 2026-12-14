@@ -51,6 +51,7 @@
         title: "Household Spending",
         subtitle: "Average per month",
         note: "Dollars, adjusted for inflation",
+        total: d => d.spending,
         footer: rows => `Source: Household Survey, ${rows.length} rows`,
         attribution: "Data &copy; Example Agency",
         data: data,
