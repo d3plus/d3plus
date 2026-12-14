@@ -72,6 +72,7 @@ import {
   valueColored,
 } from "../Plot/valueColorsScene.js";
 import {lineMarkerAccessors} from "../Plot/lineMarkerAccessors.js";
+import {plotGlyphEmitters} from "../glyph/plotGlyphEmit.js";
 
 /**
     The cross-phase locals a shape emitter reads. Assembled once per draw by
@@ -643,6 +644,7 @@ const lineEmit: ShapeEmitter = ctx => {
 export const shapeEmitters: Record<string, ShapeEmitter> = {
   Bar: barEmit,
   Circle: circleEmit,
+  ...plotGlyphEmitters(circleEmit),
   Line: lineEmit,
   Rect: pointEmit,
   Tick: tickEmit,

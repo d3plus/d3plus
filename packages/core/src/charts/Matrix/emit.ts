@@ -18,6 +18,8 @@ import type {SizeLegendScale} from "../../components/SizeLegend/sizeLegendLayout
 import {matrixCellIsCircle, matrixSizeValue} from "./bubbles.js";
 import type {MatrixCell} from "./bubbles.js";
 import {pairLabels} from "../features/labelLayering.js";
+import {isGlyphShape} from "../glyph/glyphData.js";
+import {glyphNodes} from "../glyph/glyphEmit.js";
 
 /**
     A circle cell's radius: its size value through the radius scale, or the
@@ -37,6 +39,36 @@ function circleRadius(
   return r > 0 ? Math.min(r, maxRadius) : null;
 }
 
+/** A cell's shape name. */
+function cellShape(
+  viz: Parameters<ChartEmit>[0]["viz"],
+  d: MatrixCell,
+  i: number,
+): string {
+  const shape = viz.schema.shape as (d: DataPoint, i: number) => unknown;
+  return `${shape((d.data ?? d) as DataPoint, d.i ?? i)}`;
+}
+
+/**
+    A glyph cell's wedges, centered at `[x, y]` with radius `r`; none for a
+    cell without a row.
+*/
+function cellGlyph(
+  viz: Parameters<ChartEmit>[0]["viz"],
+  d: MatrixCell,
+  i: number,
+  [x, y, r]: [number, number, number],
+  shape: string,
+): SceneNode[] {
+  if (!d.data || d.i === undefined) return [];
+  const place = {x, y, r, shape, row: d.data, index: d.i};
+  return glyphNodes(
+    viz,
+    {key: `matrix-glyph-${i}`, ...place},
+    shapeConfigFor(viz, shape),
+  );
+}
+
 export const matrixEmit: ChartEmit = pairLabels(({viz, shapeData}) => {
   const cells = (shapeData ?? []) as MatrixCell[];
   if (!cells.length) return [];
@@ -51,6 +83,7 @@ export const matrixEmit: ChartEmit = pairLabels(({viz, shapeData}) => {
     ((d: DataPoint, i: number) => unknown) | undefined;
 
   const cellNodes: SceneNode[] = [];
+  const glyphs: SceneNode[] = [];
   const cellData: [DataPoint, number][] = [];
   cells.forEach((d, i) => {
     const circle = matrixCellIsCircle(viz, d, i);
@@ -66,6 +99,11 @@ export const matrixEmit: ChartEmit = pairLabels(({viz, shapeData}) => {
     );
     const cx = columnScale(d.column) + cellWidth / 2;
     const cy = rowScale(d.row) + cellHeight / 2;
+    const shape = circle ? cellShape(viz, d, i) : "Rect";
+    if (isGlyphShape(shape)) {
+      glyphs.push(...cellGlyph(viz, d, i, [cx, cy, r], shape));
+      return;
+    }
     const validColorScale = colorScale
       ? `, ${colorScale((d.data ?? d) as DataPoint, i)}`
       : "";
@@ -118,5 +156,6 @@ export const matrixEmit: ChartEmit = pairLabels(({viz, shapeData}) => {
     ...cellNodes,
     ...images("rect", rectConfig),
     ...images("circle", circleConfig),
+    ...glyphs,
   ];
 });
