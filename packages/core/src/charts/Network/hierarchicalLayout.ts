@@ -13,6 +13,8 @@ import {
   orientLayerPoint,
 } from "../features/layeredLayout.js";
 import {routeLayeredEdges} from "../features/orthogonalRoutes.js";
+import {makeStemDatum, sharedStretches, trimPieces} from "./stemHover.js";
+import type {HalfBox, NetworkStem} from "./stemHover.js";
 import type {LayerDirection, LayeredLayout} from "../features/layeredLayout.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type {GraphLink, GraphNode} from "./graph.js";
@@ -125,6 +127,17 @@ export function layoutHierarchicalNetwork(
   return paths;
 }
 
+/** A node's box (see `trimPieces`). */
+function nodeBox(n: GraphNode): HalfBox {
+  const rect = n.shape === "Rect";
+  return {
+    x: n.x ?? 0,
+    y: n.y ?? 0,
+    dx: rect ? (n.width ?? n.r * 2) / 2 : n.r,
+    dy: rect ? (n.height ?? n.r * 2) / 2 : n.r,
+  };
+}
+
 /** How far a node reaches from its center along `axis`'s other axis. */
 function nodeReach(n: GraphNode, axis: "x" | "y"): number {
   if (n.shape === "Rect")
@@ -135,7 +148,8 @@ function nodeReach(n: GraphNode, axis: "x" | "y"): number {
 /**
     Routes the drawn links among `bends` (see `routeLayeredEdges`), from
     their nodes' centers where they are drawn, and gives each its `points`,
-    its label's place (`labelAt`), and the stems it shares (`stems`).
+    its label's place (`labelAt`), and the stems it shares (`stems`). The
+    stretches several links share are kept on `v.ctx.networkStems`.
     @param v The Network.
     @param bends Each laid-out link's bends, in pixels.
     @param drawn The links drawn.
@@ -168,4 +182,15 @@ export function routeHierarchicalLinks(
     l.labelAt = routes[k].label ?? undefined;
     l.stems = routes[k].stems;
   });
+  v.ctx.networkStems = sharedStretches(routes.map(r => r.points)).map(
+    ({edges, pieces}): NetworkStem => {
+      const shared = edges.map(k => links[k][0]);
+      const ends = new Set(shared.flatMap(l => [l.source, l.target]));
+      return {
+        datum: makeStemDatum(shared.flatMap(l => l.datum ?? [])),
+        pieces: trimPieces(pieces, [...ends].map(nodeBox)),
+        links: shared,
+      };
+    },
+  );
 }

@@ -21,15 +21,7 @@ import type {
   CircleLabelItem,
   CircleLabelLayout,
 } from "../features/circleLabels.js";
-import {
-  edgeArrowTrims,
-  emphasizedArrowEdge,
-  scaledArrowSize,
-  scaledStrokeWidth,
-  straightEdgeArrows,
-  straightEdgeD,
-} from "../features/edgeArrows.js";
-import type {ArrowEdge, ArrowValue} from "../features/edgeArrows.js";
+import {emphasizedArrowEdge} from "../features/edgeArrows.js";
 import {
   drawNodeLabel,
   paintFromShapeConfig,
@@ -48,13 +40,12 @@ import {linkColorResolver} from "../features/linkColor.js";
 import type {LinkEnds} from "../features/linkColor.js";
 import {segmentMidpoint} from "../features/linkLabelGeometry.js";
 import type {LinkAnchor} from "../features/linkLabelGeometry.js";
-import {selfLoopArrows, selfLoopD} from "../features/selfLoops.js";
 import type {SelfLoopGeometry} from "../features/selfLoops.js";
 import {emitLinkLabels} from "../features/linkLabels.js";
 import {curvePoints} from "../features/linkLabelPath.js";
 import {networkClusterLabels} from "./clusterLabels.js";
 import type {ChartEmit} from "../definition/ChartDefinition.js";
-import {bundledLinkAnchor, bundledLinkEdge, bundledLinkPath} from "./bundle.js";
+import {bundledLinkAnchor, bundledLinkPath} from "./bundle.js";
 import type {CircleNetwork} from "./circleLayout.js";
 import {circleNodeLabels} from "./circleNodeLabels.js";
 import type {VizInstance} from "../viz/vizTypes.js";
@@ -65,6 +56,8 @@ import {networkLive} from "./liveForce.js";
 import {collapsedAriaLabel} from "./clusterCollapseEvents.js";
 import {clickableClusterNames, openClusterHulls} from "./clusterHulls.js";
 import {mergeStemArrows, sharedStems, stemArrowSizes} from "./stemArrows.js";
+import {networkStemHits} from "./stemHover.js";
+import {networkLinkEdge} from "./linkEdge.js";
 
 export interface NetworkLink {
   source: DataPoint & {x: number; y: number};
@@ -101,60 +94,11 @@ interface NetworkCtx {
 }
 
 /**
-    A link's visible stroke and arrowheads (straight, center-to-center,
-    along its loop, or along its bundle), drawn `scale` times as wide (see
-    `emphasizedArrowEdge`): cut short at each node's outline, or at its
-    arrowheads' bases (see `edgeArrowTrims`), so the line doesn't overlap
-    them. `arrowSize` sets its heads' size at `scale`, for a link sharing a
-    stem (see `stemArrowSizes`).
-*/
-function networkLinkEdge(
-  viz: VizInstance,
-  link: NetworkLink,
-  datum: DataPoint,
-  i: number,
-  paint: Paint,
-  keyPrefix: string,
-  scale: number,
-  arrowSize?: (scale: number) => number,
-): ArrowEdge {
-  const common = {
-    arrows: viz.schema.arrows as ArrowValue,
-    arrowSize: arrowSize
-      ? arrowSize(scale)
-      : scaledArrowSize(viz.schema.arrowSize, scale),
-    strokeWidth: scaledStrokeWidth(
-      typeof paint.strokeWidth === "number" ? paint.strokeWidth : undefined,
-      scale,
-    ),
-    datum,
-    i,
-    keyPrefix,
-    fill: typeof paint.stroke === "string" ? paint.stroke : undefined,
-  };
-  const trims = edgeArrowTrims(common);
-  if (link.loop)
-    return {
-      d: selfLoopD(link.loop, trims),
-      arrows: selfLoopArrows({...common, loop: link.loop}),
-    };
-  if (link.points)
-    return bundledLinkEdge(viz, {...link, points: link.points}, common);
-  const ends = {
-    source: link.source as NetworkNode,
-    target: link.target as NetworkNode,
-  };
-  return {
-    d: straightEdgeD(ends.source, ends.target, trims),
-    arrows: straightEdgeArrows({...common, ...ends}),
-  };
-}
-
-/**
     Link Paths, one per resolved `c.links` entry, each followed by a wider
     transparent hit path over it and its arrowheads. Arrowheads on a stem
     routed links share are drawn once, after every link (see
-    `mergeStemArrows`).
+    `mergeStemArrows`), then the hit paths over the stretches they share
+    (see `networkStemHits`).
 */
 function emitNetworkLinks(viz: VizInstance, c: NetworkCtx): SceneNode[] {
   const linkColor = linkColorResolver(viz);
@@ -211,7 +155,9 @@ function emitNetworkLinks(viz: VizInstance, c: NetworkCtx): SceneNode[] {
     const node = drawn[k].link[end];
     return [node.x, node.y];
   });
-  return [...paths.flatMap((p, k) => [...p, ...arrows[k]]), ...shared];
+  // Shared stretches answer the pointer over the links' own hit paths.
+  const hits = networkStemHits(viz);
+  return [...paths.flatMap((p, k) => [...p, ...arrows[k]]), ...shared, ...hits];
 }
 
 /** A link's scene key. */

@@ -49,6 +49,12 @@ import {
 import {polylineBox} from "../features/polyline.js";
 import {isSelfLoopMark, unionBox} from "../features/selfLoops.js";
 import type {FocusBox} from "../features/linkFocus.js";
+import {
+  focusStem,
+  stemHighlight,
+  stemLinks,
+  stemTooltipConfig,
+} from "./stemHover.js";
 import type {LinkDatum} from "../features/linkInteraction.js";
 import type {GraphLink} from "./graph.js";
 import {loaderFormatFields} from "../viz/loaderFormat.js";
@@ -149,6 +155,19 @@ function setupNetworkClickShape(viz: VizInstance, v: NetworkViz) {
   ) => {
     viz._tooltipClass!.data([]).render();
     if (openCluster(viz, d) || hullClick(viz, d, () => v.hover(false))) return;
+    const shared = stemLinks(d);
+    if (shared) {
+      focusStem(viz, d, {
+        nodeKey: (h, hi) => `${viz._ids(h, hi)[viz._drawDepth]}`,
+        box: shared
+          .map(l => networkLinkBox(viz, l))
+          .reduce<FocusBox | null>(
+            (box, b) => (box && b ? unionBox(box, b) : (box ?? b)),
+            null,
+          ),
+      });
+      return;
+    }
     if (isLinkDatum(d)) {
       focusLink(viz, d, {
         nodeKey: (h, hi) => `${viz._ids(h, hi)[viz._drawDepth]}`,
@@ -282,6 +301,10 @@ function setupNetworkMouse(viz: VizInstance, v: NetworkViz) {
     collapsedHover(viz, d, i);
     const nodeKey = (h: DataPoint, hi: number) =>
       `${viz._ids(h, hi)[viz._drawDepth]}`;
+    if (stemLinks(d)) {
+      v.hover(stemHighlight(viz, d, nodeKey));
+      return;
+    }
     if (isLinkDatum(d)) {
       v.hover(linkHighlight(viz, d, nodeKey));
       return;
@@ -602,7 +625,10 @@ export const networkDef: ChartDefinition = {
       key: "tooltipConfig",
       merge: true,
       factory: (viz: VizInstance) =>
-        collapsedTooltipConfig(linkTooltipConfig(viz), viz),
+        collapsedTooltipConfig(
+          stemTooltipConfig(linkTooltipConfig(viz), viz),
+          viz,
+        ),
     },
     {key: "nodes", default: []},
     /**

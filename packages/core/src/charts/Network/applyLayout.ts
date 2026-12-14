@@ -590,6 +590,7 @@ export const applyNetworkLayout: TransformStage = ({viz}) => {
   if (!circle && !layered) rememberPositions(v, nodes);
   if (circle) placeCircleNetworkLabels(v, nodes, links, circle.circle);
   // The hierarchical layout's links are routed through its layers, unbundled.
+  v.ctx.networkStems = undefined;
   if (layered) routeHierarchicalLinks(v, layered, shown.links);
   else bundleNetworkLinks(v, shown.links);
   if (circle)

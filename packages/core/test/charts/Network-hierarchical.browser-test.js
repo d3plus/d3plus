@@ -216,6 +216,114 @@ for (const renderer of ["svg", "canvas"]) {
       {},
     ));
 
+  it(`Network hierarchical (${renderer}): a shared stretch lights and lists its links`, () =>
+    withPage(
+      "<div id='viz' style='width:640px;height:520px;font-family:sans-serif'></div>",
+      async page => {
+        await page.evaluate(
+          ([json, r]) =>
+            new Promise(resolve => {
+              window.__viz = new window.d3plus.Network()
+                .select("#viz")
+                .renderer(r)
+                .duration(0)
+                .config(JSON.parse(json))
+                .render(resolve);
+            }),
+          [JSON.stringify({layout: "hierarchical", links}), renderer],
+        );
+        const point = ([x, y]) =>
+          page.evaluate(
+            ([px, py]) => {
+              const surface = document.querySelector("#viz canvas, #viz svg");
+              const rect = surface.getBoundingClientRect();
+              const t = window.__viz._chartTransform || {x: 0, y: 0};
+              return {x: rect.left + t.x + px, y: rect.top + t.y + py};
+            },
+            [x, y],
+          );
+        // The stretch a's links leave it along, and its longest straight piece.
+        const stem = await page.evaluate(() => {
+          const viz = window.__viz;
+          const stems = viz.ctx.networkStems.filter(s =>
+            s.links.every(l => l.source.id === "a"),
+          );
+          const best = stems.sort((p, q) => q.links.length - p.links.length)[0];
+          const [a, b] = best.pieces
+            .filter(([p, q]) => p[0] === q[0] || p[1] === q[1])
+            .sort(
+              ([p, q], [r, s]) =>
+                Math.hypot(s[0] - r[0], s[1] - r[1]) -
+                Math.hypot(q[0] - p[0], q[1] - p[1]),
+            )[0];
+          return {
+            at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+            targets: best.links.map(l => l.target.id).sort(),
+          };
+        });
+        assert.ok(stem.targets.length >= 2, JSON.stringify(stem));
+        const lit = () =>
+          page.evaluate(() => {
+            const viz = window.__viz;
+            const read = pred =>
+              pred
+                ? viz.ctx.networkCtx.links
+                    .filter(l => l.datum && pred(l.datum, 0))
+                    .map(l => `${l.source.id}${l.target.id}`)
+                    .sort()
+                : [];
+            return {
+              hover: read(viz._hover),
+              active: read(viz._active),
+              focus: viz._focus,
+              title: document.querySelector(".d3plus-tooltip-title")
+                ?.textContent,
+              rows: [
+                ...document.querySelectorAll(".d3plus-tooltip-tbody tr"),
+              ].map(r => r.textContent.trim()),
+            };
+          });
+        const at = await point(stem.at);
+        await page.mouse.move(at.x, at.y);
+        await page.waitForTimeout(150);
+        // A second move over the lit stretch keeps it.
+        await page.mouse.move(at.x + 0.5, at.y + 0.5);
+        await page.waitForTimeout(150);
+        const hovered = await lit();
+        const expected = stem.targets.map(t => `a${t}`);
+        assert.deepStrictEqual(hovered.hover, expected);
+        assert.strictEqual(hovered.title, "a");
+        assert.strictEqual(hovered.rows.length, expected.length);
+        assert.ok(
+          hovered.rows.every(r => r.startsWith("→")),
+          JSON.stringify(hovered.rows),
+        );
+        // A link's own stretch lights that link alone.
+        const own = await page.evaluate(() => {
+          const link = window.__viz.ctx.networkCtx.links.find(
+            l => l.source.id === "e" && l.target.id === "f",
+          );
+          return [link.labelAt.x, link.labelAt.y];
+        });
+        const there = await point(own);
+        await page.mouse.move(there.x, there.y);
+        await page.waitForTimeout(150);
+        assert.deepStrictEqual((await lit()).hover, ["ef"]);
+        // Clicking the stretch focuses every link on it; again clears it.
+        await page.mouse.move(at.x, at.y);
+        await page.waitForTimeout(150);
+        await page.mouse.click(at.x, at.y);
+        await page.waitForTimeout(150);
+        const clicked = await lit();
+        assert.ok(clicked.focus.startsWith("stem:"), clicked.focus);
+        assert.deepStrictEqual(clicked.active, expected);
+        await page.mouse.click(at.x, at.y);
+        await page.waitForTimeout(150);
+        assert.strictEqual((await lit()).focus, undefined);
+      },
+      {},
+    ));
+
   it(`Network hierarchical (${renderer}): a node drags along its layer only`, () =>
     withPage(
       "<div id='viz' style='width:640px;height:420px'></div>",

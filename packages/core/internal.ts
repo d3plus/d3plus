@@ -4147,6 +4147,25 @@ export {
 } from "./src/charts/Network/stemArrows.js";
 export type {StemLink} from "./src/charts/Network/stemArrows.js";
 export {
+  focusStem,
+  makeStemDatum,
+  networkStemHits,
+  sharedStretches,
+  stemFocusId,
+  stemHighlight,
+  stemHitPaths,
+  stemLinks,
+  stemTooltip,
+  stemTooltipConfig,
+  trimPieces,
+} from "./src/charts/Network/stemHover.js";
+export type {
+  HalfBox,
+  NetworkStem,
+  SharedStretch,
+  StemHit,
+} from "./src/charts/Network/stemHover.js";
+export {
   alongLayer,
   layerAxis,
   placeLayeredNodes,
