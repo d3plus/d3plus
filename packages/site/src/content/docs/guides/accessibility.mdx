@@ -119,6 +119,21 @@ dark one, with gridlines and secondary text dark enough to read at WCAG AA and
 text at AAA (7:1). It keeps following the page's light or dark, and redraws
 when either preference changes.
 
+The data changes too. Series take a high-contrast palette, darker hues on a
+light page and brighter ones on a dark page, each at least 4.5:1 against the
+background and spread to stay apart under protanopia, deuteranopia, and
+tritanopia:
+
+| Theme | Series colors |
+|---|---|
+| Light | `#4059c7` `#a96309` `#57804a` `#712d38` `#513382` `#2d7ea1` `#6a3660` `#4e4200` |
+| Dark | `#4e79fa` `#ea7a11` `#aae6b4` `#e14547` `#8b70ba` `#7adff5` `#b16c85` `#e5dd7b` |
+
+Color scales keep every step at 3:1 or more: a sequential ramp starts at 3:1
+and darkens (or brightens) from there, and a diverging scale meets at a
+midpoint gray rather than the background. A `color` that returns a CSS color,
+and your own `colorDefaults.scale`, still win.
+
 `theme: "high-contrast"` (black on white) and `theme: "high-contrast-dark"`
 (white on black) paint a high-contrast theme for every viewer, and a custom
 theme can build on either one with `base` (see

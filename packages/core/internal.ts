@@ -3774,6 +3774,12 @@ export {
   themeHighContrast,
   themeHighContrastDark,
 } from "./src/utils/themeHighContrast.js";
+export {
+  contrastBetween,
+  highContrastRamp,
+  highContrastScale,
+  highContrastScheme,
+} from "./src/utils/themeHighContrastColors.js";
 export {prefersContrast} from "./src/charts/viz/pageTheme.js";
 
 // ── Forced colors (`forcedColors`) ───────────────────────────────────────────

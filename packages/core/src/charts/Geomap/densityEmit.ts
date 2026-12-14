@@ -17,6 +17,7 @@ import {
 } from "../features/emitHelpers.js";
 import {colorScaleColor} from "../features/colorScaleValue.js";
 import {backgroundInk, chartBackground} from "../viz/backgroundInk.js";
+import {themedColorDefaults} from "../../utils/theme.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {dotsPathD} from "./dotDensity.js";
 import type {DotDensityLayout, DotGroup} from "./dotDensityLayout.js";
@@ -56,7 +57,7 @@ export function dotFill(
     @param viz The Geomap.
 */
 export function singleDotFill(viz: VizInstance): string {
-  const palette = viz.schema.colorDefaults?.scale?.range?.() as
+  const palette = themedColorDefaults(viz).scale?.range?.() as
     string[] | undefined;
   const first = palette?.[0] ?? backgroundInk(viz);
   if (!viz._basemapDark) return first;

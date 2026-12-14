@@ -15,6 +15,10 @@ import {
   themeHighContrastDark,
 } from "./themeHighContrast.js";
 import type {ThemePresetName} from "./themeHighContrast.js";
+import {
+  highContrastRamp,
+  highContrastScale,
+} from "./themeHighContrastColors.js";
 
 /** The tooltip's colors. */
 export interface ThemeTooltipTokens {
@@ -362,9 +366,9 @@ export function resolveTheme(
       colorScale: scaleTokens(
         {...presetScale(preset), ...colorScale},
         {
-          off: flat.off ?? preset.off,
-          neutral: flat.neutral ?? preset.neutral,
-          sequential: flat.sequential ?? preset.sequential,
+          off: flat.off ?? preset.colorScale.min,
+          neutral: flat.neutral ?? preset.colorScale.mid,
+          sequential: flat.sequential ?? preset.colorScale.max,
         },
       ),
       tooltip: {...preset.tooltip, ...tooltip},
@@ -447,6 +451,8 @@ export interface SignalHost {
   _theme?: ResolvedTheme;
   /** The `colorDefaults` the chart was given, by key (see `BaseClass.colorDefaults`). */
   _ownColorDefaults?: Partial<ColorDefaults>;
+  /** The chart's own categorical scale, before any `colorDefaults.scale` replaces it. */
+  _autoColorScale?: unknown;
 }
 
 /**
@@ -475,8 +481,10 @@ const themedCopies = new WeakMap<
 /**
     `defaults` with its `off`, `caution`, `on`, `sequential`, and `neutral`
     following the chart's theme (see `signalColor`), or `defaults` itself
-    when none of them change. Its `dark` and `light` text colors are left
-    as they are.
+    when none of them change. Under a high-contrast theme, a chart still on
+    its own categorical scale assigns from the high-contrast palette (see
+    `highContrastScale`). Its `dark` and `light` text colors are left as they
+    are.
     @param host The chart.
     @param defaults The color defaults to theme (the chart's, by default).
 */
@@ -493,6 +501,15 @@ export function themedColorDefaults<T extends Partial<ColorDefaults>>(
       if (out === defaults) out = {...defaults};
       out[key] = c as T[typeof key];
     }
+  }
+  const theme = host._theme;
+  if (
+    theme?.highContrast &&
+    defaults.scale &&
+    defaults.scale === host._autoColorScale
+  ) {
+    if (out === defaults) out = {...defaults};
+    out.scale = highContrastScale(defaults.scale, theme.dark) as T["scale"];
   }
   themedCopies.set(defaults, {theme: host._theme, out});
   return out;
@@ -525,7 +542,9 @@ export function scalePole(
 /**
     An `n`-step single-hue ramp toward `base` that reads on the theme's
     background, ordered low→high: pale→dark (`colorRamp`) on a light theme,
-    dim→bright (`colorRampDark`) on a dark one.
+    dim→bright (`colorRampDark`) on a dark one. A high-contrast theme's
+    ramp keeps every step at 3:1 or more against its background (see
+    `highContrastRamp`).
     @param theme The resolved theme, when the chart has drawn.
     @param base The ramp's high-value color.
     @param n How many steps to produce.
@@ -537,6 +556,7 @@ export function themeRamp(
   n: number,
   ordinal = false,
 ): string[] {
+  if (theme?.highContrast) return highContrastRamp(base, n, theme.background);
   return theme?.dark
     ? colorRampDark(base, n, {background: theme.background, ordinal})
     : colorRamp(base, n, {ordinal});

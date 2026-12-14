@@ -5,7 +5,7 @@
     <title>HighContrast · Viz</title>
     <meta
       name="description"
-      content="A bar chart, a line plot, and a treemap switched between the auto theme (high contrast when the system asks for more contrast), high-contrast, and high-contrast-dark, on a light or dark page."
+      content="Charts with eight series, a sequential color scale, and a diverging one switched between the auto theme (high contrast when the system asks for more contrast), high-contrast, and high-contrast-dark, on a light or dark page."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -66,6 +66,9 @@
       <div class="viz" id="bar"></div>
       <div class="viz" id="line"></div>
       <div class="viz" id="treemap"></div>
+      <div class="viz" id="palette"></div>
+      <div class="viz" id="sequential"></div>
+      <div class="viz" id="diverging"></div>
     </section>
   </body>
 
@@ -84,6 +87,22 @@
         sales.push({region, year, sales: 20 + r * 8 + y * (6 - r * 2)});
       });
     });
+
+    const fruits = [
+      "Apple",
+      "Banana",
+      "Cherry",
+      "Date",
+      "Elderberry",
+      "Fig",
+      "Grape",
+      "Kiwi",
+    ];
+    const harvest = fruits.map((fruit, i) => ({
+      fruit,
+      tons: 12 + ((i * 7) % 9),
+    }));
+    const change = fruits.map((fruit, i) => ({fruit, change: (i - 3.5) * 3}));
 
     const charts = [
       new d3plus.BarChart().select("#bar").config({
@@ -108,6 +127,30 @@
         groupBy: "region",
         sum: "sales",
         title: "2024 share",
+      }),
+      new d3plus.BarChart().select("#palette").config({
+        data: harvest,
+        groupBy: "fruit",
+        x: "fruit",
+        y: "tons",
+        title: "Eight series",
+        legend: false,
+      }),
+      new d3plus.Treemap().select("#sequential").config({
+        data: harvest,
+        groupBy: "fruit",
+        sum: "tons",
+        colorScale: "tons",
+        colorScaleConfig: {scale: "linear"},
+        title: "Sequential color scale",
+      }),
+      new d3plus.BarChart().select("#diverging").config({
+        data: change,
+        groupBy: "fruit",
+        x: "fruit",
+        y: "change",
+        colorScale: "change",
+        title: "Diverging color scale",
       }),
     ];
     charts.forEach(chart => chart.render());

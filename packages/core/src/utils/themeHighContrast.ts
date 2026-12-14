@@ -2,8 +2,9 @@ import type {ThemeTokens} from "./theme.js";
 
 /**
     The high-contrast light theme's tokens: black text and axes on white,
-    gridlines and secondary text dark enough to read at WCAG AA, and a
-    traffic light and sequential hue that each clear 4.5:1 on white.
+    gridlines and secondary text dark enough to read at WCAG AA, a traffic
+    light and sequential hue that each clear 4.5:1 on white, and a color
+    scale whose midpoint is a gray that clears 3:1.
 */
 export const themeHighContrast: ThemeTokens = Object.freeze({
   background: "#ffffff",
@@ -20,7 +21,7 @@ export const themeHighContrast: ThemeTokens = Object.freeze({
   off: "#b00020",
   sequential: "#0047b3",
   neutral: "#ffffff",
-  colorScale: Object.freeze({max: "#0047b3", mid: "#ffffff", min: "#b00020"}),
+  colorScale: Object.freeze({max: "#0047b3", mid: "#8a8a8a", min: "#b00020"}),
   tooltip: Object.freeze({
     background: "#ffffff",
     text: "#000000",
@@ -58,7 +59,7 @@ export const themeHighContrastDark: ThemeTokens = Object.freeze({
   off: "#ff7a7a",
   sequential: "#80bfff",
   neutral: "#000000",
-  colorScale: Object.freeze({max: "#80bfff", mid: "#000000", min: "#ff7a7a"}),
+  colorScale: Object.freeze({max: "#80bfff", mid: "#666666", min: "#ff7a7a"}),
   tooltip: Object.freeze({
     background: "#000000",
     text: "#ffffff",
