@@ -1,6 +1,6 @@
 /**
-    The `note` (a units line above the chart body, under the title,
-    subtitle, and total) and the `footer` (a source line under the chart),
+    The `note` (a units line above the chart body, between the subtitle
+    and the total) and the `footer` (a source line under the chart),
     as FeatureModules laid out like the title.
 */
 import type {DataPoint} from "@d3plus/data";

@@ -2977,8 +2977,8 @@ export interface D3plusConfig {
   */
   nodeTooltipStatsConfig?: {weighted?: boolean};
   /**
-      A units line above the chart body, under the title, subtitle, and
-      total: a string or a function of the chart's data (`"Millions of
+      A units line above the chart body, under the title and subtitle and
+      above the total: a string or a function of the chart's data (`"Millions of
       dollars"`). It claims room the way the subtitle does and is kept in
       PNG and SVG saves. Small multiples and a Dashboard draw it once, above
       the whole figure.

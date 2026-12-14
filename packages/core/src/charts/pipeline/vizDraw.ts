@@ -7,7 +7,7 @@
     cross-feature publishing channel.
 
     The first pass lays out everything positioned top or bottom (title /
-    subtitle / total / note, the footer at the very bottom, timeline, the bottom-right corner panel, a top/bottom
+    subtitle / note / total, the footer at the very bottom, timeline, the bottom-right corner panel, a top/bottom
     legend or colorScale). The second lays out a left/right legend or
     colorScale in the vertical band left between those claims, each starting
     below the corner control panel on its side (see `sideControlsDrop`).
@@ -132,7 +132,7 @@ export function vizDraw(viz: Viz): VizDrawResult {
   // the same way zoom's buttons float rather than claim margin.
   const topBlocks = runLayout(
     {viz},
-    [titleFeature, subtitleFeature, totalFeature, noteFeature],
+    [titleFeature, subtitleFeature, noteFeature, totalFeature],
     running,
   );
   viz._featurePanels.push(...topBlocks.panels);

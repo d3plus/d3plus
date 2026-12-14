@@ -4,7 +4,7 @@ import {render} from "~test/browser/render.js";
 
 /**
     `note` and `footer` in Chromium, on both renderers: the note under the
-    title, subtitle, and total; the footer under the timeline at the very
+    subtitle and above the total; the footer under the timeline at the very
     bottom; both themed, kept in saved files, and drawn once for small
     multiples and a Dashboard; the attribution stays beside the footer.
 */
@@ -42,7 +42,7 @@ function page(body, arg) {
 }
 
 for (const renderer of ["svg", "canvas"]) {
-  it(`note sits under the subtitle and total; footer under the timeline (${renderer})`, async () => {
+  it(`note sits between the subtitle and the total; footer under the timeline (${renderer})`, async () => {
     const res = await page(
       `const chart = new d3plus.BarChart()
         .renderer(arg)
@@ -67,7 +67,7 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(res.note.length, 1);
     assert.strictEqual(res.note[0].text, "Millions of dollars");
     assert.ok(res.note[0].y > res.subtitle[0].y, "below the subtitle");
-    assert.ok(res.note[0].y > res.total[0].y, "below the total");
+    assert.ok(res.note[0].y < res.total[0].y, "above the total");
     assert.ok(res.note[0].y < res.top, "above the chart body");
     assert.strictEqual(res.footer.length, 1);
     assert.ok(res.footer[0].text.includes("Source: Agency"));
