@@ -15,6 +15,9 @@ import {configPrep} from "../../utils/index.js";
 import type {ConfigPrepHost} from "../../utils/configPrep.js";
 import {constantValue} from "../../utils/constant.js";
 import type {VizInstance} from "../viz/vizTypes.js";
+import {colorNestedRows} from "../nested/nestedColor.js";
+import {leafRows} from "../nested/rowsBehind.js";
+import {paintedRowColors} from "./tooltipSwatch.js";
 
 /** What an axis tooltip shows. */
 export interface AxisTooltipContent {
@@ -87,6 +90,37 @@ export function resolveAxisTooltip(
   return title === false && body === false ? null : {title, body};
 }
 
+/** A value as a key to compare by: a date by its time, anything else as text. */
+const valueKey = (value: unknown): string =>
+  value instanceof Date ? `${+value}` : `${value}`;
+
+/**
+    The drawn rows an axis label stands for, which its tooltip's chart draws
+    from: every row for a title, and for a tick or level label the rows
+    whose `x`, else `y`, else `groupBy` value is the label's (none when no
+    row has it, as on a value axis's ticks).
+    @param viz The chart.
+    @param target The hovered label.
+*/
+export function axisLabelRows(
+  viz: VizInstance,
+  target: Pick<AxisTooltipTarget, "part" | "value">,
+): DataPoint[] {
+  const data = (viz._filteredData ?? []) as DataPoint[];
+  if (target.part === "title") return data;
+  const key = valueKey(target.value);
+  const groupBy = (viz.schema.groupBy ?? []) as unknown[];
+  const accessors = [viz.schema.x, viz.schema.y, ...groupBy].filter(
+    (fn): fn is (d: DataPoint, i: number) => unknown =>
+      typeof fn === "function",
+  );
+  for (const fn of accessors) {
+    const rows = data.filter((d, i) => valueKey(fn(d, i)) === key);
+    if (rows.length) return rows;
+  }
+  return [];
+}
+
 /** The data of the axis tooltips shown, which tell them from a mark's or legend's. */
 const shownData = new WeakSet<object>();
 
@@ -140,8 +174,18 @@ function renderAxisTooltip(
     .footer(false)
     .thead([])
     .tbody([])
-    .chart(false)
     .position(pointer(event));
+  // A tooltip chart draws the rows behind the label's rows, each in its
+  // mark's color.
+  const painted = paintedRowColors(viz);
+  const colors = new Map<object, string>();
+  tip._chartRows = axisLabelRows(viz, target).flatMap(d => {
+    const behind = leafRows(d);
+    for (const row of behind)
+      colorNestedRows(colors, [row], painted.get(row) ?? painted.get(d));
+    return behind;
+  });
+  tip._chartColors = {rows: colors};
   // A title with nothing under it needs no gap below.
   if (!content.config && content.body === false)
     tip.titleStyle({"margin-bottom": "0"});

@@ -18,6 +18,7 @@ import {shapeHoverEnabled} from "../viz/shapeHover.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type {MarginalMark} from "./marginalScene.js";
 import {axisName, axisValue, prepareTooltip} from "./sharedTooltip.js";
+import {leafRows} from "../nested/rowsBehind.js";
 
 /** The tooltip's title: the mark's series, or for a single series its axis. */
 export function marginalTitle(viz: VizInstance, mark: MarginalMark): string {
@@ -136,8 +137,11 @@ export function handleMarginalHover(
         viz.schema.tooltipConfig,
       ),
     )
-    .chart(false)
     .title(() => marginalTitle(viz, mark));
+  // A tooltip chart draws the rows behind the points the mark summarizes, in
+  // the mark's color.
+  tip._chartRows = mark.rows.flatMap(leafRows);
+  tip._chartColors = {color: mark.swatch ?? mark.series.color};
   const shape = mark.kind === "density" ? "Area" : "Rect";
   leadTitleWithSwatch(
     tip,

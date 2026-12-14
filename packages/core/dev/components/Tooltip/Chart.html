@@ -5,7 +5,7 @@
     <title>Chart · Tooltip</title>
     <meta
       name="description"
-      content="tooltipConfig.chart: a small chart under the tooltip's table: the trend behind each bar, a config function per hovered row, a Treemap's rows, a Plot's shared tooltip, a dark theme, and a standalone Tooltip."
+      content="tooltipConfig.chart: a small chart under the tooltip's table, in the hovered mark's color: the trend behind each bar, a config function per hovered row, a Treemap's rows, a Plot's shared tooltip, axis label, trend line and marginal tooltips, a dark theme, and a standalone Tooltip."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -49,7 +49,7 @@
         <div class="viz" id="trend"></div>
       </div>
       <div>
-        <h3>config as a function of the hovered row (title, color, data)</h3>
+        <h3>config as a function of the hovered row ({d, i, rows, viz})</h3>
         <div class="viz" id="fn"></div>
       </div>
       <div>
@@ -59,6 +59,14 @@
       <div>
         <h3>LinePlot shared tooltip: a BarChart of every series at that x</h3>
         <div class="viz" id="shared"></div>
+      </div>
+      <div>
+        <h3>Axis labels: a tick's rows, and every row for the title</h3>
+        <div class="viz" id="axis"></div>
+      </div>
+      <div>
+        <h3>Trend lines and marginals: the rows each summarizes</h3>
+        <div class="viz" id="trendLine"></div>
       </div>
       <div class="dark">
         <h3 style="color: #e9ecef">theme: "dark": the chart follows it</h3>
@@ -128,7 +136,7 @@
       .tooltipConfig({
         chart: {
           type: d3plus.AreaPlot,
-          config: (d, i, rows) => ({
+          config: ({d, rows}) => ({
             title: `${rows.length} years of ${d.country}`,
             groupBy: "country",
             x: "year",
@@ -177,6 +185,44 @@
             x: "country",
             y: "value",
             discrete: "x",
+            xConfig: {title: false},
+            yConfig: {title: false},
+          },
+        },
+      })
+      .render();
+
+    new d3plus.BarChart()
+      .select("#axis")
+      .data(data)
+      .groupBy("country")
+      .x("country")
+      .y("value")
+      .discrete("x")
+      .legend(false)
+      .xConfig({
+        title: "Country",
+        titleTooltip: "Every country's years",
+        tickTooltip: d => `${d}'s years`,
+      })
+      .tooltipConfig({chart: trendChart})
+      .render();
+
+    new d3plus.Plot()
+      .select("#trendLine")
+      .data(data.filter(d => d.country !== "Nigeria"))
+      .groupBy(["country", "year"])
+      .x("year")
+      .y("value")
+      .trendLine(true)
+      .marginals("histogram")
+      .tooltipConfig({
+        chart: {
+          type: "BarChart",
+          config: {
+            groupBy: "year",
+            x: "year",
+            y: "value",
             xConfig: {title: false},
             yConfig: {title: false},
           },

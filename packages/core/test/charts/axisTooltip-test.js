@@ -1,6 +1,7 @@
 import {it, vi} from "vitest";
 import assert from "assert";
 import {
+  axisLabelRows,
   bindAccessors,
   handleAxisTooltip,
   isAxisTooltipDatum,
@@ -407,4 +408,64 @@ it("isAxisTooltipDatum — only the data of axis tooltips shown", () => {
   assert.strictEqual(isAxisTooltipDatum(undefined), false);
   assert.strictEqual(isAxisTooltipDatum("text"), false);
   assert.strictEqual(isAxisTooltipDatum({part: "tick"}), false);
+});
+
+it("axisLabelRows — every row for a title; a tick's rows by x, else y, else groupBy", () => {
+  const day = new Date(2020, 0, 1);
+  const rows = [
+    {x: "A", y: 1, g: "p", t: day},
+    {x: "B", y: 2, g: "q", t: new Date(2021, 0, 1)},
+    {x: "A", y: 3, g: "q", t: day},
+  ];
+  const viz = {
+    _filteredData: rows,
+    schema: {x: d => d.x, y: d => d.y, groupBy: [d => d.g]},
+  };
+  assert.deepStrictEqual(axisLabelRows(viz, {part: "title", value: "X"}), rows);
+  assert.deepStrictEqual(axisLabelRows(viz, {part: "tick", value: "A"}), [
+    rows[0],
+    rows[2],
+  ]);
+  assert.deepStrictEqual(axisLabelRows(viz, {part: "tick", value: 2}), [
+    rows[1],
+  ]);
+  assert.deepStrictEqual(axisLabelRows(viz, {part: "level", value: "q"}), [
+    rows[1],
+    rows[2],
+  ]);
+  assert.deepStrictEqual(axisLabelRows(viz, {part: "tick", value: "Z"}), []);
+  const timed = {_filteredData: rows, schema: {x: d => d.t}};
+  assert.deepStrictEqual(
+    axisLabelRows(timed, {part: "tick", value: new Date(2020, 0, 1)}),
+    [rows[0], rows[2]],
+  );
+  assert.deepStrictEqual(
+    axisLabelRows({schema: {}}, {part: "tick", value: 1}),
+    [],
+  );
+});
+
+it("handleAxisTooltip — the tooltip's chart draws the label's rows, each in its mark's color", () => {
+  const rows = [
+    {x: "A", y: 1},
+    {x: "B", y: 2},
+  ];
+  const rect = {
+    type: "rect",
+    key: "A",
+    shapeType: "Rect",
+    paint: {fill: "teal"},
+    datum: {__d3plus__: true, data: rows[0]},
+  };
+  const viz = fakeViz({
+    _filteredData: rows,
+    _paintedScene: {root: {type: "group", key: "root", children: [rect]}},
+  });
+  viz.schema.x = d => d.x;
+  handleAxisTooltip(
+    viz,
+    event("mousemove", label(target({value: "A", option: "note"}))),
+  );
+  assert.deepStrictEqual(viz._tooltipClass._chartRows, [rows[0]]);
+  assert.strictEqual(viz._tooltipClass._chartColors.rows.get(rows[0]), "teal");
 });

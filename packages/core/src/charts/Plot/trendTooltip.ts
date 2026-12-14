@@ -16,6 +16,7 @@ import type {VizInstance} from "../viz/vizTypes.js";
 import {axisName, axisValue, prepareTooltip} from "./sharedTooltip.js";
 import type {TrendFit, TrendSample} from "./trendLines.js";
 import {countText, movingAverageWindowText} from "./trendMovingAverage.js";
+import {leafRows} from "../nested/rowsBehind.js";
 
 const SUPERSCRIPTS: Record<string, string> = {2: "²", 3: "³"};
 
@@ -255,8 +256,10 @@ export function renderTrendTooltip(
         viz.schema.tooltipConfig,
       ),
     )
-    .chart(false)
     .title(() => trend.label);
+  // A tooltip chart draws the rows behind the line's points, in its color.
+  tip._chartRows = (trend.rows ?? []).flatMap(leafRows);
+  tip._chartColors = {color: trend.color};
   leadTitleWithSwatch(tip, tooltipSwatch(trend.color, "Line"))
     .thead([])
     .tbody(

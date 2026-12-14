@@ -71,6 +71,8 @@ export interface TrendFit {
   samples: TrendSample[];
   /** A source row of the series, so hover dimming treats the line as part of it. */
   row?: DataPoint;
+  /** The drawn rows the line is fit to. */
+  rows?: DataPoint[];
 }
 
 /** The values `trendLine` accepts: a trend type, `true` (linear), or `false` (off). */
@@ -203,8 +205,8 @@ function seriesKey(viz: VizInstance, row: Row, depth: number): string {
     .join("_");
 }
 
-/** A set of points to fit: its key, `[x, y]` points, a source row, and the depth labeling it. */
-type FitGroup = [string, [number, number][], Row | undefined, number];
+/** A set of points to fit: its key, `[x, y]` points, a source row, the depth labeling it, and its rows. */
+type FitGroup = [string, [number, number][], Row | undefined, number, Row[]];
 
 /**
     Groups rows into the sets to fit. A series is the drawn id when it spans
@@ -231,9 +233,9 @@ function fitGroups(
         rs.reduce((s, r) => s + (+(r[dep] as number) || 0), 0),
       ],
     );
-    return [["all", totals, undefined, -1]];
+    return [["all", totals, undefined, -1, rows]];
   }
-  const all: FitGroup[] = [["all", rows.map(point), undefined, -1]];
+  const all: FitGroup[] = [["all", rows.map(point), undefined, -1, rows]];
   if (viz._trendLineConfig?.group === "all") return all;
   const bySeries = (depth: number): FitGroup[] =>
     groups(rows, r => seriesKey(viz, r, depth)).map(([key, rs]) => [
@@ -241,6 +243,7 @@ function fitGroups(
       rs.map(point),
       rs[0],
       depth,
+      rs,
     ]);
   const depth = viz._drawDepth;
   const drawn = bySeries(depth);
@@ -343,7 +346,7 @@ export function computeTrendFits(
   const fill = viz.schema.shapeConfig.fill;
 
   const fits: TrendFit[] = [];
-  for (const [id, points, source, depth] of fitGroups(
+  for (const [id, points, source, depth, members] of fitGroups(
     viz,
     rows,
     axis,
@@ -373,7 +376,8 @@ export function computeTrendFits(
     const label = row
       ? viz._drawLabel(row, source!.i as number, depth)
       : viz.schema.translate("Trend Line");
-    fits.push({id, label, color, axis, fit, samples, row});
+    const fitRows = members.map(r => r.data as DataPoint);
+    fits.push({id, label, color, axis, fit, samples, row, rows: fitRows});
   }
   return fits;
 }

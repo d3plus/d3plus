@@ -926,6 +926,7 @@ export {
 export {referenceHighlightPredicate} from "./src/charts/viz/referenceHighlightPredicate.js";
 export {textHalo} from "./src/charts/features/textHalo.js";
 export {
+  axisLabelRows,
   bindAccessors,
   handleAxisTooltip,
   isAxisTooltipDatum,
@@ -2360,6 +2361,13 @@ export {
 } from "./src/charts/nested/nestedColor.js";
 export type {NestedColors} from "./src/charts/nested/nestedColor.js";
 export {tableRowColor} from "./src/charts/Table/rowColor.js";
+export {
+  datumColor,
+  paintedRowColors,
+  pickColor,
+  pickPaint,
+} from "./src/charts/features/tooltipSwatch.js";
+export type {SwatchPick} from "./src/charts/features/tooltipSwatch.js";
 export type {
   NestedChartClass,
   NestedChartDraw,
