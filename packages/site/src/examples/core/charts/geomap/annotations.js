@@ -76,14 +76,11 @@ const config = {
       filter: d => d["Diabetes Prevalence"] < 0.08,
       priority: 1,
     },
-    // An enclosure draws one outline around the regions it names. It sits
-    // behind the marks by default; over a map's regions it goes in front.
+    // An enclosure draws one outline around the regions it names, over them.
     {
       shape: "Enclose",
       ids: ["01", "13", "22", "28", "05", "47"],
       label: "The Deep South",
-      layer: "front",
-      fill: "none",
       strokeWidth: 2,
     },
   ],

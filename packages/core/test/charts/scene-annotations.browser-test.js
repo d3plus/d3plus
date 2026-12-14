@@ -74,7 +74,10 @@ for (const renderer of ["svg", "canvas"]) {
       chart.zoomIn();
       await settle(1200);
       const after = {tip: tip(chart, "front-0-0-marker"), node: markCenter(chart, d => d && d.id === middle), zoom: chart._zoomTransform};
-      return {before, after};`,
+      const outline = entries(chart).find(e => String(e.n.key).endsWith("-enclosure"));
+      const front = entries(chart).find(e => e.n.key === "viz-annotations-front");
+      const inFront = !!front && JSON.stringify(front.n.children.map(c => c.key)).includes(outline.n.key.replace(/-enclosure$/, ""));
+      return {before, after, enclosure: {fill: outline.n.paint.fill, inFront}};`,
       renderer,
     );
     const check = ({tip, node}, when) => {
@@ -87,6 +90,11 @@ for (const renderer of ["svg", "canvas"]) {
     };
     assert.ok(r.before.texts.includes("Middle"));
     assert.ok(r.before.texts.includes("Pair"));
+    assert.deepStrictEqual(
+      r.enclosure,
+      {fill: "none", inFront: true},
+      "an enclosure sits in front of the nodes, unfilled",
+    );
     check(r.before, "drawn");
     assert.ok(r.after.zoom && r.after.zoom.scale > 1, "zoomed in");
     check(r.after, "zoomed");

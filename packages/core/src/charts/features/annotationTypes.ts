@@ -223,9 +223,16 @@ export interface EncloseAnnotation
   padding?: number;
   /** The text written in the enclosure. */
   label?: string;
-  /** `"back"` (the default) or `"front"` of the data shapes. The label draws above the data either way. */
+  /**
+      `"back"` or `"front"` of the data shapes: on a Plot `"back"` by
+      default, on other charts `"front"`. The label draws above the data
+      either way.
+  */
   layer?: "back" | "front";
-  /** Fill. Defaults to the chart's text color; `false` or `"none"` draws none. */
+  /**
+      Fill. On a Plot defaults to the chart's text color, on other charts to
+      none; `false` or `"none"` draws none.
+  */
   fill?: string | false;
   /** Fill opacity. Defaults to `0.08`. */
   fillOpacity?: number;

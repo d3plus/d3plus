@@ -843,6 +843,7 @@ export {
 export type {MarkAnchor} from "./src/charts/features/markAnchors.js";
 export {
   SCENE_ANNOTATION_KINDS,
+  sceneAnnotationDefaults,
   sceneAnnotationLayers,
   sceneAnnotationList,
   viewFrame,

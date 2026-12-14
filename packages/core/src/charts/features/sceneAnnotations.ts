@@ -87,17 +87,23 @@ export function viewFrame(view: ChartView): AnnotationFrame {
   return {plot: {x0: x, y0: y, x1: x + width, y1: y + height}, axes: {}};
 }
 
-/** A callout without droplines, which need axes. */
-function withoutDroplines(annotation: Annotation): Annotation {
-  return annotation.shape === "Callout"
-    ? {...annotation, dropline: () => false}
+/**
+    An annotation with the defaults of a chart without axes: a callout
+    without droplines, which need axes, and an enclosure without a fill,
+    since the marks it sits in front of fill the chart.
+    @param annotation The annotation as set.
+*/
+export function sceneAnnotationDefaults(annotation: Annotation): Annotation {
+  if (annotation.shape === "Callout")
+    return {...annotation, dropline: () => false};
+  return annotation.fill === undefined
+    ? {...annotation, fill: "none"}
     : annotation;
 }
 
 /**
-    The annotation groups laid out over each view: enclosures behind the
-    marks (unless `layer: "front"`) and callouts in front of them (unless
-    `layer: "back"`), with every label in front. Callouts keep clear of the
+    The annotation groups laid out over each view: in front of the marks
+    unless `layer: "back"`, with every label in front. Callouts keep clear of the
     marks, of `chrome` (an overlay's labels), and of each other.
     @param viz The chart.
     @param views The chart's views.
@@ -113,11 +119,10 @@ export function sceneAnnotationLayers(
   if (!list.length) return out;
   for (const view of views) {
     const jobs: DeferredAnnotation[] = list.map((annotation, i) => {
-      const layer =
-        annotation.layer || (annotation.shape === "Callout" ? "front" : "back");
+      const layer = annotation.layer || "front";
       const key = `${view.key}annotation-${layer}-${i}`;
       const job: DeferredAnnotation = {
-        annotation: withoutDroplines(annotation),
+        annotation: sceneAnnotationDefaults(annotation),
         key,
         body: placeholderGroup(key),
         labels: placeholderGroup(`${key}-labels`),

@@ -173,7 +173,8 @@ function marksMiddle(marks: readonly EncloseMark[]): Point {
     Where an enclosure's `size` label goes: the open spot inside its
     outline nearest `target`, clear of the obstacles, else centered just
     above the outline (below it when there is no room above), inside the
-    plot.
+    plot. When marks fill every spot (a treemap's tiles, a map's regions),
+    it goes inside the outline clear of the other text only.
     @param shape The outline.
     @param size The label's size.
     @param target Where the label would best sit.
@@ -214,7 +215,17 @@ export function encloseLabelBox(
     {x: box.x - width - gap, y: midY},
   ]).map(p => ({x: clampX(p.x), y: clampY(p.y), width, height}));
   const outside = around.filter(b => !overlaps(b, box));
-  return outside.find(b => !blocked(b)) ?? outside[0] ?? around[0];
+  const open = outside.find(b => !blocked(b));
+  if (open) return open;
+  const text = clusterLabelObstacles([], obstacles.labels);
+  const overMarks = placeClusterLabel(
+    shape.points,
+    size,
+    target,
+    b => text.hits(b),
+    LABEL_PAD,
+  );
+  return overMarks ?? outside[0] ?? around[0];
 }
 
 /** Whether two boxes overlap. */

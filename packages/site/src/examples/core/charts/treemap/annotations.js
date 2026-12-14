@@ -10,12 +10,21 @@ const config = {
   sum: "value",
   annotations: [
     // A callout that names a tile by `id`.
-    {shape: "Callout", data: [{id: "gamma", label: "Smallest: 2"}]},
+    {shape: "Callout", data: [{id: "eta", label: "Third: 25"}]},
     // One that picks tiles with a filter, labeled by its own function.
     {
       shape: "Callout",
-      filter: d => d.value === 29,
-      label: d => `${d.data.id}: tied for first`,
+      filter: d => d.value < 15,
+      label: d => `${d.data.id}: under 15`,
+    },
+    // An enclosure outlines the tiles it names, drawn over them.
+    {
+      shape: "Enclose",
+      ids: ["alpha", "delta"],
+      type: "rect",
+      padding: 4,
+      label: "Tied for first",
+      strokeWidth: 2,
     },
   ],
 };

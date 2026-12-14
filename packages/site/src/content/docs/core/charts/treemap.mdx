@@ -67,7 +67,7 @@ Hover a tile to mark its value on the colorScale: an extra axis tick marks the v
 
 ## Annotations
 
-A `"Callout"` annotation names a tile by `id` and points at its center; one with a `filter` instead calls out every tile the function keeps, each labeled by the callout's `label` function (or the chart's label). See [Plot](/core/charts/plot/#callouts-and-reference-lines) for the styles and placement callouts share.
+A `"Callout"` annotation names a tile by `id` and points at its center; one with a `filter` instead calls out every tile the function keeps, each labeled by the callout's `label` function (or the chart's label). An `"Enclose"` annotation outlines the tiles it names (`type: "rect"` keeps it square), drawn over them with no fill. See [Plot](/core/charts/plot/#callouts-and-reference-lines) for the styles and placement callouts share.
 
 <Playground chart="Treemap" code={annotations} controls={["annotations"]} />
 

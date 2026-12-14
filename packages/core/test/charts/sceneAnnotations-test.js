@@ -4,6 +4,7 @@ import {useJsdom} from "~test/jsdom.js";
 import {BarChart, Network} from "../../index.ts";
 import {
   SCENE_ANNOTATION_KINDS,
+  sceneAnnotationDefaults,
   sceneAnnotationLayers,
   sceneAnnotationList,
   viewFrame,
@@ -128,7 +129,7 @@ it("chartViews: the whole chart, zoom then chart transform; or a view per panel"
   );
 });
 
-it("sceneAnnotationLayers: enclosures behind, callouts in front, anchored on the marks by id", () => {
+it("sceneAnnotationLayers: callouts and enclosures in front, anchored on the marks by id", () => {
   const viz = chart([
     {shape: "Callout", data: [{id: "a", label: "Node A", dx: 0, dy: -50}]},
     {shape: "Enclose", ids: ["a", "b"], label: "Both"},
@@ -137,7 +138,10 @@ it("sceneAnnotationLayers: enclosures behind, callouts in front, anchored on the
   const layers = sceneAnnotationLayers(viz, chartViews(viz));
   const back = flat(layers.back);
   const front = flat(layers.front);
-  assert.ok(back.some(n => String(n.key).endsWith("-enclosure")));
+  assert.deepStrictEqual(back, [], "nothing behind the marks by default");
+  const outline = front.find(n => String(n.key).endsWith("-enclosure"));
+  assert.ok(outline, "the enclosure in front");
+  assert.strictEqual(outline.paint.fill, "none", "with no fill");
   const label = front.find(
     n => n.type === "text" && n.lines[0].text === "Node A",
   );
@@ -160,6 +164,31 @@ it("sceneAnnotationLayers: enclosures behind, callouts in front, anchored on the
     [...back, ...front].every(
       n => n.interactive === false || n.type === "group",
     ),
+  );
+});
+
+it("sceneAnnotationLayers: an enclosure's own layer and fill stand", () => {
+  const viz = chart([
+    {shape: "Enclose", ids: ["a", "b"], layer: "back", fill: "#ff0000"},
+  ]);
+  const layers = sceneAnnotationLayers(viz, chartViews(viz));
+  const outline = flat(layers.back).find(n =>
+    String(n.key).endsWith("-enclosure"),
+  );
+  assert.ok(outline, "behind the marks");
+  assert.strictEqual(outline.paint.fill, "#ff0000");
+});
+
+it("sceneAnnotationDefaults: callouts lose droplines, enclosures default to no fill", () => {
+  const callout = sceneAnnotationDefaults({shape: "Callout", data: []});
+  assert.strictEqual(callout.dropline(), false);
+  assert.strictEqual(
+    sceneAnnotationDefaults({shape: "Enclose", ids: []}).fill,
+    "none",
+  );
+  assert.strictEqual(
+    sceneAnnotationDefaults({shape: "Enclose", ids: [], fill: false}).fill,
+    false,
   );
 });
 
@@ -196,7 +225,7 @@ it("chartOverlayLayers: a Plot draws its own annotations", () => {
 it("chartCellsNode: the layers around the zoom group, under the clip", () => {
   const viz = chart([
     {shape: "Callout", data: [{id: "a", label: "A"}]},
-    {shape: "Enclose", ids: ["a"]},
+    {shape: "Enclose", ids: ["a"], layer: "back"},
   ]);
   const body = [{type: "group", key: "viz-zoom", children: []}];
   const clip = {type: "rect", x: 0, y: 0, width: 10, height: 10};

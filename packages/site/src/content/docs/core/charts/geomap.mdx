@@ -204,7 +204,7 @@ Set `ocean: "transparent"` and `tiles: false` to strip the water fill and backgr
 
 ## Annotations
 
-A map takes the same `annotations` as a [Plot](/core/charts/plot/#callouts-and-reference-lines), naming its regions instead of x/y values. A `"Callout"` row with an `id` points at the inside of that region, and a callout with a `filter` gets one row for each region the function keeps, labeled with the chart's label unless the callout sets its own. An `"Enclose"` annotation draws one outline around the regions in its `ids`. Callouts find their own spots clear of the regions' labels and each other, with `priority` letting the less important give way, and both kinds follow the map as it zooms and pans. The kinds that need axes (`"Bracket"` and the plain shapes) are skipped with a console warning.
+A map takes the same `annotations` as a [Plot](/core/charts/plot/#callouts-and-reference-lines), naming its regions instead of x/y values. A `"Callout"` row with an `id` points at the inside of that region, and a callout with a `filter` gets one row for each region the function keeps, labeled with the chart's label unless the callout sets its own. An `"Enclose"` annotation draws one outline around the regions in its `ids`, over the map and unfilled unless it sets `layer: "back"` or a `fill`. Callouts find their own spots clear of the regions' labels and each other, with `priority` letting the less important give way, and both kinds follow the map as it zooms and pans. The kinds that need axes (`"Bracket"` and the plain shapes) are skipped with a console warning.
 
 <Playground chart="Geomap" code={annotations} controls={["annotations","renderer"]} />
 
