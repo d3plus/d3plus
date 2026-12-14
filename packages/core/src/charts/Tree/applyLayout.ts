@@ -393,6 +393,7 @@ function publishTreeCtx(
 
   viz.ctx.linksData = linksData;
   viz.ctx.linkD = linkD;
+  viz.ctx.treeRouted = !!routes;
   publishShapeGroups(viz, treeData, shapeConfig);
 }
 
@@ -496,6 +497,7 @@ function applyRadialTreeLayout(viz: VizInstance): TreeNode[] {
   viz.ctx.labelWidths = [];
   viz.ctx.linksData = linksData;
   viz.ctx.linkD = linkD;
+  viz.ctx.treeRouted = false;
   viz.ctx.radialLabels = labels;
   publishShapeGroups(viz, treeData, shapeConfig);
   return treeData;

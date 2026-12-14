@@ -23,7 +23,7 @@ const data = [
   {division: "product", team: "growth", project: "onboarding", value: 2},
 ];
 
-const draw = async ({renderer, orient, multiParent = true}) => {
+const draw = async ({renderer, orient, multiParent = true, theme}) => {
   const viz = new window.d3plus.Tree()
     .config({
       data,
@@ -34,6 +34,7 @@ const draw = async ({renderer, orient, multiParent = true}) => {
       orient,
     })
     .renderer(renderer)
+    .theme(theme ?? "light")
     .select("#viz");
   await new Promise(resolve => viz.render(resolve));
   const flat = list =>
@@ -55,6 +56,9 @@ const draw = async ({renderer, orient, multiParent = true}) => {
     circles: all.filter(n => n.type === "circle").length,
     links: all.filter(n => /^tree-link-/.test(`${n.key}`)).map(n => n.key),
     linkDs: all.filter(n => /^tree-link-/.test(`${n.key}`)).map(n => n.d),
+    labels: all
+      .filter(n => n.type === "text" && /^tree-/.test(`${n.key}`) === false)
+      .map(n => ({halo: !!n.halo, stroke: n.paint?.stroke})),
     aria: app.aria.label,
     title: title ? title.textContent : null,
   };
@@ -77,6 +81,9 @@ for (const renderer of ["svg", "canvas"])
       assert.strictEqual(drawn.links.length, 9);
       // Routed square through the levels, not curved.
       assert.ok(drawn.linkDs.every(d => /L/.test(d) && !/C/.test(d)));
+      // Labels draw over a halo of the background, so links break behind them.
+      assert.ok(drawn.labels.length >= 9, `${drawn.labels.length} labels`);
+      assert.ok(drawn.labels.every(l => l.halo && l.stroke));
       assert.strictEqual(drawn.aria, "app.");
       assert.strictEqual(drawn.title, "app");
     });
@@ -94,4 +101,16 @@ for (const renderer of ["svg", "canvas"])
       drawn.linkDs.every(d => /C/.test(d)),
       "curved links",
     );
+  });
+
+for (const renderer of ["svg", "canvas"])
+  it(`Tree multiple parents (${renderer}): label halos follow the theme`, async () => {
+    const light = await render(body, draw, {renderer, orient: "vertical"});
+    const dark = await render(body, draw, {
+      renderer,
+      orient: "vertical",
+      theme: "dark",
+    });
+    assert.ok(dark.labels.every(l => l.halo));
+    assert.notStrictEqual(dark.labels[0].stroke, light.labels[0].stroke);
   });
