@@ -4111,6 +4111,7 @@ export {
   freeStretch,
   groupRadius,
   layerStep,
+  ROUTE_CORNER_MAX,
   ROUTE_CORNER_SHARE,
   ROUTE_STEP_MAX,
   roundCorners,

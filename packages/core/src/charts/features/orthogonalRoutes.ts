@@ -48,6 +48,9 @@ export interface RoutedEdge {
 */
 export const ROUTE_CORNER_SHARE = 0.15;
 
+/** The largest radius a route's corner rounds to, in pixels, however wide its gap. */
+export const ROUTE_CORNER_MAX = 16;
+
 /** The widest sideways step between a long edge's virtual nodes that it runs straight past, in pixels. */
 export const ROUTE_STEP_MAX = 8;
 
@@ -250,7 +253,8 @@ function gapPieces(edges: readonly RouteEdge[], bends: Point[][]) {
 /**
     Where each piece that jogs does so, and the radius of its corners,
     keyed `edge:index`. Each gap's corners round to at most `share` of the
-    gap, and jogs closer than twice that take separate tracks.
+    gap (and `ROUTE_CORNER_MAX`), and jogs closer than twice that take
+    separate tracks.
 */
 function placeJogs(
   gaps: Map<string, GapPiece[]>,
@@ -258,7 +262,8 @@ function placeJogs(
 ): Map<string, {at: number; radius: number}> {
   const jogs = new Map<string, {at: number; radius: number}>();
   for (const pieces of gaps.values()) {
-    const radius = share * (pieces[0].hi.along - pieces[0].lo.along);
+    const gap = pieces[0].hi.along - pieces[0].lo.along;
+    const radius = Math.min(ROUTE_CORNER_MAX, share * gap);
     const groups = trackGroups(pieces);
     const {tracks, count} = assignTracks(groups, radius * 2);
     const at = trackPositions(pieces[0].lo.along, pieces[0].hi.along, count, {
@@ -282,7 +287,7 @@ function placeJogs(
     @param axis The axis the layers spread across: `"x"` when they run
     down or up, `"y"` when they run right or left.
     @param share The largest radius a corner rounds to, as a share of the
-    gap it turns in; a long edge runs straight past steps between its
+    gap it turns in (and no more than `ROUTE_CORNER_MAX`); a long edge runs straight past steps between its
     virtual nodes narrower than that (and than `ROUTE_STEP_MAX`, see
     `straightenColumns`).
 */

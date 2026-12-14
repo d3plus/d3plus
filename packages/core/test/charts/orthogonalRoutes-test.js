@@ -482,9 +482,12 @@ it("routeLayeredEdges: corners and track clearance scale with the gap", () => {
       ],
       "x",
     )[0].points;
-  // A corner 0.15 of the gap across: 15 in a 100px gap, 30 in a 200px one.
+  // A corner 0.15 of the gap across: 9 in a 60px gap, 15 in a 100px one…
+  assert.deepStrictEqual(route(60)[1], [100, 21]);
   assert.deepStrictEqual(route(100)[1], [100, 35]);
-  assert.deepStrictEqual(route(200)[1], [100, 70]);
+  // …and no more than 16, however wide the gap.
+  assert.deepStrictEqual(route(200)[1], [100, 84]);
+  assert.deepStrictEqual(route(400)[1], [100, 184]);
   // A smaller share rounds tighter.
   const tight = routeLayeredEdges(
     [
@@ -536,4 +539,10 @@ it("routeLayeredEdges: corners and track clearance scale with the gap", () => {
   // …and jogs 35 apart share a track.
   const [c, d] = near(100, 75);
   assert.strictEqual(c, d);
+  // 400px gap: radius 16 (capped), clearance 32, so jogs 35 apart share…
+  const [e, f] = near(400, 75);
+  assert.strictEqual(e, f);
+  // …and jogs 30 apart don't.
+  const [g, h] = near(400, 70);
+  assert.notStrictEqual(g, h);
 });
