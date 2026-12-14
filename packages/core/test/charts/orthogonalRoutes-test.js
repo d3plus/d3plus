@@ -7,6 +7,7 @@ import {
   freeStretch,
   groupRadius,
   jogsOverlap,
+  layerStep,
   roundCorners,
   routeLayeredEdges,
   straightenColumns,
@@ -316,21 +317,23 @@ it("routeLayeredEdges: a fan-out shares its stem, then splits in the gap", () =>
   const [a, b] = routes;
   for (const r of routes) {
     assert.deepStrictEqual(r.points[0], P);
-    // Straight out of P to the first corner, 8 short of the jog at 50.
-    assert.deepStrictEqual(r.points[1], [50, 42]);
+    // Straight out of P to the first corner, 15 (0.15 of the gap) short of
+    // the jog at 50.
+    assert.deepStrictEqual(r.points[1], [50, 35]);
     // Every point squares to the route's runs or lies on a corner's arc.
     for (const [x, y] of r.points)
-      assert.ok(x === 50 || x === r.points.at(-1)[0] || (y >= 42 && y <= 58));
+      assert.ok(x === 50 || x === r.points.at(-1)[0] || (y >= 35 && y <= 65));
   }
   assert.deepStrictEqual(a.points.at(-1), [0, 100]);
-  assert.deepStrictEqual(a.points.at(-2), [0, 58]);
+  assert.deepStrictEqual(a.points.at(-2), [0, 65]);
   assert.deepStrictEqual(b.points.at(-1), [100, 100]);
   assert.strictEqual(a.stems.source, b.stems.source);
   assert.strictEqual(a.stems.source, "P\u0000+");
   assert.strictEqual(a.stems.target, "A\u0000-");
-  // Each label sits on a stretch the other edge doesn't share: P→A's jog.
-  assert.ok(close(a.label.x, 25) && close(a.label.y, 50));
-  assert.ok(close(Math.abs(a.label.angle), Math.PI));
+  // Each label sits on the longest stretch the other edge doesn't share:
+  // P→A's drop into A (65 to 90), longer than its jog (35 to 15).
+  assert.ok(close(a.label.x, 0) && close(a.label.y, 77.5));
+  assert.ok(close(a.label.angle, Math.PI / 2));
 });
 
 it("routeLayeredEdges: a fan-in joins one stem into its node", () => {
@@ -358,8 +361,8 @@ it("routeLayeredEdges: a fan-in joins one stem into its node", () => {
   assert.strictEqual(routes[0].stems.target, routes[1].stems.target);
   const jog = r => r.points.find(p => p[0] > 0 && p[0] < 50 && p[1] === 50);
   assert.ok(jog(routes[0]), "A's jog at the middle of the gap");
-  assert.deepStrictEqual(routes[0].points.at(-2), [50, 58]);
-  assert.deepStrictEqual(routes[1].points.at(-2), [50, 58]);
+  assert.deepStrictEqual(routes[0].points.at(-2), [50, 65]);
+  assert.deepStrictEqual(routes[1].points.at(-2), [50, 65]);
 });
 
 it("routeLayeredEdges: overlapping jogs take different tracks", () => {
@@ -429,8 +432,8 @@ it("routeLayeredEdges: layers running across the chart, and upward edges", () =>
     "y",
   );
   assert.deepStrictEqual(right.points[0], [0, 50]);
-  assert.deepStrictEqual(right.points[1], [42, 50]);
-  assert.deepStrictEqual(right.points.at(-2), [58, 0]);
+  assert.deepStrictEqual(right.points[1], [35, 50]);
+  assert.deepStrictEqual(right.points.at(-2), [65, 0]);
   assert.deepStrictEqual(right.points.at(-1), [100, 0]);
   // An edge that runs back up reaches its target from below.
   const [up] = routeLayeredEdges(
@@ -448,5 +451,89 @@ it("routeLayeredEdges: layers running across the chart, and upward edges", () =>
   );
   assert.strictEqual(up.stems.source, "P\u0000-");
   assert.strictEqual(up.stems.target, "A\u0000+");
-  assert.deepStrictEqual(up.points[1], [0, 58]);
+  assert.deepStrictEqual(up.points[1], [0, 65]);
+});
+
+it("layerStep: the closest two bends come along the layers", () => {
+  assert.strictEqual(
+    layerStep([
+      [0, 0],
+      [5, 80],
+      [5, 160],
+      [9, 360],
+    ]),
+    80,
+  );
+  assert.strictEqual(layerStep([[0, 0]]), 0);
+});
+
+it("routeLayeredEdges: corners and track clearance scale with the gap", () => {
+  const route = gap =>
+    routeLayeredEdges(
+      [
+        {
+          points: [
+            [100, 0],
+            [0, gap],
+          ],
+          source: "P",
+          target: "A",
+        },
+      ],
+      "x",
+    )[0].points;
+  // A corner 0.15 of the gap across: 15 in a 100px gap, 30 in a 200px one.
+  assert.deepStrictEqual(route(100)[1], [100, 35]);
+  assert.deepStrictEqual(route(200)[1], [100, 70]);
+  // A smaller share rounds tighter.
+  const tight = routeLayeredEdges(
+    [
+      {
+        points: [
+          [100, 0],
+          [0, 100],
+        ],
+        source: "P",
+        target: "A",
+      },
+    ],
+    "x",
+    0.05,
+  )[0].points;
+  assert.deepStrictEqual(tight[1], [100, 45]);
+  // Jogs within twice the radius of each other take separate tracks.
+  const near = (gap, from) =>
+    routeLayeredEdges(
+      [
+        {
+          points: [
+            [0, 0],
+            [40, gap],
+          ],
+          source: "P",
+          target: "Q",
+        },
+        {
+          points: [
+            [from, 0],
+            [from + 40, gap],
+          ],
+          source: "R",
+          target: "S",
+        },
+      ],
+      "x",
+    ).map(r => {
+      const k = r.points.findIndex(
+        (p, j) =>
+          j && p[1] === r.points[j - 1][1] && p[0] !== r.points[j - 1][0],
+      );
+      return r.points[k][1];
+    });
+  // 100px gap: radius 15, clearance 30, so jogs 25 apart separate…
+  const [a, b] = near(100, 65);
+  assert.notStrictEqual(a, b);
+  // …and jogs 35 apart share a track.
+  const [c, d] = near(100, 75);
+  assert.strictEqual(c, d);
 });

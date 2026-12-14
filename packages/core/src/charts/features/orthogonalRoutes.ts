@@ -42,8 +42,14 @@ export interface RoutedEdge {
   stems: {source: string; target: string};
 }
 
-/** The largest radius a route's corner rounds to, in pixels. */
-export const ROUTE_CORNER_RADIUS = 8;
+/**
+    The largest radius a route's corner rounds to, as a share of the gap
+    between the two layers it turns between.
+*/
+export const ROUTE_CORNER_SHARE = 0.15;
+
+/** The widest sideways step between a long edge's virtual nodes that it runs straight past, in pixels. */
+export const ROUTE_STEP_MAX = 8;
 
 /** The points a rounded corner's arc is drawn with. */
 const ARC_STEPS = 6;
@@ -104,13 +110,15 @@ export function roundCorners(
     const v = unit(points[k], points[k + 1]);
     const ox = cx - u[0] * r + v[0] * r;
     const oy = cy - u[1] * r + v[1] * r;
-    for (let s = 0; s <= steps; s++) {
+    out.push([cx - u[0] * r, cy - u[1] * r]);
+    for (let s = 1; s < steps; s++) {
       const t = (s / steps) * (Math.PI / 2);
       out.push([
         ox + r * (-v[0] * Math.cos(t) + u[0] * Math.sin(t)),
         oy + r * (-v[1] * Math.cos(t) + u[1] * Math.sin(t)),
       ]);
     }
+    out.push([cx + v[0] * r, cy + v[1] * r]);
   }
   if (last > 0) out.push([...points[last]] as Point);
   return out;
@@ -197,6 +205,16 @@ export function dropStraightPoints(
   return {points: out, radii: rs};
 }
 
+/** The smallest distance between two of an edge's bends along the layers' direction. */
+export function layerStep(points: readonly Point[]): number {
+  let step = Infinity;
+  for (let k = 1; k < points.length; k++) {
+    const d = Math.abs(points[k][1] - points[k - 1][1]);
+    if (d >= JOG_MIN) step = Math.min(step, d);
+  }
+  return Number.isFinite(step) ? step : 0;
+}
+
 /** Each gap's pieces, keyed by the positions of its two layers. */
 function gapPieces(edges: readonly RouteEdge[], bends: Point[][]) {
   const gaps = new Map<string, GapPiece[]>();
@@ -229,15 +247,20 @@ function gapPieces(edges: readonly RouteEdge[], bends: Point[][]) {
   return gaps;
 }
 
-/** Where each piece that jogs does so, and the radius of its corners, keyed `edge:index`. */
+/**
+    Where each piece that jogs does so, and the radius of its corners,
+    keyed `edge:index`. Each gap's corners round to at most `share` of the
+    gap, and jogs closer than twice that take separate tracks.
+*/
 function placeJogs(
   gaps: Map<string, GapPiece[]>,
-  radius: number,
+  share: number,
 ): Map<string, {at: number; radius: number}> {
   const jogs = new Map<string, {at: number; radius: number}>();
   for (const pieces of gaps.values()) {
+    const radius = share * (pieces[0].hi.along - pieces[0].lo.along);
     const groups = trackGroups(pieces);
-    const {tracks, count} = assignTracks(groups, radius);
+    const {tracks, count} = assignTracks(groups, radius * 2);
     const at = trackPositions(pieces[0].lo.along, pieces[0].hi.along, count, {
       lo: Math.max(...pieces.map(p => p.lo.reach)),
       hi: Math.max(...pieces.map(p => p.hi.reach)),
@@ -258,18 +281,23 @@ function placeJogs(
     @param edges The edges, their bends in pixels.
     @param axis The axis the layers spread across: `"x"` when they run
     down or up, `"y"` when they run right or left.
-    @param radius The largest radius a corner rounds to, and the narrowest
-    step a long edge takes between its virtual nodes (see
+    @param share The largest radius a corner rounds to, as a share of the
+    gap it turns in; a long edge runs straight past steps between its
+    virtual nodes narrower than that (and than `ROUTE_STEP_MAX`, see
     `straightenColumns`).
 */
 export function routeLayeredEdges(
   edges: readonly RouteEdge[],
   axis: "x" | "y",
-  radius = ROUTE_CORNER_RADIUS,
+  share = ROUTE_CORNER_SHARE,
 ): RoutedEdge[] {
   const flip = (p: Point): Point => (axis === "x" ? [p[0], p[1]] : swap(p));
-  const bends = edges.map(e => straightenColumns(e.points.map(flip), radius));
-  const jogs = placeJogs(gapPieces(edges, bends), radius);
+  const bends = edges.map(e => {
+    const points = e.points.map(flip);
+    const step = Math.min(ROUTE_STEP_MAX, share * layerStep(points));
+    return straightenColumns(points, step);
+  });
+  const jogs = placeJogs(gapPieces(edges, bends), share);
   const lines = bends.map((pts, e) => {
     const out: Point[] = pts.length ? [pts[0]] : [];
     const radii: number[] = pts.length ? [0] : [];

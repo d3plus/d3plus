@@ -198,9 +198,10 @@ it("routeSharedLinks: each link routed from its parent to its child", () => {
   const pa = routes.get("p-a");
   assert.deepStrictEqual(pa[0], [50, 0]);
   assert.deepStrictEqual(pa.at(-1), [0, 100]);
-  // The jog runs between the parent and the child's label: 10 to 70.
+  // The jog runs between the parent and the child's label (10 to 70),
+  // its corners 0.15 of the 100px gap across.
   assert.ok(
-    pa.some(([x, y]) => x === 0 && y === 48),
+    pa.some(([x, y]) => x === 0 && y === 55),
     JSON.stringify(pa),
   );
   // Both leave the parent on one stem.
