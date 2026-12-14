@@ -2352,7 +2352,14 @@ export {
   nestedSize,
   sameDrawKey,
   themeOnBackground,
+  withNestedColor,
 } from "./src/charts/nested/nestedChart.js";
+export {
+  colorNestedRows,
+  nestedColorAccessor,
+} from "./src/charts/nested/nestedColor.js";
+export type {NestedColors} from "./src/charts/nested/nestedColor.js";
+export {tableRowColor} from "./src/charts/Table/rowColor.js";
 export type {
   NestedChartClass,
   NestedChartDraw,
@@ -2365,6 +2372,7 @@ export {
   rolledRows,
 } from "./src/charts/nested/rolledRows.js";
 export {
+  leafRows,
   rowsBehind,
   rowsBehindLookup,
   sourceRow as nestedSourceRow,

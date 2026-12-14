@@ -12,10 +12,13 @@ import {
   inheritedConfig,
   nestedChartClass,
   nestedChartConfig,
+  withNestedColor,
 } from "../nested/nestedChart.js";
+import {nestedColorAccessor} from "../nested/nestedColor.js";
 import type {NestedChartDraw, NestedChartSlot} from "../nested/nestedChart.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type {TableLayout} from "./applyLayout.js";
+import {tableRowColor} from "./rowColor.js";
 
 /** The space between a chart cell's edges and its chart, in pixels. */
 export const CHART_INSET = 4;
@@ -59,9 +62,9 @@ export function tableChartSlot(viz: ChartsHost, key: string): NestedChartSlot {
 /**
     Plans the page's chart cells: for each row and chart column, the chart's
     class, config (its object, or what its function returns for the row and
-    the rows behind it in every period), and size (its cell, less
-    `CHART_INSET` on each side). Tears down the charts of cells no longer on
-    the page.
+    the rows behind it in every period), size (its cell, less
+    `CHART_INSET` on each side), and color (its row's, unless its config
+    colors it). Tears down the charts of cells no longer on the page.
 */
 export function planTableCharts(viz: VizInstance, layout: TableLayout): void {
   const charts = tableCharts(viz);
@@ -72,8 +75,14 @@ export function planTableCharts(viz: VizInstance, layout: TableLayout): void {
     const Chart = spec && nestedChartClass(spec.type);
     if (!spec || !Chart) continue;
     for (const row of layout.rows) {
-      const config = nestedChartConfig(spec, row.data, row.i, row.history);
+      const config = nestedChartConfig(spec, {
+        d: row.data,
+        i: row.i,
+        rows: row.history,
+        viz,
+      });
       if (!config) continue;
+      const color = tableRowColor(viz, row.data, row.i, column);
       const w = Math.max(0, width - CHART_INSET * 2);
       const h = Math.max(0, layout.rowHeight - CHART_INSET * 2);
       if (!w || !h) continue;
@@ -86,10 +95,15 @@ export function planTableCharts(viz: VizInstance, layout: TableLayout): void {
           data: row.history,
           width: w,
           height: h,
-          inherited,
+          inherited: withNestedColor(
+            inherited,
+            config,
+            nestedColorAccessor({color}),
+          ),
           key: [
             Chart,
             column.source,
+            color,
             inherited.theme,
             inherited.renderer,
             inherited.locale,

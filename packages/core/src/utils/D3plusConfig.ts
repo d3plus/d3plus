@@ -498,21 +498,34 @@ export type AxisTooltipConfig<Args extends unknown[]> = {
   [K in keyof TooltipConfig]: WithAccessorArgs<TooltipConfig[K], Args>;
 };
 
+/** What a nested chart's config function is given. */
+export interface NestedChartArgs {
+  /** The row the chart is drawn for: a tooltip's datum, or a Table's row. */
+  d: DataPoint;
+  /** Its index. */
+  i: number;
+  /** The raw rows the chart draws: those behind the row. */
+  rows: DataPoint[];
+  /** The chart the nested chart is drawn in (none for a Tooltip on its own). */
+  viz?: VizBase;
+}
+
 /**
     A small chart drawn inside another chart's box: a tooltip's chart
-    (`tooltipConfig.chart`) or a Table's chart column.
+    (`tooltipConfig.chart`) or a Table's chart column. It draws in the color
+    of the mark or row it is drawn for (every group in that one color; in a
+    tooltip standing for several marks, each row in its own mark's color),
+    unless its config sets `color` or `colorScale`.
 */
 export interface NestedChartConfig {
   /** The chart to draw: a d3plus chart class, or its name, such as `"LinePlot"`. */
   type: string | (new () => unknown);
   /**
-      The chart's config, or a function `(d, i, rows)` of the row it is
-      drawn for (and the raw rows behind that row) returning one, or `false`
-      to draw no chart for that row.
+      The chart's config, or a function `({d, i, rows, viz})` of the row it
+      is drawn for (the raw rows behind that row, and the chart around it)
+      returning one, or `false` to draw no chart for that row.
   */
-  config?:
-    | D3plusConfig
-    | ((d: DataPoint, i: number, rows: DataPoint[]) => D3plusConfig | false);
+  config?: D3plusConfig | ((args: NestedChartArgs) => D3plusConfig | false);
 }
 
 /**
@@ -562,15 +575,20 @@ export interface TooltipConfig {
   /**
       A small chart drawn under the tooltip's table, such as the trend
       behind a bar: `type` is any d3plus chart (a class, or its name, like
-      `"LinePlot"`), and `config` its config, or a function `(d, i, rows)`
-      of the hovered row returning one (`false` draws no chart for that
-      row). It draws `rows`, the raw rows the hovered mark was rolled up
-      from (every series' rows at the hovered value in a Plot's shared
-      tooltip, the selected marks' rows in a selection's), unless its config
-      gives its own `data`. It is 240 × 140 pixels unless its config gives
-      a `width` and `height`, takes the chart's renderer, theme, and locale,
-      and has no tooltip, legend, controls, or animation of its own. `false`
-      (the default) draws none.
+      `"LinePlot"`), and `config` its config, or a function
+      `({d, i, rows, viz})` of the hovered row returning one (`false` draws
+      no chart for that row). It draws `rows`, the raw rows the hovered
+      mark was rolled up from, unless its config gives its own `data`: in a
+      Plot's shared tooltip every series' rows at the hovered value, in a
+      selection's the selected marks' rows, in a trend line's the rows the
+      line is fit to, in a marginal mark's the rows of the points it
+      summarizes, and in an axis label's the rows at that tick (every row
+      for a title). It is as wide as the tooltip and 120 pixels tall unless
+      its config gives a `width` and `height` (a `width` wider than the
+      tooltip widens it), draws in the hovered mark's color unless its
+      config sets `color`, takes the chart's renderer, theme, and locale,
+      and has no tooltip, legend, controls, or animation of its own.
+      `false` (the default) draws none.
       @example
       {chart: {type: "LinePlot", config: {x: "year", y: "value"}}}
   */

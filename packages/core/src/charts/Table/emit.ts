@@ -10,7 +10,6 @@
 import type {SceneNode} from "@d3plus/render";
 
 import type {ChartEmit} from "../definition/ChartDefinition.js";
-import {paintFromShapeConfig, shapeConfigFor} from "../features/emitHelpers.js";
 import {backgroundInk, chartBackground} from "../viz/backgroundInk.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {themeLight} from "../../utils/theme.js";
@@ -25,6 +24,7 @@ import {
   sparklineCell,
 } from "./cellNodes.js";
 import type {CellStyle} from "./cellNodes.js";
+import {tableRowColor} from "./rowColor.js";
 import {headerOverlay, pagerOverlay} from "./tableControls.js";
 import {CELL_PADDING} from "./tableLayout.js";
 
@@ -126,9 +126,7 @@ function rowNodes(
 ): SceneNode[] {
   const {data: d, i} = row;
   const key = `table-row-${row.key}`;
-  const paint = paintFromShapeConfig(shapeConfigFor(viz, "Rect"), d, i);
-  const rowColor =
-    paint.fill && !paint.fill.startsWith("pattern:") ? paint.fill : style.ink;
+  const rowColor = tableRowColor(viz, d, i) ?? style.ink;
   const nodes: SceneNode[] = [
     {
       type: "rect",

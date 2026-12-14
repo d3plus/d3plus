@@ -7,7 +7,11 @@ import {appendPointConfidence} from "../Plot/confidenceTooltip.js";
 import {appendOutlier} from "../Plot/outlierTooltip.js";
 import {leadWithColorScaleRows} from "../features/colorScaleTooltip.js";
 import {keyTooltipAnchor} from "../features/keyTooltip.js";
-import {leadTitleWithSwatch, pickSwatch} from "../features/tooltipSwatch.js";
+import {
+  leadTitleWithSwatch,
+  pickColor,
+  pickSwatch,
+} from "../features/tooltipSwatch.js";
 import {pointTooltipAnchor} from "../viz/pointTooltipAnchor.js";
 import {
   renderSelectionTooltip,
@@ -129,6 +133,10 @@ export default function (
     this as unknown as VizInstance,
     tooltipDatum,
   );
+  // A tooltip chart draws in the hovered mark's color.
+  this._tooltipClass._chartColors = {
+    color: pickColor(this as unknown as VizInstance, this._lastScenePick),
+  };
   // The title leads with a swatch of the hovered mark, as in the legend.
   leadTitleWithSwatch(
     this._tooltipClass,

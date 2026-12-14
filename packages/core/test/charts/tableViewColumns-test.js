@@ -222,6 +222,12 @@ it("drawViewCharts draws each chart cell, keeps it, and tears down the rest", ()
   const [first] = FakeChart.made;
   assert.strictEqual(first.rows.length, 6);
   assert.strictEqual(first.configured.tooltip, false);
+  assert.strictEqual(
+    typeof first.configured.color,
+    "function",
+    "the row's color",
+  );
+  assert.match(first.configured.color({}), /^#|^rgb/);
   drawViewCharts(host, viz);
   assert.strictEqual(FakeChart.made.length, 3);
   assert.strictEqual(first.renders, 1);

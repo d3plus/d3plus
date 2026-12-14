@@ -3,7 +3,8 @@
     tooltip's table, such as the trend behind a bar. The first tooltip shown
     holds it; its box is sized before the tooltip is placed, so the tooltip
     opens at its full size, and the chart is kept while the tooltip stays
-    up and torn down once it hides.
+    up and torn down once it hides. Unless its config sizes it, it is as
+    wide as the tooltip and 120 pixels tall.
 
     @module
 */
@@ -18,19 +19,24 @@ import {
   nestedChartSpec,
   nestedSize,
   themeOnBackground,
+  withNestedColor,
 } from "../charts/nested/nestedChart.js";
 import type {
   NestedChartDraw,
   NestedChartSlot,
 } from "../charts/nested/nestedChart.js";
+import {nestedColorAccessor} from "../charts/nested/nestedColor.js";
+import type {NestedColors} from "../charts/nested/nestedColor.js";
 import {warnConfigOnce} from "../utils/configWarnings.js";
 
 /** The class on the element a tooltip's chart draws into. */
 export const TOOLTIP_CHART_CLASS = "d3plus-tooltip-chart";
 
-/** A tooltip chart's size when its config gives none, in pixels. */
+/** A tooltip chart's height when its config gives none, in pixels. */
+export const TOOLTIP_CHART_HEIGHT = 120;
+
+/** A tooltip chart's width when its config gives none and the tooltip can't be measured, in pixels. */
 export const TOOLTIP_CHART_WIDTH = 240;
-export const TOOLTIP_CHART_HEIGHT = 140;
 
 /** The space between the tooltip's table and its chart, in pixels. */
 const CHART_GAP = 6;
@@ -41,6 +47,10 @@ export interface TooltipChartHost {
   rows: (d: DataPoint, i: number) => DataPoint[];
   /** What the tooltip's chart takes from the chart showing it. */
   inherited: () => Record<string, unknown>;
+  /** The color of the mark a hovered row draws as. */
+  color?: (d: DataPoint, i: number) => string | undefined;
+  /** The chart showing the tooltip, given to a config function. */
+  viz?: unknown;
 }
 
 /** The parts of a Tooltip its chart reads and keeps. */
@@ -53,6 +63,8 @@ export interface TooltipChartOwner {
   _chartHost?: TooltipChartHost;
   /** Rows a tooltip that stands for several marks (a Plot's shared tooltip) draws in place of the hovered row's. */
   _chartRows?: DataPoint[];
+  /** The colors those rows (or the hovered mark) draw in, for this render. */
+  _chartColors?: NestedColors;
   /** The width of the chart this render shows, or 0. */
   _chartWidth: number;
 }
@@ -64,10 +76,12 @@ export interface TooltipChartOwner {
 */
 export function planTooltipChart(
   that: TooltipChartOwner,
-): NestedChartDraw | undefined {
-  // Rows set for one render (a shared or selection tooltip) last that render.
+): (NestedChartDraw & {auto: boolean}) | undefined {
+  // Rows and colors set for one render (a shared or selection tooltip) last that render.
   const preset = that._chartRows;
+  const presetColors = that._chartColors;
   that._chartRows = undefined;
+  that._chartColors = undefined;
   const spec = nestedChartSpec(that.schema.chart);
   const d = that._data[0];
   if (!spec || !d) return undefined;
@@ -80,17 +94,23 @@ export function planTooltipChart(
     );
     return undefined;
   }
-  const rows = preset ?? that._chartHost?.rows(d, 0) ?? [d];
-  const config = nestedChartConfig(spec, d, 0, rows);
+  const host = that._chartHost;
+  const rows = preset ?? host?.rows(d, 0) ?? [d];
+  if (!rows.length) return undefined;
+  const config = nestedChartConfig(spec, {d, i: 0, rows, viz: host?.viz});
   if (!config) return undefined;
+  const colors = presetColors ?? {color: host?.color?.(d, 0)};
+  const color = nestedColorAccessor(colors);
+  const auto = nestedSize(config.width, 0) === 0;
   return {
     Chart,
     config,
     data: rows,
     width: nestedSize(config.width, TOOLTIP_CHART_WIDTH),
     height: nestedSize(config.height, TOOLTIP_CHART_HEIGHT),
-    inherited: tooltipInherited(that, d),
-    key: [Chart, that.schema.chart, d, ...rows],
+    inherited: withNestedColor(tooltipInherited(that, d), config, color),
+    auto,
+    key: [Chart, that.schema.chart, d, colors.color, ...rows],
   };
 }
 
@@ -127,7 +147,9 @@ export function tooltipChartBox(
 ): () => void {
   enter.append("div").attr("class", TOOLTIP_CHART_CLASS);
   const plan = planTooltipChart(that);
-  that._chartWidth = plan ? plan.width : 0;
+  // Only a chart its config sizes widens the tooltip; one sized by default
+  // takes the tooltip's own width.
+  that._chartWidth = plan && !plan.auto ? plan.width : 0;
   let box: HTMLElement | undefined;
   update.select(`.${TOOLTIP_CHART_CLASS}`).each(function (
     this: HTMLElement,
@@ -138,13 +160,20 @@ export function tooltipChartBox(
     this.style.display = shown ? "block" : "none";
     if (!shown || !plan) return;
     box = this;
-    this.style.width = `${plan.width}px`;
+    this.style.position = "relative";
+    this.style.width = plan.auto ? "auto" : `${plan.width}px`;
     this.style.height = `${plan.height}px`;
     this.style.marginTop = `${CHART_GAP}px`;
   } as never);
   return () => {
-    if (plan && box) drawNestedChart(that._chartSlot, box, plan);
-    else destroyNestedChart(that._chartSlot);
+    if (!plan || !box) return destroyNestedChart(that._chartSlot);
+    const width = plan.auto ? box.clientWidth || plan.width : plan.width;
+    drawNestedChart(that._chartSlot, box, {
+      ...plan,
+      width,
+      absolute: plan.auto,
+      key: [...(plan.key ?? []), width],
+    });
   };
 }
 

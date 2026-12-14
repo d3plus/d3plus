@@ -16,6 +16,8 @@ import {configPrep} from "../../utils/index.js";
 import type {ConfigPrepHost} from "../../utils/configPrep.js";
 import {ownTbody} from "../features/tooltipRows.js";
 import {rowsBehind} from "../nested/rowsBehind.js";
+import {colorNestedRows} from "../nested/nestedColor.js";
+import {datumColor} from "../features/tooltipSwatch.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {currentSelection} from "./selectActions.js";
 import {selectedRows} from "./selectState.js";
@@ -67,8 +69,14 @@ export function renderSelectionTooltip(
     ? viz._mergeRows(rows)
     : (merge(rows, viz.schema.aggs) as DataPoint);
   const title = viz.schema.translate("{0} selected", undefined, rows.length);
-  // A tooltip chart draws every selected mark's rows.
-  tip._chartRows = rows.flatMap((d, i) => rowsBehind(viz, d, i));
+  // A tooltip chart draws every selected mark's rows, each in its mark's color.
+  const colors = new Map<object, string>();
+  tip._chartRows = rows.flatMap((d, i) => {
+    const behind = rowsBehind(viz, d, i);
+    colorNestedRows(colors, behind, datumColor(viz, d));
+    return behind;
+  });
+  tip._chartColors = {rows: colors};
   tip
     .data([merged])
     .tbody(ownTbody(tip.tbody()))

@@ -39,6 +39,7 @@ import {levelAxisName, levelAxisValue} from "./plotLevels.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {outlierRows, outlierSuffix} from "./outlierTooltip.js";
 import {rowsBehind} from "../nested/rowsBehind.js";
+import {colorNestedRows} from "../nested/nestedColor.js";
 
 type Axis = "x" | "y";
 const other = (k: Axis): Axis => (k === "x" ? "y" : "x");
@@ -247,8 +248,15 @@ export function renderSharedTooltip(
   const {header, names} = markProjected(viz, hover);
   const own = viz._sharedTooltipValue?.();
   const tip = prepareTooltip(viz);
-  // A tooltip chart draws the rows behind every series at this value.
-  tip._chartRows = hover.rows.flatMap(r => rowsBehind(viz, r.datum, r.index));
+  // A tooltip chart draws the rows behind every series at this value, each
+  // in its series' color.
+  const colors = new Map<object, string>();
+  tip._chartRows = hover.rows.flatMap(r => {
+    const behind = rowsBehind(viz, r.datum, r.index);
+    colorNestedRows(colors, behind, r.color);
+    return behind;
+  });
+  tip._chartColors = {color: hover.rows[0]?.color, rows: colors};
   tip
     .data([hover.rows[0].datum])
     .config(

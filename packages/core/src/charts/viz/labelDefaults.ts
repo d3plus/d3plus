@@ -8,6 +8,7 @@ import type Viz from "./Viz.js";
 import type {VizInstance} from "./vizTypes.js";
 import {inheritedConfig} from "../nested/nestedChart.js";
 import {rowsBehind} from "../nested/rowsBehind.js";
+import {datumColor} from "../features/tooltipSwatch.js";
 
 /**
  * Default padding logic that will return false if the screen is less than 600 pixels wide.
@@ -62,6 +63,8 @@ export function initLabelDefaults(viz: Viz): void {
     rows: (d: DataPoint, i: number) =>
       rowsBehind(viz as unknown as VizInstance, d, i),
     inherited: () => inheritedConfig(viz),
+    color: (d: DataPoint) => datumColor(viz as unknown as VizInstance, d),
+    viz,
   };
   viz.schema.tooltipConfig = {
     pointerEvents: "none",

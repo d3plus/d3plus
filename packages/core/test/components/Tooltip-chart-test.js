@@ -75,10 +75,11 @@ it("planTooltipChart: nothing without a chart, data, or a chart class", () => {
   );
 });
 
-it("planTooltipChart draws the host's rows behind the hovered row, at the default size", () => {
+it("planTooltipChart draws the host's rows behind the hovered row, at the default size, in its color", () => {
   const d = {id: "a"};
   const rows = [{id: "a", year: 1}];
   const spec = {type: FakeChart, config: {x: "year"}};
+  const host = {name: "host"};
   const owner = {
     _data: [d],
     schema: {chart: spec, background: () => "#123456"},
@@ -87,19 +88,56 @@ it("planTooltipChart draws the host's rows behind the hovered row, at the defaul
     _chartHost: {
       rows: () => rows,
       inherited: () => ({renderer: "canvas", theme: "dark", locale: "en-US"}),
+      color: () => "#ff0000",
+      viz: host,
     },
   };
   const plan = planTooltipChart(owner);
   assert.strictEqual(plan.Chart, FakeChart);
   assert.strictEqual(plan.data, rows);
+  assert.strictEqual(plan.auto, true, "sized by the tooltip");
   assert.strictEqual(plan.width, TOOLTIP_CHART_WIDTH);
   assert.strictEqual(plan.height, TOOLTIP_CHART_HEIGHT);
-  assert.deepStrictEqual(plan.inherited, {
+  assert.strictEqual(TOOLTIP_CHART_HEIGHT, 120);
+  const {color, ...inherited} = plan.inherited;
+  assert.deepStrictEqual(inherited, {
     renderer: "canvas",
     theme: {base: "dark", background: "#123456"},
     locale: "en-US",
   });
-  assert.deepStrictEqual(plan.key, [FakeChart, owner.schema.chart, d, ...rows]);
+  assert.strictEqual(color(rows[0]), "#ff0000", "the hovered mark's color");
+  assert.deepStrictEqual(plan.key, [
+    FakeChart,
+    owner.schema.chart,
+    d,
+    "#ff0000",
+    ...rows,
+  ]);
+
+  // A config function gets {d, i, rows, viz}.
+  let args;
+  spec.config = a => ((args = a), {x: "year"});
+  planTooltipChart(owner);
+  assert.deepStrictEqual(args, {d, i: 0, rows, viz: host});
+
+  // A config's own color wins, as does a colorScale.
+  spec.config = {color: "kind"};
+  assert.strictEqual(planTooltipChart(owner).inherited.color, undefined);
+  spec.config = {colorScale: "value"};
+  assert.strictEqual(planTooltipChart(owner).inherited.color, undefined);
+
+  // Colors set for one render win, then clear.
+  spec.config = {};
+  owner._chartColors = {color: "#00ff00"};
+  assert.strictEqual(
+    planTooltipChart(owner).inherited.color(rows[0]),
+    "#00ff00",
+  );
+  assert.strictEqual(owner._chartColors, undefined);
+
+  // No rows draw no chart.
+  owner._chartRows = [];
+  assert.strictEqual(planTooltipChart(owner), undefined);
 
   // Rows set for one render win, then clear.
   const preset = [{id: "b"}];
@@ -111,6 +149,7 @@ it("planTooltipChart draws the host's rows behind the hovered row, at the defaul
   // The config's own size.
   spec.config = {width: 320, height: 90};
   const sized = planTooltipChart(owner);
+  assert.strictEqual(sized.auto, false);
   assert.strictEqual(sized.width, 320);
   assert.strictEqual(sized.height, 90);
 });
@@ -141,11 +180,13 @@ it("Tooltip draws its chart under the table, keeps it while shown, and tears it 
   assert.ok(el, "the chart's box is there");
   assert.strictEqual(el.previousElementSibling.tagName, "TABLE");
   assert.strictEqual(el.style.display, "block");
-  assert.strictEqual(el.style.width, `${TOOLTIP_CHART_WIDTH}px`);
+  assert.strictEqual(el.style.width, "auto", "as wide as the tooltip");
   assert.strictEqual(el.style.height, "80px");
+  assert.strictEqual(tip._chartWidth, 0, "a default width doesn't widen it");
   assert.strictEqual(FakeChart.made.length, 1);
   const chart = FakeChart.made[0];
   assert.strictEqual(chart.node.parentNode, el);
+  assert.strictEqual(chart.node.style.position, "absolute");
   // A standalone tooltip's chart draws the hovered row.
   assert.deepStrictEqual(
     chart.calls.find(c => c[0] === "data"),
@@ -173,9 +214,10 @@ it("Tooltip hides the chart's box without a chart", () => {
   const tip = new Tooltip().data([{id: "a"}]).render();
   assert.strictEqual(box(tip).style.display, "none");
   assert.strictEqual(tip._chartWidth, 0);
-  tip.chart({type: FakeChart}).render();
+  tip.chart({type: FakeChart, config: {width: 400}}).render();
   assert.strictEqual(box(tip).style.display, "block");
-  assert.strictEqual(tip._chartWidth, TOOLTIP_CHART_WIDTH);
+  assert.strictEqual(box(tip).style.width, "400px");
+  assert.strictEqual(tip._chartWidth, 400, "a width it sets widens it");
   tip.chart(false).render();
   assert.strictEqual(box(tip).style.display, "none");
   assert.strictEqual(tip._chartSlot.chart, undefined);

@@ -75,7 +75,8 @@ export const tableDef: DataDrivenChartDefinition = {
         `"distribution"` (the row's raw values in the period, as a
         `distribution` of `"box"` or `"strip"`), or `"chart"` (any d3plus
         chart, `chart: {type, config}`, drawn from the rows behind the row
-        in every period; `config` may be a function `(d, i, rows)`). A
+        in every period, in the row's color unless its config sets one;
+        `config` may be a function `({d, i, rows, viz})`). A
         column also takes `format` (`(value, d, i) => text`), `align`,
         `width` in pixels, `color` for its marks (the row's color by
         default), and `sort` (`false`, or a comparator of two rows). A data

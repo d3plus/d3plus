@@ -3,7 +3,11 @@ import type {DataPoint} from "@d3plus/data";
 import {keyTooltipAnchor} from "../features/keyTooltip.js";
 import {legendLabel} from "../features/legendLabel.js";
 import {appendThresholdMembers} from "../features/thresholdMembers.js";
-import {leadTitleWithSwatch, pickSwatch} from "../features/tooltipSwatch.js";
+import {
+  leadTitleWithSwatch,
+  pickColor,
+  pickSwatch,
+} from "../features/tooltipSwatch.js";
 import {ownTbody} from "../features/tooltipRows.js";
 import {setMarkCursor} from "../viz/setCursor.js";
 import {tooltipEnabled} from "../viz/tooltipEnabled.js";
@@ -110,6 +114,10 @@ export default function (
     );
   // A threshold bucket's entry lists what it holds.
   appendThresholdMembers(this._tooltipClass, this as unknown as VizInstance, d);
+  // A tooltip chart draws in the hovered entry's color.
+  this._tooltipClass._chartColors = {
+    color: pickColor(this as unknown as VizInstance, this._lastScenePick),
+  };
   // The title leads with the hovered entry's swatch, as on the chart.
   leadTitleWithSwatch(
     this._tooltipClass,

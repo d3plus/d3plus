@@ -80,3 +80,16 @@ export function rowsBehind(
 ): DataPoint[] {
   return rowsBehindLookup(viz, allTime)(d, i);
 }
+
+/**
+    The raw rows a drawn row stands for, read from it alone: what the
+    chart's rollup merged into it, else the row itself. Where `rowsBehind`
+    would also gather the rows sharing its ids (a point's whole series), this
+    keeps to the rows a set of points was drawn from.
+    @param d The drawn row (or a shape's wrapper around it).
+*/
+export function leafRows(d: unknown): DataPoint[] {
+  const row = sourceRow(d);
+  if (!row || typeof row !== "object") return [];
+  return rolledRows(row) ?? [row];
+}

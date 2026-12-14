@@ -25,6 +25,7 @@ import {
 import {tooltipChartBox} from "./tooltipChart.js";
 import type {TooltipChartHost} from "./tooltipChart.js";
 import type {NestedChartSlot} from "../charts/nested/nestedChart.js";
+import type {NestedColors} from "../charts/nested/nestedColor.js";
 
 /** The tooltip colors of the theme of the chart showing it (light when shown alone). */
 const tokens = (t: {_theme?: ResolvedTheme}): ThemeTooltipTokens =>
@@ -110,6 +111,8 @@ export default class Tooltip extends BaseClass {
   _chartHost?: TooltipChartHost;
   /** Rows a tooltip standing for several marks draws its chart from, in place of the hovered row's. */
   _chartRows?: DataPoint[];
+  /** The colors this render's tooltip chart draws in (see `tooltipChart.ts`). */
+  _chartColors?: NestedColors;
   /** The width of the chart shown this render, or 0. */
   _chartWidth = 0;
   _tooltipRefs: Record<

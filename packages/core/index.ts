@@ -124,6 +124,7 @@ export type {
   MarginalMarkDatum,
   MarginalPaintConfig,
   MarginalPaintValue,
+  NestedChartArgs,
   NestedChartConfig,
   TableColumnConfig,
   OutlierConfig,

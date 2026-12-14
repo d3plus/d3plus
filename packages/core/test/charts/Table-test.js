@@ -35,6 +35,7 @@ import {
   sortTable,
 } from "../../src/charts/Table/tableControls.ts";
 import {tableState} from "../../src/charts/Table/tableSort.ts";
+import {tableRowColor} from "../../src/charts/Table/rowColor.ts";
 import {
   rowsBehind,
   rowsBehindLookup,
@@ -229,6 +230,21 @@ it("Table: cell nodes for text, bars, sparklines, and distributions", () => {
   assert.strictEqual(chartCell(viz, row, 0), undefined);
 });
 
+it("tableRowColor reads a column's color, else the row's fill", () => {
+  const {viz, layout} = draw();
+  const [row] = layout.rows;
+  const fill = tableRowColor(viz, row.data, row.i);
+  assert.match(fill, /^#|^rgb/);
+  assert.strictEqual(
+    tableRowColor(viz, row.data, row.i, {color: () => "red"}),
+    "red",
+  );
+  assert.strictEqual(
+    tableRowColor(viz, row.data, row.i, {color: () => undefined}),
+    fill,
+  );
+});
+
 it("Table: chart cells plan a chart per row on the page", () => {
   const columns = [
     {label: "Name", value: "id"},
@@ -236,18 +252,31 @@ it("Table: chart cells plan a chart per row on the page", () => {
       label: "Chart",
       chart: {
         type: BarChart,
-        config: (d, i, history) =>
-          d.id === "B" ? false : {x: "year", y: "value", count: history.length},
+        config: ({d, rows, viz}) =>
+          d.id === "B"
+            ? false
+            : {x: "year", y: "value", count: rows.length, host: viz},
       },
     },
+    {label: "Own", chart: {type: BarChart, config: {color: "kind"}}},
+    {label: "Fixed", color: "#123456", chart: {type: BarChart}},
   ];
   const {viz, layout} = draw({columns});
   const charts = tableCharts(viz);
-  assert.strictEqual(charts.cells.size, 2);
+  assert.strictEqual(charts.cells.size, 2 + 3 + 3);
   const key = chartCellKey(layout.rows[0].key, 1);
   const cell = charts.cells.get(key);
   assert.strictEqual(cell.draw.Chart, BarChart);
   assert.strictEqual(cell.draw.config.count, 9);
+  assert.strictEqual(cell.draw.config.host, viz);
+  // Each chart draws in its row's color, unless its config or column sets one.
+  const rowColor = tableRowColor(viz, layout.rows[0].data, layout.rows[0].i);
+  assert.ok(rowColor);
+  assert.strictEqual(cell.draw.inherited.color({}), rowColor);
+  const own = charts.cells.get(chartCellKey(layout.rows[0].key, 2));
+  assert.strictEqual(own.draw.inherited.color, undefined);
+  const fixed = charts.cells.get(chartCellKey(layout.rows[0].key, 3));
+  assert.strictEqual(fixed.draw.inherited.color({}), "#123456");
   assert.strictEqual(cell.x, layout.columns[1].x + CHART_INSET);
   assert.strictEqual(cell.draw.height, layout.rowHeight - CHART_INSET * 2);
   const overlay = chartCell(viz, layout.rows[0], 1);

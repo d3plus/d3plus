@@ -29,7 +29,7 @@ A `"sparkline"` column draws each row's history: its `value` in every period (th
 
 ## Chart columns
 
-A column with a `chart` draws any d3plus chart in each of its cells: `type` is the chart (a class, or its name), and `config` its config or a function `(d, i, rows)` of the row returning one (`false` draws none for that row). Each chart draws the raw rows behind its row in every period, unless its config gives its own `data`, and takes the table's renderer, theme, and locale, with no tooltip, legend, or controls of its own. Rows are 60 pixels tall with a chart column (32 without); `rowHeight` sets them, and a column's `width` fixes its width.
+A column with a `chart` draws any d3plus chart in each of its cells: `type` is the chart (a class, or its name), and `config` its config or a function `({d, i, rows, viz})` of the row returning one (`false` draws none for that row). Each chart draws the raw rows behind its row in every period, unless its config gives its own `data`, in the row's color unless its config sets `color`, and takes the table's renderer, theme, and locale, with no tooltip, legend, or controls of its own. Rows are 60 pixels tall with a chart column (32 without); `rowHeight` sets them, and a column's `width` fixes its width.
 
 <Playground chart="Table" code={chartColumns} controls={["rowHeight"]} />
 

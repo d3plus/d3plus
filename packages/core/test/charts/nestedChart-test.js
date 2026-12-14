@@ -13,12 +13,21 @@ import {
   nestedSize,
   sameDrawKey,
   themeOnBackground,
+  withNestedColor,
 } from "../../src/charts/nested/nestedChart.ts";
+import {
+  colorNestedRows,
+  nestedColorAccessor,
+} from "../../src/charts/nested/nestedColor.ts";
 import {
   rememberRolledRows,
   rolledRows,
 } from "../../src/charts/nested/rolledRows.ts";
-import {rowsBehind, sourceRow} from "../../src/charts/nested/rowsBehind.ts";
+import {
+  leafRows,
+  rowsBehind,
+  sourceRow,
+} from "../../src/charts/nested/rowsBehind.ts";
 import configPrep from "../../src/utils/configPrep.ts";
 
 useJsdom();
@@ -87,32 +96,94 @@ it("nestedChartSpec reads {type, config} and ignores anything else", () => {
     assert.strictEqual(nestedChartSpec(v), undefined, JSON.stringify(v));
 });
 
-it("nestedChartConfig resolves an object or a function of (d, i, rows)", () => {
+it("nestedChartConfig resolves an object or a function of {d, i, rows, viz}", () => {
   const d = {id: "a"};
   const rows = [{id: "a", year: 1}];
+  const viz = {};
+  const args = {d, i: 2, rows, viz};
   assert.deepStrictEqual(
-    nestedChartConfig({type: "Pie", config: {x: 1}}, d, 0, rows),
+    nestedChartConfig({type: "Pie", config: {x: 1}}, args),
     {x: 1},
   );
-  assert.deepStrictEqual(nestedChartConfig({type: "Pie"}, d, 0, rows), {});
+  assert.deepStrictEqual(nestedChartConfig({type: "Pie"}, args), {});
   let seen;
   const config = nestedChartConfig(
     {
       type: "Pie",
-      config: (...args) => {
-        seen = args;
-        return {title: args[0].id};
+      config: (...given) => {
+        seen = given;
+        return {title: given[0].d.id};
       },
     },
-    d,
-    2,
-    rows,
+    args,
   );
   assert.deepStrictEqual(config, {title: "a"});
-  assert.deepStrictEqual(seen, [d, 2, rows]);
+  assert.strictEqual(seen.length, 1, "one argument");
+  assert.strictEqual(seen[0], args);
   assert.strictEqual(
-    nestedChartConfig({type: "Pie", config: () => false}, d, 0, rows),
+    nestedChartConfig({type: "Pie", config: () => false}, args),
     undefined,
+  );
+});
+
+it("withNestedColor adds a color unless the config colors the chart", () => {
+  const color = () => "red";
+  assert.deepStrictEqual(withNestedColor({theme: "dark"}, {}, color), {
+    theme: "dark",
+    color,
+  });
+  assert.deepStrictEqual(withNestedColor(undefined, {}, color), {color});
+  const inherited = {theme: "dark"};
+  assert.strictEqual(
+    withNestedColor(inherited, {color: "k"}, color),
+    inherited,
+  );
+  assert.strictEqual(
+    withNestedColor(inherited, {colorScale: "v"}, color),
+    inherited,
+  );
+  assert.strictEqual(withNestedColor(inherited, {}, undefined), inherited);
+});
+
+it("colorNestedRows maps rows to a color", () => {
+  const a = {id: 1},
+    b = {id: 2};
+  const map = colorNestedRows(new Map(), [a, b], "red");
+  assert.strictEqual(map.get(a), "red");
+  assert.strictEqual(map.get(b), "red");
+  assert.strictEqual(colorNestedRows(new Map(), [a], undefined).size, 0);
+});
+
+it("nestedColorAccessor colors rows by their mark, else the one color", () => {
+  assert.strictEqual(nestedColorAccessor(undefined), undefined);
+  assert.strictEqual(nestedColorAccessor({}), undefined);
+  assert.strictEqual(nestedColorAccessor({color: "red"})({id: 1}), "red");
+  const a = {id: "a"},
+    b = {id: "b"};
+  const merged = {id: "ab"};
+  rememberRolledRows(merged, [b, a]);
+  const rows = new Map([
+    [a, "red"],
+    [b, "blue"],
+  ]);
+  const color = nestedColorAccessor({rows});
+  assert.strictEqual(color(a), "red");
+  assert.strictEqual(color({__d3plus__: true, data: b}), "blue");
+  assert.strictEqual(
+    color(merged),
+    "blue",
+    "a merged row takes its first row's",
+  );
+  assert.strictEqual(color({id: "z"}), "red", "anything else the first color");
+  assert.strictEqual(
+    color({id: "b", value: 12}),
+    "blue",
+    "a merge with no rows kept matches by its text fields",
+  );
+  assert.strictEqual(color({value: 12}), "red", "no text fields");
+  assert.strictEqual(
+    nestedColorAccessor({color: "green", rows})({id: "z"}),
+    "green",
   );
 });
 
@@ -203,6 +274,12 @@ it("drawNestedChart draws into the slot's element, reuses it, and skips a repeat
   const other = document.createElement("div");
   drawNestedChart(slot, other, draw);
   assert.strictEqual(slot.node.parentNode, other);
+  assert.strictEqual(slot.node.style.position, "relative");
+
+  // An absolute draw takes its element out of the box's flow.
+  drawNestedChart(slot, other, {...draw, absolute: true});
+  assert.strictEqual(slot.node.style.position, "absolute");
+  assert.strictEqual(slot.node.style.left, "0px");
 
   // Another class replaces the chart.
   const next = drawNestedChart(slot, parent, {...draw, Chart: OtherChart});
@@ -254,6 +331,17 @@ it("sourceRow unwraps a shape's wrappers", () => {
     row,
   );
   assert.strictEqual(sourceRow(row), row);
+});
+
+it("leafRows: a row's rolled rows, else the row", () => {
+  const a = {id: "a"},
+    b = {id: "a"};
+  const merged = {id: "a"};
+  rememberRolledRows(merged, [a, b]);
+  assert.deepStrictEqual(leafRows(merged), [a, b]);
+  assert.deepStrictEqual(leafRows({__d3plus__: true, data: merged}), [a, b]);
+  assert.deepStrictEqual(leafRows(a), [a]);
+  assert.deepStrictEqual(leafRows(null), []);
 });
 
 it("rowsBehind: rolled rows, else rows sharing ids in the period, else the row", () => {

@@ -16,20 +16,26 @@ import type Viz from "../viz/Viz.js";
 /** A chart class a nested chart can be made from. */
 export type NestedChartClass = new () => Viz;
 
+/** What a nested chart's config function is given: the row it is drawn for, its index, the raw rows behind it, and the chart around it. */
+export interface NestedChartArgs {
+  d: DataPoint;
+  i: number;
+  rows: DataPoint[];
+  viz?: unknown;
+}
+
 /** The config of a nested chart, or a function of the row it is drawn for. */
 export type NestedChartOptions =
   | Record<string, unknown>
   | ((
-      d: DataPoint,
-      i: number,
-      rows: DataPoint[],
+      args: NestedChartArgs,
     ) => Record<string, unknown> | false | null | undefined);
 
 /**
     A chart drawn inside a box: `type` names the chart (a class, or a
     registered class name such as `"LinePlot"`), and `config` is its config,
-    or a function `(d, i, rows)` of the row it is drawn for (and the raw rows
-    behind that row) returning one.
+    or a function `({d, i, rows, viz})` of the row it is drawn for (the raw
+    rows behind it, and the chart around it) returning one.
 */
 export interface NestedChartSpec {
   type: string | NestedChartClass;
@@ -114,21 +120,31 @@ export function nestedChartSpec(value: unknown): NestedChartSpec | undefined {
 }
 
 /**
-    The config a spec gives the row `d`: its object, or what its function
-    returns for `(d, i, rows)`. Undefined when the function returns `false`
-    (or nothing that is an object), which leaves the chart out for that row.
+    The config a spec gives a row: its object, or what its function returns
+    for `{d, i, rows, viz}`. Undefined when the function returns `false` (or
+    nothing that is an object), which leaves the chart out for that row.
 */
 export function nestedChartConfig(
   spec: NestedChartSpec,
-  d: DataPoint,
-  i: number,
-  rows: DataPoint[],
+  args: NestedChartArgs,
 ): Record<string, unknown> | undefined {
   const config =
-    typeof spec.config === "function"
-      ? spec.config(d, i, rows)
-      : (spec.config ?? {});
+    typeof spec.config === "function" ? spec.config(args) : (spec.config ?? {});
   return isPlainObject(config) ? config : undefined;
+}
+
+/**
+    What a nested chart inherits, with `color` added when its own config
+    colors nothing (no `color` or `colorScale`) and there is a color to give.
+*/
+export function withNestedColor(
+  inherited: Record<string, unknown> | undefined,
+  config: Record<string, unknown>,
+  color: unknown,
+): Record<string, unknown> | undefined {
+  if (!color || config.color !== undefined || config.colorScale !== undefined)
+    return inherited;
+  return {...inherited, color};
 }
 
 /** A positive pixel size from `value`, else `fallback`. */
@@ -159,6 +175,8 @@ export interface NestedChartDraw {
   height: number;
   /** What it takes from the chart around it (see `inheritedConfig`). */
   inherited?: Record<string, unknown>;
+  /** Whether its element sits out of the box's flow, so the box's own size never grows to hold it. */
+  absolute?: boolean;
   /**
       What identifies this draw: when it matches the slot's last draw item by
       item, the chart is left as it is.
@@ -196,9 +214,11 @@ export function drawNestedChart(
   if (!node) {
     node = parent.ownerDocument.createElement("div");
     node.className = NESTED_CHART_CLASS;
-    node.style.position = "relative";
     slot.node = node;
   }
+  node.style.position = draw.absolute ? "absolute" : "relative";
+  node.style.left = draw.absolute ? "0" : "";
+  node.style.top = draw.absolute ? "0" : "";
   node.style.width = `${width}px`;
   node.style.height = `${height}px`;
   if (node.parentNode !== parent) parent.appendChild(node);

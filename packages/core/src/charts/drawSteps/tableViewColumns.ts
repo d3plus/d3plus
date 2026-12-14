@@ -30,9 +30,11 @@ import {
   inheritedConfig,
   nestedChartClass,
   nestedChartConfig,
+  withNestedColor,
 } from "../nested/nestedChart.js";
 import type {NestedChartDraw, NestedChartSlot} from "../nested/nestedChart.js";
-import {paintFromShapeConfig, shapeConfigFor} from "../features/emitHelpers.js";
+import {nestedColorAccessor} from "../nested/nestedColor.js";
+import {tableRowColor} from "../Table/rowColor.js";
 import {backgroundInk, chartBackground} from "../viz/backgroundInk.js";
 import type Viz from "../viz/Viz.js";
 import type {VizInstance} from "../viz/vizTypes.js";
@@ -144,19 +146,10 @@ function chartsOf(viz: Viz): ViewCharts {
 /** What a cell draws with: the row's color and the table's ink and background. */
 function cellColors(viz: Viz, column: TableColumn, row: TableRow) {
   const host = viz as unknown as VizInstance;
-  const paint = paintFromShapeConfig(
-    shapeConfigFor(host, "Rect"),
-    row.data,
-    row.i,
-  );
-  const own = column.color?.(row.data, row.i);
-  const color =
-    typeof own === "string"
-      ? own
-      : paint.fill && !paint.fill.startsWith("pattern:")
-        ? paint.fill
-        : backgroundInk(host);
-  return {color, background: chartBackground(host)};
+  return {
+    color: tableRowColor(host, row.data, row.i, column) ?? backgroundInk(host),
+    background: chartBackground(host),
+  };
 }
 
 /** A chart cell's box, its draw planned for `drawViewCharts`. */
@@ -168,8 +161,16 @@ function chartCellHtml(
 ): string {
   const spec = column.chart;
   const Chart = spec && nestedChartClass(spec.type);
-  const config = spec && nestedChartConfig(spec, row.data, row.i, row.history);
+  const config =
+    spec &&
+    nestedChartConfig(spec, {d: row.data, i: row.i, rows: row.history, viz});
   if (!Chart || !config) return "";
+  const color = tableRowColor(
+    viz as unknown as VizInstance,
+    row.data,
+    row.i,
+    column,
+  );
   const width = column.width ?? VIEW_CHART_WIDTH;
   const height = view.rowHeight - 8;
   const key = `${row.key}-${column.index}`;
@@ -180,10 +181,11 @@ function chartCellHtml(
     data: row.history,
     width,
     height,
-    inherited,
+    inherited: withNestedColor(inherited, config, nestedColorAccessor({color})),
     key: [
       Chart,
       column.source,
+      color,
       inherited.theme,
       row.data,
       width,

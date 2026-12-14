@@ -71,12 +71,6 @@
         Japan: "Asia",
         Kenya: "Africa",
       };
-      const colors = {
-        Americas: "#4c6ef5",
-        Europe: "#f08c00",
-        Asia: "#e03131",
-        Africa: "#2f9e44",
-      };
       let seed = 7;
       const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       const cities = [];
@@ -117,15 +111,15 @@
               type: "chart",
               chart: {
                 type: "BarChart",
-                config: d => ({
-                  x: "year",
-                  y: "gdp",
-                  groupBy: "year",
-                  color: () => colors[d.region],
-                  shapeConfig: {Bar: {label: false}},
-                  xConfig: {title: false, labels: [], ticks: []},
-                  yConfig: {title: false, labels: [], ticks: [], gridSize: 0},
-                }),
+                config: ({rows}) =>
+                  rows.length > 1 && {
+                    x: "year",
+                    y: "gdp",
+                    groupBy: "year",
+                    shapeConfig: {Bar: {label: false}},
+                    xConfig: {title: false, labels: [], ticks: []},
+                    yConfig: {title: false, labels: [], ticks: [], gridSize: 0},
+                  },
               },
             },
           ],
