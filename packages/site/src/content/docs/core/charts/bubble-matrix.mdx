@@ -8,6 +8,7 @@ import ApiReference from "~/components/ApiReference.astro";
 import basicExample from "~/examples/core/charts/bubble-matrix/basic-example.js?raw";
 import sizeScale from "~/examples/core/charts/bubble-matrix/size-scale.js?raw";
 import sizeAndColor from "~/examples/core/charts/bubble-matrix/size-and-color.js?raw";
+import ringMatrix from "~/examples/core/charts/bubble-matrix/ring-matrix.js?raw";
 
 Creates a bubble matrix from an array of data: a Matrix whose cells draw
 as circles, each centered in its `row` × `column` cell and sized by the
@@ -36,5 +37,11 @@ A correlation matrix: each circle's area shows how strongly two measures move to
 `size` and `colorScale` can read different values. Here each circle's area shows a region's revenue and its color the revenue's growth, centered on zero so a 19% fall reads as strongly as a 19% rise, and the tooltip lists both. A cell without a `size` value draws no circle, as two regions that hadn't opened yet show.
 
 <Playground chart="BubbleMatrix" code={sizeAndColor} controls={["size","colorScale"]} />
+
+## Ring matrix
+
+`shape: "Donut"` draws each cell as a ring of wedges split by `glyphBy` (or the `groupBy` level below the one drawn), sized as the circles would be, with the legend keying the wedges. `rowSort: "total"` puts the largest rows first.
+
+<Playground chart="BubbleMatrix" code={ringMatrix} controls={["shape","glyphBy","rowSort"]} />
 
 <ApiReference name="BubbleMatrix" pkg="core" />

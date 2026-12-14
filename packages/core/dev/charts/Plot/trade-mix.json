@@ -1,0 +1,422 @@
+[
+{
+"Country": "Brazil",
+"Category": "Machinery",
+"Exports": 4.0,
+"Total Imports": 33.28,
+"Total Exports": 30.0
+},
+{
+"Country": "Brazil",
+"Category": "Minerals",
+"Exports": 8.0,
+"Total Imports": 33.28,
+"Total Exports": 30.0
+},
+{
+"Country": "Brazil",
+"Category": "Agriculture",
+"Exports": 12.0,
+"Total Imports": 33.28,
+"Total Exports": 30.0
+},
+{
+"Country": "Brazil",
+"Category": "Chemicals",
+"Exports": 4.0,
+"Total Imports": 33.28,
+"Total Exports": 30.0
+},
+{
+"Country": "Brazil",
+"Category": "Textiles",
+"Exports": 2.0,
+"Total Imports": 33.28,
+"Total Exports": 30.0
+},
+{
+"Country": "Canada",
+"Category": "Machinery",
+"Exports": 9.31,
+"Total Imports": 38.93,
+"Total Exports": 45.0
+},
+{
+"Country": "Canada",
+"Category": "Minerals",
+"Exports": 18.62,
+"Total Imports": 38.93,
+"Total Exports": 45.0
+},
+{
+"Country": "Canada",
+"Category": "Agriculture",
+"Exports": 9.31,
+"Total Imports": 38.93,
+"Total Exports": 45.0
+},
+{
+"Country": "Canada",
+"Category": "Chemicals",
+"Exports": 6.21,
+"Total Imports": 38.93,
+"Total Exports": 45.0
+},
+{
+"Country": "Canada",
+"Category": "Textiles",
+"Exports": 1.55,
+"Total Imports": 38.93,
+"Total Exports": 45.0
+},
+{
+"Country": "Chile",
+"Category": "Machinery",
+"Exports": 0.68,
+"Total Imports": 7.32,
+"Total Exports": 9.0
+},
+{
+"Country": "Chile",
+"Category": "Minerals",
+"Exports": 5.41,
+"Total Imports": 7.32,
+"Total Exports": 9.0
+},
+{
+"Country": "Chile",
+"Category": "Agriculture",
+"Exports": 2.03,
+"Total Imports": 7.32,
+"Total Exports": 9.0
+},
+{
+"Country": "Chile",
+"Category": "Chemicals",
+"Exports": 0.68,
+"Total Imports": 7.32,
+"Total Exports": 9.0
+},
+{
+"Country": "Chile",
+"Category": "Textiles",
+"Exports": 0.2,
+"Total Imports": 7.32,
+"Total Exports": 9.0
+},
+{
+"Country": "Egypt",
+"Category": "Machinery",
+"Exports": 0.42,
+"Total Imports": 4.4,
+"Total Exports": 5.0
+},
+{
+"Country": "Egypt",
+"Category": "Minerals",
+"Exports": 1.25,
+"Total Imports": 4.4,
+"Total Exports": 5.0
+},
+{
+"Country": "Egypt",
+"Category": "Agriculture",
+"Exports": 1.25,
+"Total Imports": 4.4,
+"Total Exports": 5.0
+},
+{
+"Country": "Egypt",
+"Category": "Chemicals",
+"Exports": 0.83,
+"Total Imports": 4.4,
+"Total Exports": 5.0
+},
+{
+"Country": "Egypt",
+"Category": "Textiles",
+"Exports": 1.25,
+"Total Imports": 4.4,
+"Total Exports": 5.0
+},
+{
+"Country": "Germany",
+"Category": "Machinery",
+"Exports": 84.71,
+"Total Imports": 115.84,
+"Total Exports": 160.0
+},
+{
+"Country": "Germany",
+"Category": "Minerals",
+"Exports": 9.41,
+"Total Imports": 115.84,
+"Total Exports": 160.0
+},
+{
+"Country": "Germany",
+"Category": "Agriculture",
+"Exports": 9.41,
+"Total Imports": 115.84,
+"Total Exports": 160.0
+},
+{
+"Country": "Germany",
+"Category": "Chemicals",
+"Exports": 47.06,
+"Total Imports": 115.84,
+"Total Exports": 160.0
+},
+{
+"Country": "Germany",
+"Category": "Textiles",
+"Exports": 9.41,
+"Total Imports": 115.84,
+"Total Exports": 160.0
+},
+{
+"Country": "India",
+"Category": "Machinery",
+"Exports": 7.06,
+"Total Imports": 41.79,
+"Total Exports": 40.0
+},
+{
+"Country": "India",
+"Category": "Minerals",
+"Exports": 4.71,
+"Total Imports": 41.79,
+"Total Exports": 40.0
+},
+{
+"Country": "India",
+"Category": "Agriculture",
+"Exports": 7.06,
+"Total Imports": 41.79,
+"Total Exports": 40.0
+},
+{
+"Country": "India",
+"Category": "Chemicals",
+"Exports": 9.41,
+"Total Imports": 41.79,
+"Total Exports": 40.0
+},
+{
+"Country": "India",
+"Category": "Textiles",
+"Exports": 11.76,
+"Total Imports": 41.79,
+"Total Exports": 40.0
+},
+{
+"Country": "Japan",
+"Category": "Machinery",
+"Exports": 48.91,
+"Total Imports": 128.4,
+"Total Exports": 74.99
+},
+{
+"Country": "Japan",
+"Category": "Minerals",
+"Exports": 2.72,
+"Total Imports": 128.4,
+"Total Exports": 74.99
+},
+{
+"Country": "Japan",
+"Category": "Agriculture",
+"Exports": 1.63,
+"Total Imports": 128.4,
+"Total Exports": 74.99
+},
+{
+"Country": "Japan",
+"Category": "Chemicals",
+"Exports": 16.3,
+"Total Imports": 128.4,
+"Total Exports": 74.99
+},
+{
+"Country": "Japan",
+"Category": "Textiles",
+"Exports": 5.43,
+"Total Imports": 128.4,
+"Total Exports": 74.99
+},
+{
+"Country": "Kenya",
+"Category": "Machinery",
+"Exports": 0.05,
+"Total Imports": 1.3,
+"Total Exports": 1.49
+},
+{
+"Country": "Kenya",
+"Category": "Minerals",
+"Exports": 0.18,
+"Total Imports": 1.3,
+"Total Exports": 1.49
+},
+{
+"Country": "Kenya",
+"Category": "Agriculture",
+"Exports": 0.9,
+"Total Imports": 1.3,
+"Total Exports": 1.49
+},
+{
+"Country": "Kenya",
+"Category": "Chemicals",
+"Exports": 0.09,
+"Total Imports": 1.3,
+"Total Exports": 1.49
+},
+{
+"Country": "Kenya",
+"Category": "Textiles",
+"Exports": 0.27,
+"Total Imports": 1.3,
+"Total Exports": 1.49
+},
+{
+"Country": "Mexico",
+"Category": "Machinery",
+"Exports": 26.92,
+"Total Imports": 73.72,
+"Total Exports": 50.0
+},
+{
+"Country": "Mexico",
+"Category": "Minerals",
+"Exports": 7.69,
+"Total Imports": 73.72,
+"Total Exports": 50.0
+},
+{
+"Country": "Mexico",
+"Category": "Agriculture",
+"Exports": 7.69,
+"Total Imports": 73.72,
+"Total Exports": 50.0
+},
+{
+"Country": "Mexico",
+"Category": "Chemicals",
+"Exports": 3.85,
+"Total Imports": 73.72,
+"Total Exports": 50.0
+},
+{
+"Country": "Mexico",
+"Category": "Textiles",
+"Exports": 3.85,
+"Total Imports": 73.72,
+"Total Exports": 50.0
+},
+{
+"Country": "Norway",
+"Category": "Machinery",
+"Exports": 1.43,
+"Total Imports": 17.18,
+"Total Exports": 16.01
+},
+{
+"Country": "Norway",
+"Category": "Minerals",
+"Exports": 11.43,
+"Total Imports": 17.18,
+"Total Exports": 16.01
+},
+{
+"Country": "Norway",
+"Category": "Agriculture",
+"Exports": 1.43,
+"Total Imports": 17.18,
+"Total Exports": 16.01
+},
+{
+"Country": "Norway",
+"Category": "Chemicals",
+"Exports": 1.43,
+"Total Imports": 17.18,
+"Total Exports": 16.01
+},
+{
+"Country": "Norway",
+"Category": "Textiles",
+"Exports": 0.29,
+"Total Imports": 17.18,
+"Total Exports": 16.01
+},
+{
+"Country": "Peru",
+"Category": "Machinery",
+"Exports": 0.27,
+"Total Imports": 5.57,
+"Total Exports": 6.0
+},
+{
+"Country": "Peru",
+"Category": "Minerals",
+"Exports": 3.27,
+"Total Imports": 5.57,
+"Total Exports": 6.0
+},
+{
+"Country": "Peru",
+"Category": "Agriculture",
+"Exports": 1.64,
+"Total Imports": 5.57,
+"Total Exports": 6.0
+},
+{
+"Country": "Peru",
+"Category": "Chemicals",
+"Exports": 0.27,
+"Total Imports": 5.57,
+"Total Exports": 6.0
+},
+{
+"Country": "Peru",
+"Category": "Textiles",
+"Exports": 0.55,
+"Total Imports": 5.57,
+"Total Exports": 6.0
+},
+{
+"Country": "Vietnam",
+"Category": "Machinery",
+"Exports": 11.67,
+"Total Imports": 22.95,
+"Total Exports": 35.0
+},
+{
+"Country": "Vietnam",
+"Category": "Minerals",
+"Exports": 2.33,
+"Total Imports": 22.95,
+"Total Exports": 35.0
+},
+{
+"Country": "Vietnam",
+"Category": "Agriculture",
+"Exports": 4.67,
+"Total Imports": 22.95,
+"Total Exports": 35.0
+},
+{
+"Country": "Vietnam",
+"Category": "Chemicals",
+"Exports": 2.33,
+"Total Imports": 22.95,
+"Total Exports": 35.0
+},
+{
+"Country": "Vietnam",
+"Category": "Textiles",
+"Exports": 14.0,
+"Total Imports": 22.95,
+"Total Exports": 35.0
+}
+]
