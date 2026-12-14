@@ -5,7 +5,7 @@
     <title>ChartDescription · Viz</title>
     <meta
       name="description"
-      content="A line plot, a stacked bar chart, a treemap, a pie, and a network, each with the description it writes from its data printed beneath it, in a locale picked from the list."
+      content="A line plot, a stacked bar chart, a treemap, a pie, a network, a treemap sized by an unnamed accessor, and a chart with no data, each with the description it writes from its data printed beneath it, in a locale picked from the list."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -139,6 +139,25 @@
           ],
           label: d => d.id,
           title: "Network",
+        },
+      ],
+      [
+        "Treemap",
+        {
+          data: sales.filter(d => d.year === 2024),
+          groupBy: "region",
+          sum: d => d.sales,
+          title: "Sized by a function",
+        },
+      ],
+      [
+        "BarChart",
+        {
+          data: [],
+          groupBy: "region",
+          x: "year",
+          y: "sales",
+          title: "No data",
         },
       ],
     ];

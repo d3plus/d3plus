@@ -240,6 +240,8 @@ export interface TranslationStrings {
   "{0} fell from {1} in {2} to {3} in {4}.": string;
   "{0} held steady at about {1} from {2} to {3}.": string;
   "The total": string;
+  value: string;
+  "No data to display.": string;
 }
 
 /**
@@ -578,6 +580,9 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} held steady at about {1} from {2} to {3}.":
       "\u0638\u0644 {0} \u0645\u0633\u062a\u0642\u0631\u064b\u0627 \u0639\u0646\u062f \u062d\u0648\u0627\u0644\u064a {1} \u0645\u0646 {2} \u0625\u0644\u0649 {3}.",
     "The total": "\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a",
+    value: "\u0642\u064a\u0645",
+    "No data to display.":
+      "\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u064a\u0627\u0646\u0627\u062a \u0644\u0639\u0631\u0636\u0647\u0627.",
   },
   "es-ES": {
     "% of First Stage": "% de la Primera Etapa",
@@ -836,6 +841,8 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} held steady at about {1} from {2} to {3}.":
       "{0} se mantuvo estable en torno a {1} de {2} a {3}.",
     "The total": "El total",
+    value: "valores",
+    "No data to display.": "No hay datos para mostrar.",
   },
   "pt-BR": {
     "% of First Stage": "% da Primeira Etapa",
@@ -1094,6 +1101,8 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} held steady at about {1} from {2} to {3}.":
       "{0} manteve-se est\u00e1vel em cerca de {1} de {2} a {3}.",
     "The total": "O total",
+    value: "valores",
+    "No data to display.": "N\u00e3o h\u00e1 dados para exibir.",
   },
   "zh-CN": {
     "% of First Stage":
@@ -1357,6 +1366,9 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} held steady at about {1} from {2} to {3}.":
       "{0}\u4ece{2}\u5230{3}\u4fdd\u6301\u5728\u7ea6{1}\u3002",
     "The total": "\u603b\u8ba1",
+    value: "\u6570\u503c",
+    "No data to display.":
+      "\u6ca1\u6709\u53ef\u663e\u793a\u7684\u6570\u636e\u3002",
   },
 };
 

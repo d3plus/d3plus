@@ -10,22 +10,26 @@ import type {DescriptionFacts} from "./describeFacts.js";
 /** Translates an English template, filling its `{0}`, `{1}`, … with `args`. */
 export type Translate = (key: string, ...args: unknown[]) => string;
 
-/** The first sentence: the chart's kind, what it measures, and its size. */
+/**
+    The first sentence: the chart's kind, what it measures (the word "value"
+    when its measure has no name), and its size.
+*/
 export function introSentence(f: DescriptionFacts, t: Translate): string {
   const type = t(f.type);
   const many = f.count > 1;
-  if (f.unit === "nodes")
+  if (f.unit === "nodes" && f.count)
     return t("{0} with {1} nodes and {2} links.", type, f.count, f.links ?? 0);
-  if (f.measure && f.by) {
-    if (!many) return t("{0} of {1} by {2}.", type, f.measure, f.by);
+  const measure = f.measure === "" ? t("value") : f.measure;
+  if (measure && f.by) {
+    if (!many) return t("{0} of {1} by {2}.", type, measure, f.by);
     return f.unit === "series"
-      ? t("{0} of {1} by {2}, with {3} series.", type, f.measure, f.by, f.count)
-      : t("{0} of {1} by {2}, with {3} items.", type, f.measure, f.by, f.count);
+      ? t("{0} of {1} by {2}, with {3} series.", type, measure, f.by, f.count)
+      : t("{0} of {1} by {2}, with {3} items.", type, measure, f.by, f.count);
   }
-  if (f.measure)
+  if (measure)
     return many
-      ? t("{0} of {1}, with {2} items.", type, f.measure, f.count)
-      : t("{0} of {1}.", type, f.measure);
+      ? t("{0} of {1}, with {2} items.", type, measure, f.count)
+      : t("{0} of {1}.", type, measure);
   if (!many) return t("{0}.", type);
   return f.unit === "series"
     ? t("{0} with {1} series.", type, f.count)
@@ -107,16 +111,27 @@ export function trendSentence(
 
 /**
     A chart's description: its facts as up to three sentences, each through
-    `t` so every language orders its own words.
+    `t` so every language orders its own words, or its intro and "No data
+    to display." when it draws nothing.
     @param facts What the description states (see `describeFacts`).
     @param t Translates a template and fills its placeholders.
 */
 export function describeText(facts: DescriptionFacts, t: Translate): string {
   return [
     introSentence(facts, t),
+    facts.count ? undefined : t("No data to display."),
     rangeSentence(facts, t),
     trendSentence(facts, t),
   ]
-    .filter(Boolean)
-    .join(" ");
+    .filter((sentence): sentence is string => Boolean(sentence))
+    .reduce(
+      // Sentences ending in a full-width stop (。) run on without a space.
+      (text, sentence) =>
+        !text
+          ? sentence
+          : /[\u3002\uff01\uff1f]$/.test(text)
+            ? text + sentence
+            : `${text} ${sentence}`,
+      "",
+    );
 }

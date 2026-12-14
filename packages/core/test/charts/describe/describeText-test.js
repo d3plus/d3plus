@@ -128,6 +128,55 @@ it("describeText joins up to three sentences, translated", () => {
   );
 });
 
+it("introSentence names an unnamed measure with the word value", () => {
+  const parts = {type: "Treemap", measure: "", count: 12, unit: "items"};
+  assert.strictEqual(
+    introSentence(parts, t),
+    "Treemap of value, with 12 items.",
+  );
+  assert.strictEqual(
+    introSentence(parts, es),
+    "Mapa de árbol de valores, con 12 elementos.",
+  );
+  assert.strictEqual(
+    introSentence({...plot, measure: ""}, t),
+    "Line chart of value by Year, with 3 series.",
+  );
+  assert.strictEqual(
+    introSentence({type: "Tree diagram", count: 4, unit: "items"}, t),
+    "Tree diagram with 4 items.",
+    "a chart measuring nothing names nothing",
+  );
+});
+
+it("describeText says when a chart has no data, after its intro", () => {
+  const empty = {type: "Treemap", measure: "sales", count: 0, unit: "items"};
+  assert.strictEqual(
+    describeText(empty, t),
+    "Treemap of sales. No data to display.",
+  );
+  assert.strictEqual(
+    describeText(empty, es),
+    "Mapa de árbol de sales. No hay datos para mostrar.",
+  );
+  assert.strictEqual(
+    describeText({type: "Network diagram", count: 0, unit: "nodes"}, t),
+    "Network diagram. No data to display.",
+  );
+  assert.ok(!describeText(plot, t).includes("No data"));
+});
+
+it("describeText runs sentences ending in a full-width stop together", () => {
+  const zh = (key, ...args) =>
+    fillPlaceholders(translateLocale["zh-CN"][key] ?? key, args);
+  const text = describeText(
+    {type: "Pie chart", measure: "v", count: 0, unit: "items"},
+    zh,
+  );
+  assert.ok(text.includes("\u3002\u6ca1"), text);
+  assert.ok(!text.includes(" "), text);
+});
+
 it("every description template is translated in every dictionary", () => {
   const keys = [
     "{0} of {1} by {2}, with {3} series.",
@@ -136,6 +185,8 @@ it("every description template is translated in every dictionary", () => {
     "The total",
     "Bar chart",
     "Map",
+    "value",
+    "No data to display.",
   ];
   for (const [locale, strings] of Object.entries(translateLocale))
     for (const key of keys)

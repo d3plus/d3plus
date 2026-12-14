@@ -42,7 +42,10 @@ export interface DescribedTrend {
 export interface DescriptionFacts {
   /** The chart's kind in words (an English translation key). */
   type: string;
-  /** What the chart measures: an axis title or data field. */
+  /**
+      What the chart measures: an axis title or data field, `""` when it
+      measures something with no name, or none when it measures nothing.
+  */
   measure?: string;
   /** What a plot measures it by: its other axis's title or field. */
   by?: string;
@@ -187,7 +190,7 @@ export function plotFacts(viz: VizInstance, type: string): DescriptionFacts {
   const ids = new Set(rows.map((d, i) => String(viz._id(d, i))));
   const facts: DescriptionFacts = {
     type,
-    measure: axisName(viz, m) || undefined,
+    measure: axisName(viz, m) || "",
     by: axisName(viz, b) || undefined,
     count: ids.size,
     unit: ids.size < rows.length ? "series" : "items",
@@ -231,7 +234,7 @@ export function partsFacts(
   const {value, name} = measureOf(viz, measure);
   const facts: DescriptionFacts = {
     type,
-    measure: name,
+    measure: value ? (name ?? "") : undefined,
     count: rows.length,
     unit: "items",
   };
@@ -263,7 +266,7 @@ export function mapFacts(
   const {value, name} = measureOf(viz, measure);
   const facts: DescriptionFacts = {
     type,
-    measure: name,
+    measure: value ? (name ?? "") : undefined,
     count: rows.length,
     unit: "items",
   };

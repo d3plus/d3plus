@@ -157,6 +157,22 @@ it("partsFacts states the largest part's share and the smallest", () => {
   assert.strictEqual(unsized.parts, undefined);
 });
 
+it("facts mark a measure with no name as empty, and none as undefined", () => {
+  const unnamed = partsFacts(
+    partsViz({schema: {locale: "en-US", sum: d => d.n}}),
+    "Treemap",
+    "sum",
+  );
+  assert.strictEqual(unnamed.measure, "");
+  assert.ok(unnamed.parts, "still measured");
+  assert.strictEqual(
+    plotFacts(plot(sales, {_yKey: undefined}), "Bar chart").measure,
+    "",
+  );
+  const map = partsViz({constructor: Geomap, schema: {locale: "en-US"}});
+  assert.strictEqual(mapFacts(map, "Map", "colorScale").measure, undefined);
+});
+
 it("mapFacts states the highest and lowest place by its color scale", () => {
   const viz = partsViz({
     constructor: Geomap,

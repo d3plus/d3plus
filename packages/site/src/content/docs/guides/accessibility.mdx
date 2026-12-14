@@ -226,7 +226,9 @@ renderer, into the `<canvas>` element's accessible label). It is about three
 sentences long, in the chart's `locale`: the chart's kind, what it measures
 and how many series or items it draws, its range or extremes, and, over a time
 axis, how its total (or its one series) moved from the first period to the
-last.
+last. A measure with no name (an accessor function, or an axis without a
+title) reads as "value", and a chart with no data says "No data to display."
+after its first sentence.
 
 | Chart | Description |
 |---|---|

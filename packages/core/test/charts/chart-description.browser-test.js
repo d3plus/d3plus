@@ -23,10 +23,11 @@ for (const region of ["North", "South", "East"])
   });
 
 /**
-    Draws `chart` with `config` (labeled by its `labelKey` field, when it
-    names one) and reports its description surfaces.
+    Draws `chart` with `config` (labeled by its `labelKey` field, and sized
+    by an unnamed accessor of its `sumKey` field, when they name one) and
+    reports its description surfaces.
 */
-const describe = ([chart, {labelKey, ...config}, renderer]) =>
+const describe = ([chart, {labelKey, sumKey, ...config}, renderer]) =>
   new Promise(resolve => {
     const viz = new window.d3plus[chart]()
       .select("#viz")
@@ -34,6 +35,7 @@ const describe = ([chart, {labelKey, ...config}, renderer]) =>
       .duration(0)
       .config(config);
     if (labelKey) viz.label(d => d[labelKey]);
+    if (sumKey) viz.sum(d => d[sumKey]);
     viz.render(() => {
       const desc = document.querySelector("#viz desc");
       const canvas = document.querySelector("#viz canvas");
@@ -92,6 +94,53 @@ for (const renderer of ["svg", "canvas"]) {
       assert.strictEqual(custom.canvasLabel, "Sales over time. Custom.");
       assert.strictEqual(none.canvasLabel, "Sales over time");
     }
+  });
+}
+
+for (const renderer of ["svg", "canvas"]) {
+  it(`Treemap ${renderer}: an unnamed measure reads as "value"`, async () => {
+    const out = await render(box, describe, [
+      "Treemap",
+      {
+        data: sales.filter(d => d.year === 2023),
+        groupBy: "region",
+        sumKey: "sales",
+      },
+      renderer,
+    ]);
+    assert.ok(out.desc.startsWith("Treemap of value, with 3 items."), out.desc);
+    if (renderer === "canvas")
+      assert.ok(out.canvasLabel.includes("Treemap of value"), out.canvasLabel);
+  });
+
+  it(`BarChart ${renderer}: no data says so after the intro`, async () => {
+    const out = await render(box, describe, [
+      "BarChart",
+      {...line, data: [], title: "Empty"},
+      renderer,
+    ]);
+    assert.strictEqual(
+      out.desc,
+      "Bar chart of Sales by Year. No data to display.",
+    );
+    if (renderer === "canvas")
+      assert.strictEqual(
+        out.canvasLabel,
+        "Empty. Bar chart of Sales by Year. No data to display.",
+      );
+  });
+}
+
+for (const [locale, text] of [
+  ["es-ES", "Gráfico de barras de Sales por Year. No hay datos para mostrar."],
+  ["pt-BR", "Gráfico de barras de Sales por Year. Não há dados para exibir."],
+]) {
+  it(`BarChart: no data, in ${locale}`, async () => {
+    const out = await render(box, describe, [
+      "BarChart",
+      {...line, data: [], locale},
+    ]);
+    assert.strictEqual(out.desc, text);
   });
 }
 
