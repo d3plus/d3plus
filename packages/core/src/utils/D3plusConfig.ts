@@ -2205,9 +2205,10 @@ export interface D3plusConfig {
       when it turns on or off. `true` always paints in forced colors, `false`
       never. In forced colors, text, axes, and outlines take the system's
       `CanvasText` over its `Canvas`, gridlines and hidden legend entries
-      `GrayText`, the focus ring `Highlight`, and series are told apart by
-      texture (filled marks) and dash (lines) instead of color. The Canvas
-      renderer paints the system colors' resolved values.
+      `GrayText`, the focus ring and the hovered or active marks
+      `Highlight`, and series are told apart by texture (filled marks) and
+      dash (lines, and a line legend's widened swatches) instead of color.
+      The Canvas renderer paints the system colors' resolved values.
   */
   forcedColors?: "auto" | boolean;
   /**

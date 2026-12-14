@@ -3797,6 +3797,7 @@ export {
 export type {ForcedColorsSetting} from "./src/charts/viz/forcedColors.js";
 export {
   FORCED_DASHES,
+  FORCED_LINE_SWATCH,
   FORCED_TEXTURES,
   forcedColorsScene,
   forcedDash,
@@ -3809,6 +3810,7 @@ export type {
   ForcedSceneOptions,
   ForcedSeriesMemo,
 } from "./src/charts/viz/forcedColorsScene.js";
+export {emphasizedMarks} from "./src/charts/viz/interactionOpacity.js";
 
 // ── Generated descriptions (`svgDesc`) ───────────────────────────────────────
 export {CHART_KINDS, chartKind} from "./src/charts/describe/chartKinds.js";

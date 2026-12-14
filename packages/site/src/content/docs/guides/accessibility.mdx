@@ -148,10 +148,12 @@ by the `(forced-colors: active)` media query) replace a page's colors with a
 handful of system colors. Under the default `forcedColors: "auto"`, a chart
 does the same: text, axes, and outlines take the system's `CanvasText` over
 its `Canvas` background, gridlines and hidden legend entries `GrayText`, and
-the keyboard focus ring and timeline selection `Highlight`. Because color can
-no longer tell series apart, each filled series takes a texture (the first a
-plain outline, then lines, dots, crosses, and so on) and each line a dash, in
-the legend too, and a series keeps its texture as others are hidden and shown.
+the keyboard focus ring, the timeline selection, and the hovered or active
+marks `Highlight`. Because color can no longer tell series apart, each filled
+series takes a texture (the first a plain outline, then lines, dots, crosses,
+and so on) and each line a dash, in the legend too (where a line's swatch
+widens to show its dash), and a series keeps its texture as others are hidden
+and shown.
 The chart redraws when the mode turns on or off.
 
 The SVG renderer paints the CSS system colors by name, so they follow the

@@ -3,6 +3,7 @@ import assert from "assert";
 
 import {
   FORCED_DASHES,
+  FORCED_LINE_SWATCH,
   FORCED_TEXTURES,
   forcedColorsScene,
   forcedDash,
@@ -291,4 +292,109 @@ it("forcedColorsScene keeps a series' texture across draws through the memo", ()
     find(second.root, "#0000ff").paint.fill,
     find(first.root, "#0000ff").paint.fill,
   );
+});
+
+it("forcedTexture: a lit mark's texture draws in highlight, the first fills solid", () => {
+  assert.strictEqual(forcedTexture(0, palette, true), "Highlight");
+  const lit = forcedTexture(1, palette, true);
+  assert.ok(lit.startsWith("pattern:") && lit.includes("Highlight"));
+  assert.ok(!lit.includes("CanvasText"));
+  assert.notStrictEqual(lit, forcedTexture(1, palette));
+});
+
+it("forcedColorsScene paints the emphasized marks in highlight", () => {
+  const out = run(
+    scene([
+      group("viz-chart-cells", [
+        rect("a", "#ff0000"),
+        rect("b", "#00ff00"),
+        line("c", "#0000ff"),
+        line("d", "#ff00ff"),
+      ]),
+    ]),
+    {
+      emphasized: node =>
+        node.key === "a" || node.key === "b" || node.key === "c",
+    },
+  );
+  const a = find(out.root, "a").paint;
+  assert.strictEqual(a.fill, "Highlight", "the plain series fills");
+  assert.strictEqual(a.stroke, "Highlight");
+  assert.ok(a.strokeWidth >= 2, "a heavier outline");
+  const b = find(out.root, "b").paint;
+  assert.ok(b.fill.startsWith("pattern:") && b.fill.includes("Highlight"));
+  assert.strictEqual(b.stroke, "Highlight");
+  assert.strictEqual(find(out.root, "c").paint.stroke, "Highlight");
+  assert.strictEqual(find(out.root, "d").paint.stroke, "CanvasText");
+});
+
+it("forcedColorsScene draws a line legend entry as a dashed line", () => {
+  const datum = id => ({__d3plus__: true, id, shape: "Line"});
+  const swatch = (id, fill) => ({
+    ...rect(`${id}_1_`, fill),
+    x: -16,
+    y: -1,
+    width: 32,
+    height: 2,
+    datum: datum(id),
+    interactionGroup: "legend",
+    transform: {x: 20, y: 10, scale: 1, rotate: 0},
+  });
+  const dot = id => ({
+    type: "circle",
+    key: `${id}_1_`,
+    r: 3,
+    datum: datum(id),
+    interactionGroup: "legend",
+    paint: {fill: "#0000ff"},
+  });
+  const memo = forcedSeriesMemo();
+  const out = run(
+    scene([
+      group("viz-chart-cells", [line("x", "#ff0000"), line("y", "#0000ff")]),
+      group("viz-legend", [
+        group("Circle-group", [dot("x"), dot("y")]),
+        group("Rect-group", [
+          swatch("x", "#ff0000"),
+          swatch("y", "#0000ff"),
+          swatch("z", "#aaa"),
+        ]),
+      ]),
+    ]),
+    {memo, hidden: "#aaa", emphasized: node => node.datum?.id === "y"},
+  );
+  const legend = find(out.root, "Rect-group").children;
+  assert.deepStrictEqual(
+    legend.map(n => n.type),
+    ["line", "line", "line"],
+  );
+  const [x, y, z] = legend;
+  assert.strictEqual(x.key, "x_1_::dash");
+  assert.deepStrictEqual(x.points, [
+    [-16, 0],
+    [16, 0],
+  ]);
+  assert.deepStrictEqual(x.transform, {x: 20, y: 10, scale: 1, rotate: 0});
+  assert.strictEqual(x.paint.stroke, "CanvasText");
+  assert.strictEqual(x.paint.strokeDasharray, undefined, "solid, as its line");
+  assert.deepStrictEqual(y.paint.strokeDasharray, forcedDash(1));
+  assert.deepStrictEqual(
+    find(out.root, "y").paint.strokeDasharray,
+    forcedDash(1),
+    "the same dash as its series",
+  );
+  assert.strictEqual(y.paint.stroke, "Highlight", "emphasized");
+  assert.strictEqual(z.paint.stroke, "GrayText", "hidden");
+  assert.strictEqual(z.paint.strokeDasharray, undefined);
+  for (const d of find(out.root, "Circle-group").children) {
+    assert.strictEqual(d.paint.fill, "none", "no dot over the dash");
+    assert.strictEqual(d.paint.stroke, "none");
+  }
+});
+
+it("FORCED_LINE_SWATCH fits a full period of the longest dash", () => {
+  const longest = Math.max(
+    ...FORCED_DASHES.map(d => d.reduce((a, b) => a + b, 0)),
+  );
+  assert.ok(FORCED_LINE_SWATCH > longest);
 });

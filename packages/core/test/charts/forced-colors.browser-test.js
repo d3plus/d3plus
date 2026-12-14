@@ -69,6 +69,83 @@ const sample = () => {
 
 const reset = page => page.emulateMedia({forcedColors: null, contrast: null});
 
+/** Each series' bar paint (the first bar's) in the painted scene. */
+const bars = () => {
+  const out = {};
+  const walk = n => {
+    const key = String(n.key);
+    const m = /^(alpha|beta|gamma)/.exec(key);
+    if (n.type === "rect" && n.datum && m && !key.includes("hit"))
+      out[m[1]] ??= {fill: n.paint.fill, stroke: n.paint.stroke};
+    (n.children || []).forEach(walk);
+  };
+  walk(window.__viz._paintedScene.root);
+  return out;
+};
+
+/** Redraws the chart with `hover` and `active` set to the named series. */
+const interact = ([hover, active]) =>
+  new Promise(resolve => {
+    const pick = id => (id ? d => d.id === id : false);
+    window.__viz
+      .hover(pick(hover))
+      .active(pick(active))
+      .render(() => resolve());
+  });
+
+/** The resolved CSS `Highlight`, as a canvas chart paints it. */
+const highlightValue = () => {
+  const probe = document.createElement("span");
+  probe.style.color = "Highlight";
+  document.body.append(probe);
+  const value = getComputedStyle(probe).color;
+  probe.remove();
+  return value;
+};
+
+/** Draws a three-series LinePlot into `#viz`. */
+const drawLines = ([renderer]) =>
+  new Promise(resolve => {
+    const data = [];
+    for (const [k, id] of ["alpha", "beta", "gamma"].entries())
+      for (const x of [1, 2, 3]) data.push({id, x, y: k * 3 + x});
+    const viz = new window.d3plus.LinePlot()
+      .data(data)
+      .groupBy("id")
+      .x("x")
+      .y("y")
+      .lineLabels(false)
+      .renderer(renderer)
+      .duration(0)
+      .select("#viz");
+    window.__viz = viz;
+    viz.render(() => resolve());
+  });
+
+/** A LinePlot's series dashes and its legend's line swatches. */
+const lineSample = () => {
+  const lines = {};
+  const swatches = [];
+  const walk = (n, legend) => {
+    const inLegend = legend || n.key === "viz-legend";
+    if (inLegend && n.type === "line" && String(n.key).endsWith("::dash"))
+      swatches.push({
+        width: n.points[1][0] - n.points[0][0],
+        dash: (n.paint.strokeDasharray || []).join(","),
+        stroke: n.paint.stroke,
+      });
+    const stroke = n.paint && n.paint.stroke;
+    const series = n.datum && /^(alpha|beta|gamma)$/.test(n.key);
+    if (!inLegend && n.type === "path" && series && stroke !== "transparent")
+      lines[n.datum.id] = (n.paint.strokeDasharray || [])
+        .filter(v => v > 0)
+        .join(",");
+    (n.children || []).forEach(c => walk(c, inLegend));
+  };
+  walk(window.__viz._paintedScene.root, false);
+  return {lines, swatches};
+};
+
 for (const renderer of ["svg", "canvas"]) {
   it(`forced colors ${renderer}: paints the system colors, a texture per series`, async () => {
     const {page, errors, close} = await openPage(box);
@@ -153,6 +230,103 @@ for (const renderer of ["svg", "canvas"]) {
       const normal = await page.evaluate(sample);
       assert.strictEqual(normal.highContrast, false, "redrawn at normal");
       assert.notStrictEqual(normal.title, "#000000");
+      assert.deepStrictEqual(errors, []);
+    } finally {
+      await reset(page);
+      await close();
+    }
+  });
+}
+
+for (const renderer of ["svg", "canvas"]) {
+  it(`forced colors ${renderer}: hovered and active marks paint in highlight`, async () => {
+    const {page, errors, close} = await openPage(box);
+    try {
+      await page.emulateMedia({forcedColors: "active"});
+      await page.evaluate(draw, [renderer]);
+      const highlight =
+        renderer === "svg" ? "Highlight" : await page.evaluate(highlightValue);
+      const ink = renderer === "svg" ? "CanvasText" : null;
+      const before = await page.evaluate(bars);
+      assert.ok(!JSON.stringify(before).includes(highlight), "none at rest");
+
+      await page.evaluate(interact, ["beta", null]);
+      const hovered = await page.evaluate(bars);
+      assert.strictEqual(hovered.beta.stroke, highlight, "hovered outline");
+      assert.ok(
+        hovered.beta.fill.startsWith("pattern:") &&
+          hovered.beta.fill.includes(highlight),
+        "its texture drawn in highlight",
+      );
+      assert.notStrictEqual(hovered.gamma.stroke, highlight);
+      if (ink) assert.strictEqual(hovered.gamma.stroke, ink);
+
+      await page.evaluate(interact, [null, "alpha"]);
+      const active = await page.evaluate(bars);
+      assert.strictEqual(
+        active.alpha.fill,
+        highlight,
+        "the plain series fills",
+      );
+      assert.strictEqual(active.alpha.stroke, highlight);
+      assert.notStrictEqual(active.beta.stroke, highlight);
+      assert.deepStrictEqual(errors, []);
+    } finally {
+      await reset(page);
+      await close();
+    }
+  });
+
+  it(`forced colors ${renderer}: a line legend's swatches widen to show each dash`, async () => {
+    const {page, errors, close} = await openPage(box);
+    try {
+      await page.emulateMedia({forcedColors: "active"});
+      await page.evaluate(drawLines, [renderer]);
+      const {lines, swatches} = await page.evaluate(lineSample);
+      assert.strictEqual(swatches.length, 3, "one dashed line per entry");
+      for (const swatch of swatches)
+        assert.ok(swatch.width >= 32, `${swatch.width}px wide`);
+      assert.deepStrictEqual(
+        swatches.map(s => s.dash).sort(),
+        Object.values(lines).sort(),
+        "the same dashes as the chart's lines",
+      );
+      assert.strictEqual(new Set(swatches.map(s => s.dash)).size, 3);
+
+      await page.emulateMedia({forcedColors: "none"});
+      await page.waitForTimeout(600);
+      const normal = await page.evaluate(lineSample);
+      assert.strictEqual(normal.swatches.length, 0, "a plain swatch again");
+      assert.deepStrictEqual(errors, []);
+    } finally {
+      await reset(page);
+      await close();
+    }
+  });
+
+  it(`high contrast ${renderer}: series take the high-contrast palette, and a set color wins`, async () => {
+    const {page, errors, close} = await openPage(box);
+    try {
+      await page.emulateMedia({contrast: "more"});
+      await page.evaluate(draw, [renderer]);
+      const auto = await page.evaluate(bars);
+      assert.deepStrictEqual(
+        [auto.alpha.fill, auto.beta.fill, auto.gamma.fill],
+        ["#4059c7", "#a96309", "#57804a"],
+      );
+      await page.evaluate(draw, [renderer, {theme: "high-contrast-dark"}]);
+      const dark = await page.evaluate(bars);
+      assert.deepStrictEqual(
+        [dark.alpha.fill, dark.beta.fill, dark.gamma.fill],
+        ["#4e79fa", "#ea7a11", "#aae6b4"],
+      );
+      await page.evaluate(() => {
+        window.__viz.color(d => (d.id === "beta" ? "#ff00ff" : d.id)).render();
+      });
+      await page.waitForTimeout(300);
+      const set = await page.evaluate(bars);
+      assert.strictEqual(set.beta.fill, "#ff00ff", "a set color wins");
+      assert.strictEqual(set.alpha.fill, "#4e79fa");
       assert.deepStrictEqual(errors, []);
     } finally {
       await reset(page);

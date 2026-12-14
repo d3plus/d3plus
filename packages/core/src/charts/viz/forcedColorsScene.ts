@@ -1,8 +1,9 @@
 /**
     Repaints a chart's scene in a forced-colors palette: text and outlines in
     the palette's text color over its background color, gridlines in its gray,
-    the keyboard focus ring in its highlight, and the series the chart told
-    apart by color told apart by texture (filled marks) and dash (lines).
+    the keyboard focus ring and the hovered or active marks in its highlight,
+    and the series the chart told apart by color told apart by texture
+    (filled marks) and dash (lines, and a line legend's swatches).
 
     @module
 */
@@ -20,7 +21,7 @@ export interface ForcedPalette {
   canvasText: string;
   /** Gridlines and hidden legend entries (CSS `GrayText`). */
   grayText: string;
-  /** The focus ring and the timeline's selection (CSS `Highlight`). */
+  /** The focus ring, the timeline's selection, and hovered or active marks (CSS `Highlight`). */
   highlight: string;
 }
 
@@ -43,6 +44,8 @@ export interface ForcedSceneOptions {
   accent?: string;
   /** Paints a background behind the scene when it has none. */
   background?: boolean;
+  /** Picks out the hovered or active marks, painted in highlight. */
+  emphasized?: (node: SceneNode) => boolean;
 }
 
 /** The textures filled series take, in order; the first is a plain outline. */
@@ -70,6 +73,12 @@ export const FORCED_DASHES: number[][] = [
   [1, 5],
   [16, 4],
 ];
+
+/**
+    The width a line legend's swatch takes under forced colors: a full
+    period of the longest dash (27px) and then some.
+*/
+export const FORCED_LINE_SWATCH = 32;
 
 /** A fresh, empty series memo. */
 export function forcedSeriesMemo(): ForcedSeriesMemo {
@@ -111,16 +120,25 @@ function indexOf(map: Map<string, number>, key: string): number {
 
 /**
     The fill token for the `index`th series texture in a palette: the plain
-    background for the first, then textures drawn in the text color.
+    background for the first, then textures drawn in the text color. A
+    `lit` (hovered or active) mark takes the highlight in place of the text
+    color, and fills the first solid.
 */
-export function forcedTexture(index: number, palette: ForcedPalette): string {
+export function forcedTexture(
+  index: number,
+  palette: ForcedPalette,
+  lit = false,
+): string {
   const spec = FORCED_TEXTURES[index % FORCED_TEXTURES.length];
-  if (!spec) return palette.canvas;
+  if (!spec) return lit ? palette.highlight : palette.canvas;
+  const ink = lit ? palette.highlight : palette.canvasText;
   const key = textureKey(
     {...spec},
     () => palette.canvas,
-    () => palette.canvasText,
-    {strokeWidth: 1},
+    () => ink,
+    {
+      strokeWidth: 1,
+    },
   );
   return key ? `pattern:${key}` : palette.canvas;
 }
@@ -143,9 +161,14 @@ const DATA_GROUPS = new Set([
   "viz-colorScale",
 ]);
 
-/** A data mark's paint: its series texture or dash, outlined in text color. */
+/**
+    A data mark's paint: its series texture or dash, outlined in text color,
+    or in highlight while hovered or active.
+*/
 function dataPaint(node: SceneNode, p: Paint, opts: ForcedSceneOptions): Paint {
   const {palette, memo} = opts;
+  const lit = opts.emphasized?.(node) ?? false;
+  const ink = lit ? palette.highlight : palette.canvasText;
   const out: Paint = {...p};
   if (shows(p.fill)) {
     const key = paintColor(p.fill);
@@ -153,13 +176,15 @@ function dataPaint(node: SceneNode, p: Paint, opts: ForcedSceneOptions): Paint {
     out.fill = hidden
       ? palette.canvas
       : p.fill.startsWith("gradient:")
-        ? palette.canvas
-        : forcedTexture(indexOf(memo.fills, key), palette);
-    out.stroke = hidden ? palette.grayText : palette.canvasText;
-    out.strokeWidth = Math.max(1, p.strokeWidth ?? 0);
+        ? lit
+          ? palette.highlight
+          : palette.canvas
+        : forcedTexture(indexOf(memo.fills, key), palette, lit);
+    out.stroke = hidden ? palette.grayText : ink;
+    out.strokeWidth = Math.max(lit ? 2 : 1, p.strokeWidth ?? 0);
     out.strokeOpacity = 1;
   } else if (shows(p.stroke)) {
-    out.stroke = palette.canvasText;
+    out.stroke = ink;
     const ownDash = p.strokeDasharray?.some(v => v > 0);
     if (node.interactive !== false && !ownDash) {
       const dash = forcedDash(indexOf(memo.strokes, paintColor(p.stroke)));
@@ -167,6 +192,53 @@ function dataPaint(node: SceneNode, p: Paint, opts: ForcedSceneOptions): Paint {
     }
   }
   return out;
+}
+
+/** Whether a node draws part of a legend entry's Line glyph. */
+function lineSwatch(node: SceneNode): boolean {
+  const datum = node.datum as {shape?: unknown} | undefined;
+  return node.interactionGroup === "legend" && datum?.shape === "Line";
+}
+
+/**
+    A line legend entry's glyph: its stroke drawn as a line in its series'
+    dash, and no dot over it.
+*/
+function lineSwatchNode(
+  node: SceneNode,
+  p: Paint,
+  opts: ForcedSceneOptions,
+): SceneNode {
+  if (node.type === "circle")
+    return {...node, paint: {...p, fill: "none", stroke: "none"}};
+  if (node.type !== "rect" || !shows(p.fill)) return node;
+  const {palette} = opts;
+  const key = paintColor(p.fill);
+  const hidden = opts.hidden && key === paintColor(opts.hidden);
+  const dash = hidden ? [] : forcedDash(indexOf(opts.memo.strokes, key));
+  const lit = opts.emphasized?.(node) ?? false;
+  const y = node.y + node.height / 2;
+  return {
+    type: "line",
+    key: `${node.key}::dash`,
+    points: [
+      [node.x, y],
+      [node.x + node.width, y],
+    ],
+    ...(node.transform ? {transform: node.transform} : {}),
+    datum: node.datum,
+    ...(node.aria ? {aria: node.aria} : {}),
+    interactionGroup: node.interactionGroup,
+    paint: {
+      stroke: hidden
+        ? palette.grayText
+        : lit
+          ? palette.highlight
+          : palette.canvasText,
+      strokeWidth: 2,
+      ...(dash.length ? {strokeDasharray: dash} : {}),
+    },
+  };
 }
 
 /** A chrome node's paint: backgrounds and text in the palette's pair. */
@@ -233,6 +305,7 @@ function repaint(
     return {...node, paint};
   }
   const mark = zone === "data" && node.datum !== undefined;
+  if (mark && lineSwatch(node)) return lineSwatchNode(node, p, opts);
   const paint = mark ? dataPaint(node, p, opts) : chromePaint(node, p, opts);
   return {...node, paint} as SceneNode;
 }

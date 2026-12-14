@@ -277,6 +277,22 @@ function nodeMatches(node: SceneNode, predicate: Predicate): boolean | null {
 }
 
 /**
+    A test for the marks the pointer rests on (`hover`) or the user picked
+    (`active`), or undefined when neither is set.
+    @param viz The chart.
+*/
+export function emphasizedMarks(
+  viz: VizInstance,
+): ((node: SceneNode) => boolean) | undefined {
+  const picks: Predicate[] = [];
+  for (const f of [viz._hover, viz._active])
+    if (typeof f === "function") picks.push(f as Predicate);
+  if (!picks.length) return undefined;
+  return node =>
+    MARK_TYPES.has(node.type) && picks.some(p => nodeMatches(node, p) === true);
+}
+
+/**
     The rows of a matched multi-point mark's `points` that `predicate`
     matches. A mark with a datum of its own (a Line or Area, whose datum is
     its points' merged aggregate) matched as a whole, so it gives every

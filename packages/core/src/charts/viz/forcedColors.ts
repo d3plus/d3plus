@@ -8,6 +8,7 @@
 
 import type {Scene} from "@d3plus/render";
 
+import {emphasizedMarks} from "./interactionOpacity.js";
 import {forcedColorsScene, forcedSeriesMemo} from "./forcedColorsScene.js";
 import type {ForcedPalette} from "./forcedColorsScene.js";
 import type {VizInstance} from "./vizTypes.js";
@@ -158,5 +159,6 @@ export function applyForcedColors(viz: VizInstance, scene: Scene): Scene {
     hidden: hiddenFill(viz),
     accent: viz._theme?.accent,
     background: !viz._tileGroup,
+    emphasized: emphasizedMarks(viz),
   });
 }
