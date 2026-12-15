@@ -547,7 +547,8 @@ export const geomapDef: ChartDefinition = {
     /**
         How the `regionLabels` look: `fontSize`, `fontWeight`, `fontFamily`,
         `fontColor` (defaults to the color that reads on each region's
-        fill), `padding`, `label` (a `(d, i)` accessor for each name), and
+        fill), `padding`, `label` (a `(d, i)` accessor for each name: a
+        shape without data passes `{id, feature, properties}`), and
         `curved` (`false` keeps every name straight).
         @type {RegionLabelConfig}
     */

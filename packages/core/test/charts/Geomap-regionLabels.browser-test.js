@@ -167,3 +167,23 @@ it("Geomap: region labels keep clear of an inset colorScale", async () => {
       `a name clear of the inset: ${JSON.stringify(b)} vs ${JSON.stringify(inset)}`,
     );
 });
+
+it("Geomap: regionLabelConfig.label names shapes without data from their feature", async () => {
+  const r = await page(
+    `${TOPO}
+    const chart = new d3plus.Geomap()
+      .topojson(topo).tiles(false).legend(false)
+      .data([{id: "west", name: "Westland"}])
+      .groupBy("id")
+      .regionLabels(true)
+      .regionLabelConfig({label: d => (d.properties ? (d.properties.name || d.properties.NAME) + " (no data)" : d.name)});
+    await done(chart);
+    await settle();
+    return labels(chart).map(e => e.n.lines.map(l => l.text).join(" ")).sort();`,
+  );
+  assert.deepStrictEqual(r, [
+    "East Feature (no data)",
+    "Southland (no data)",
+    "Westland",
+  ]);
+});

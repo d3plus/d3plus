@@ -240,6 +240,30 @@ it("regionName: the label for a region with data, the feature's name property wi
     "Iowa",
   );
   assert.strictEqual(regionName(viz, feature({iso: "CL"})), null);
+  // A label accessor is called for shapes without data too.
+  const seen = [];
+  const label = (d, i) => {
+    seen.push([d, i]);
+    return d.properties ? `${d.properties.iso}-${d.id}` : d.name;
+  };
+  assert.strictEqual(regionName(viz, feature({iso: "CL"}), label), "CL-f");
+  const [d] = seen[0];
+  assert.deepStrictEqual(Object.keys(d).sort(), [
+    "feature",
+    "id",
+    "properties",
+  ]);
+  assert.ok(!("data" in d), "no data row");
+  assert.strictEqual(
+    regionName(viz, feature({name: "Chile"}), () => ""),
+    null,
+    "an empty name from the accessor leaves it unnamed",
+  );
+  assert.strictEqual(
+    regionName(viz, feature({name: "Chile"}), d => d.Country.toUpperCase()),
+    null,
+    "an accessor written for rows that throws leaves it unnamed",
+  );
   assert.deepStrictEqual(FEATURE_NAME_KEYS, ["name", "NAME", "Name"]);
 });
 

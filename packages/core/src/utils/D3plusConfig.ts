@@ -1271,7 +1271,14 @@ export interface RegionLabelConfig {
   fontSize?: number;
   /** Font weight. Defaults to `600`. */
   fontWeight?: number | string;
-  /** Each name of a region with data, as a `(d, i)` accessor. Defaults to the chart's label for the region. */
+  /**
+      Each region's name, as a `(d, i)` accessor. A region with data passes
+      its row; a shape without data passes `{id, feature, properties}` (its
+      topojson id, feature, and the feature's properties), with no row. A
+      name that is empty, or an accessor that throws, leaves the region
+      unnamed. Defaults to the chart's label for a region with data, and to
+      the feature's `name` (or `NAME`, `Name`) property for one without.
+  */
   label?: (d: DataPoint, i: number) => string | false;
   /** Line height of a name wrapped onto two lines, in pixels. Defaults to 1.3 times `fontSize`. */
   lineHeight?: number;

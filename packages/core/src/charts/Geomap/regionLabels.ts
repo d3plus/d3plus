@@ -186,9 +186,11 @@ function textColor(
 export const FEATURE_NAME_KEYS = ["name", "NAME", "Name"];
 
 /**
-    A region's name: for a region with data, `regionLabelConfig.label` or
-    the chart's label; for a feature without data, its first
-    `FEATURE_NAME_KEYS` property. Null when it has none.
+    A region's name: `regionLabelConfig.label` when set (for a feature
+    without data, called with `{id, feature, properties}` in place of a
+    row, and no name when it throws), else the chart's label for a region
+    with data and the first `FEATURE_NAME_KEYS` property for a feature
+    without. Null when it has none.
     @param viz The Geomap.
     @param node The region's path.
     @param label The `regionLabelConfig.label` accessor, if any.
@@ -199,18 +201,24 @@ export function regionName(
   label: unknown,
 ): string | null {
   const datum = node.datum as DataPoint;
+  const i = num(node.index, 0);
   let raw: unknown;
   if (bareFeature(node)) {
-    const props = (datum.feature as {properties?: Record<string, unknown>})
-      .properties;
-    raw = FEATURE_NAME_KEYS.map(k => props?.[k]).find(
-      v => typeof v === "string" && v.trim(),
-    );
-  } else {
-    const i = num(node.index, 0);
+    const feature = datum.feature as {properties?: Record<string, unknown>};
+    const properties = feature.properties ?? {};
+    if (typeof label === "function") {
+      try {
+        raw = label({id: datum.id, feature, properties}, i);
+      } catch {
+        raw = null;
+      }
+    } else
+      raw = FEATURE_NAME_KEYS.map(k => properties[k]).find(
+        v => typeof v === "string" && v.trim(),
+      );
+  } else
     raw =
       typeof label === "function" ? label(datum, i) : viz._drawLabel(datum, i);
-  }
   if (raw === undefined || raw === null || raw === false) return null;
   const text = `${raw}`.trim();
   return text ? text : null;
