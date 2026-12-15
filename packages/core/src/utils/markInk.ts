@@ -1,6 +1,9 @@
+import {interpolateRgb} from "d3-interpolate";
+
 import {colorContrast, type ColorDefaults} from "@d3plus/color";
 
 import type {ResolvedTheme} from "./theme.js";
+import {contrastBetween} from "./themeHighContrastColors.js";
 
 /** The text colors a label on a mark picks between under high contrast. */
 export const HIGH_CONTRAST_INK: Readonly<
@@ -51,4 +54,29 @@ export function seriesLabelInk(
   color: string,
 ): string {
   return host._theme?.highContrast ? host._theme.text : color;
+}
+
+/** The contrast quieter text keeps against its background under high contrast. */
+export const MUTED_CONTRAST = 7;
+
+/**
+    Quieter text: `ink` mixed toward `background` by `1 - share`. Under high
+    contrast, the mix stops short wherever it would fall below 7:1.
+    @param host The chart drawing the text.
+    @param background The color behind the text.
+    @param ink The full text color.
+    @param share How much of `ink` the mix keeps, from 0 to 1.
+*/
+export function mutedInk(
+  host: Pick<InkHost, "_theme">,
+  background: string,
+  ink: string,
+  share: number,
+): string {
+  const mix = interpolateRgb(background, ink);
+  if (!host._theme?.highContrast) return mix(share);
+  let k = share;
+  while (k < 1 && contrastBetween(mix(k), background) < MUTED_CONTRAST)
+    k = Math.min(1, k + 0.01);
+  return mix(k);
 }

@@ -4,11 +4,15 @@ import assert from "assert";
 import {colorContrast, colorDefaults} from "@d3plus/color";
 import {
   HIGH_CONTRAST_INK,
+  MUTED_CONTRAST,
   markInk,
+  mutedInk,
   seriesLabelInk,
   textOn,
 } from "../../src/utils/markInk.ts";
 import {resolveTheme} from "../../src/utils/theme.ts";
+import {contrastBetween} from "../../src/utils/themeHighContrastColors.ts";
+import {interpolateRgb} from "d3-interpolate";
 
 const host = (theme, defaults = {...colorDefaults}) => ({
   _theme: theme,
@@ -125,5 +129,40 @@ describe("seriesLabelInk", () => {
       seriesLabelInk({_theme: resolveTheme("high-contrast-dark")}, "#4e79fa"),
       "#ffffff",
     );
+  });
+});
+
+describe("mutedInk", () => {
+  it("outside high contrast, is the plain mix", () => {
+    for (const theme of [
+      undefined,
+      resolveTheme("light"),
+      resolveTheme("dark"),
+    ])
+      for (const share of [0.3, 0.68, 0.75])
+        assert.strictEqual(
+          mutedInk({_theme: theme}, "#ffffff", "#495057", share),
+          interpolateRgb("#ffffff", "#495057")(share),
+        );
+  });
+
+  it("under high contrast, keeps a mix that already clears 7:1", () => {
+    const hc = {_theme: resolveTheme("high-contrast")};
+    assert.strictEqual(
+      mutedInk(hc, "#ffffff", "#000000", 0.75),
+      interpolateRgb("#ffffff", "#000000")(0.75),
+    );
+  });
+
+  it("under high contrast, stops a lighter mix at 7:1", () => {
+    for (const [name, bg, ink] of [
+      ["high-contrast", "#ffffff", "#000000"],
+      ["high-contrast-dark", "#000000", "#ffffff"],
+    ]) {
+      const out = mutedInk({_theme: resolveTheme(name)}, bg, ink, 0.3);
+      const ratio = contrastBetween(out, bg);
+      assert.ok(ratio >= MUTED_CONTRAST, `${name}: ${ratio}`);
+      assert.ok(ratio < 8, `${name}: still quieter (${ratio})`);
+    }
   });
 });

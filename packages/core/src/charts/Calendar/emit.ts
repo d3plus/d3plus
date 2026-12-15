@@ -23,7 +23,7 @@ import type {CalendarCellDatum, CalendarLabelStyle} from "./applyLayout.js";
 import {cellCornerRadius} from "./calendarGrid.js";
 import type {CalendarLabel, CalendarLayoutResult} from "./calendarLayout.js";
 import {pairLabels} from "../features/labelLayering.js";
-import {textOn} from "../../utils/markInk.js";
+import {mutedInk, textOn} from "../../utils/markInk.js";
 
 /** The colors Calendar draws its chrome in when the config leaves them unset. */
 export interface CalendarPalette {
@@ -35,6 +35,9 @@ export interface CalendarPalette {
   text: string;
 }
 
+/** How much of the ink the Calendar's labels keep. */
+const CALENDAR_TEXT_SHARE = 0.75;
+
 /**
     Chrome colors read against the chart's background, so they hold up on
     light and dark themes: empty days are a faint tint of the contrasting
@@ -45,7 +48,11 @@ export function calendarPalette(
   ink: string,
 ): CalendarPalette {
   const mix = interpolateRgb(background, ink);
-  return {empty: mix(0.09), outline: mix(0.45), text: mix(0.75)};
+  return {
+    empty: mix(0.09),
+    outline: mix(0.45),
+    text: mix(CALENDAR_TEXT_SHARE),
+  };
 }
 
 /** A row's `colorScale` value, when a `colorScale` is set and gives it a finite number. */
@@ -206,7 +213,7 @@ export const calendarEmit: ChartEmit = pairLabels(({viz, shapeData}) => {
   const background = chartBackground(viz);
   const ink = textOn(viz, background);
   const palette = calendarPalette(background, ink);
-  const text = viz._theme?.highContrast ? ink : palette.text;
+  const text = mutedInk(viz, background, ink, CALENDAR_TEXT_SHARE);
   const sc = shapeConfigFor(viz, "Rect");
   const size = layout.fit.cell;
   const padding = Math.min(

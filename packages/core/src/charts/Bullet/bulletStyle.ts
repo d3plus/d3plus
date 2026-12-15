@@ -13,7 +13,7 @@ import {chartBackground} from "../viz/backgroundInk.js";
 import type {GaugeBand} from "../Gauge/gaugeGeometry.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {bandShades} from "./bulletGeometry.js";
-import {textOn} from "../../utils/markInk.js";
+import {mutedInk, textOn} from "../../utils/markInk.js";
 
 /** Resolved colors and fonts for a Bullet's bands, axes, and labels. */
 export interface BulletStyle {
@@ -25,7 +25,7 @@ export interface BulletStyle {
   tickStroke: string;
   tickStrokeWidth: number;
   fontColor: string;
-  /** The sub-label's quieter color (the label's own under high contrast). */
+  /** The sub-label's quieter color (at least 7:1 under high contrast). */
   mutedColor: string;
   fontFamily: string;
   tickFontSize: number;
@@ -68,9 +68,7 @@ export function bulletStyle(
     tickStroke: resolveAccessor<string>(sc.stroke, d, i) ?? mix(0.55),
     tickStrokeWidth: resolveAccessor<number>(sc.strokeWidth, d, i) ?? 1,
     fontColor,
-    mutedColor: viz._theme?.highContrast
-      ? fontColor
-      : interpolateRgb(background, fontColor)(0.68),
+    mutedColor: mutedInk(viz, background, fontColor, 0.68),
     fontFamily: fontFamilyStringify(family),
     tickFontSize: typeof size === "number" && size > 0 ? size : TICK_FONT_SIZE,
     tickFormat: v => `${tickFormat(v)}`,
