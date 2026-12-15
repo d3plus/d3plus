@@ -16,6 +16,7 @@ import {resolveAccessor, userLabelConfig} from "../features/emitHelpers.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type {CartogramRegion, CartogramShape} from "./cartogramLayout.js";
 import {rowIndex} from "../features/rowIndex.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** A region drawn in the cartogram, with its row and its index among the regions. */
 interface Labeled {
@@ -103,7 +104,7 @@ export function cartogramLabels(
         const fill = fillOf(rec.data as DataPoint);
         return colorContrast(
           typeof fill === "string" ? fill : "rgb(255, 255, 255)",
-          viz.schema.colorDefaults,
+          markInk(viz),
         );
       },
       fontMax: options.fontMax ?? 24,

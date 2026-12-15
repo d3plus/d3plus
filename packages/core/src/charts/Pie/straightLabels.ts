@@ -22,6 +22,7 @@ import {
   wrapWidths,
 } from "./straightLayout.js";
 import type {StraightLabelLayout} from "./straightLayout.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** What placing the straight labels needs. */
 export interface StraightLabelInputs {
@@ -100,7 +101,7 @@ export function pieStraightLabels(inputs: StraightLabelInputs): SceneNode[] {
         );
         return colorContrast(
           typeof fill === "string" ? fill : "rgb(255, 255, 255)",
-          viz.schema.colorDefaults,
+          markInk(viz),
         );
       },
       textAnchor: "middle",

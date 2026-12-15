@@ -14,6 +14,7 @@ import type {GroupNode, SceneNode} from "@d3plus/render";
 
 import {inkText} from "../../utils/themeInk.js";
 import type ColorScale from "./ColorScale.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** A style value: a constant, or a function of the hovered value. */
 type Style<T> = T | ((value: number) => T);
@@ -255,8 +256,7 @@ function badgeNode(
   const weight = style(c.fontWeight, value) ?? 400;
   const pad = style(c.padding, value) ?? 3;
   const fill = style(c.fill, value) ?? mark.color;
-  const ink =
-    style(c.fontColor, value) ?? colorContrast(fill, cs.schema.colorDefaults);
+  const ink = style(c.fontColor, value) ?? colorContrast(fill, markInk(cs));
   const width = textWidth(text, {
     "font-family": family,
     "font-size": size,

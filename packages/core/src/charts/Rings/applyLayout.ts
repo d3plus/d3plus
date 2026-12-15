@@ -27,6 +27,7 @@ import {ringsSegmentsD, spokeReach} from "./ringsCurves.js";
 import {buildRingsEdges, placeRingsNodes} from "./ringsPlacement.js";
 import type {RingsEdge, RingsNode} from "./ringsGraph.js";
 import {backgroundInk} from "../viz/backgroundInk.js";
+import {markInk} from "../../utils/markInk.js";
 
 interface RScale {
   (v: number): number;
@@ -201,7 +202,7 @@ function publishRingsCtx(
           );
           return colorContrast(
             typeof fill === "string" ? fill : "rgb(255, 255, 255)",
-            v.schema.colorDefaults,
+            markInk(v),
           );
         }
         return backgroundInk(v);

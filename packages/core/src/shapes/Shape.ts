@@ -25,6 +25,7 @@ import {interactionPoints} from "./interactionPoints.js";
 import {paintStandalone} from "./shapeStandalone.js";
 import {textureKey} from "./textureKey.js";
 import type {BaseShapeConfig} from "./shapeConfig.js";
+import {markInk} from "../utils/markInk.js";
 
 /** Coerces a value to a finite number, or undefined. @private */
 export function numOrUndef(v: unknown): number | undefined {
@@ -205,10 +206,7 @@ export default class Shape extends BaseClass {
     // etc. rely on this. Bar overrides to "middle" in its constructor.
     this.schema.labelConfig = {
       fontColor: (d: DataPoint, i: number) =>
-        colorContrast(
-          this.schema.fill(d, i) as string,
-          this.schema.colorDefaults,
-        ),
+        colorContrast(this.schema.fill(d, i) as string, markInk(this)),
       // Fade labels with their shape's opacity (e.g. an axis tick label hides
       // when `shapeConfig.opacity` is 0). Reads `this.schema.opacity` live —
       // like `fontColor` reads `fill` — which unwraps nested label data.

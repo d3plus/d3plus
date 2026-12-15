@@ -32,6 +32,7 @@ import type {PartitionFillable} from "../partition/shade.js";
 import type {SunburstNode} from "./partition.js";
 import type {SunburstGhost} from "./applyLayout.js";
 import {pairLabels} from "../features/labelLayering.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** The polar geometry of one node, padded per the `padAngle`/`padPixel` config. */
 export function sunburstArcGeometry(
@@ -137,10 +138,7 @@ function sunburstLabels(
   });
   const labeled = nodes.filter(n => boxes.has(n));
   const contrast = (node: SunburstNode | undefined) =>
-    colorContrast(
-      (node && fillOf(node)) ?? "rgb(255, 255, 255)",
-      viz.schema.colorDefaults,
-    );
+    colorContrast((node && fillOf(node)) ?? "rgb(255, 255, 255)", markInk(viz));
 
   const labelNodes = emitLabels({
     data: labeled as unknown as DataPoint[],

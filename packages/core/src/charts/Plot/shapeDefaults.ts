@@ -27,6 +27,7 @@ import {legibleOn} from "../../utils/themeInk.js";
 import {themed} from "../../utils/theme.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {outlierAria} from "./outlierTooltip.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** Builds the `Area` shape config; `self` is the Plot instance. */
 function areaConfig(self: VizInstance) {
@@ -117,7 +118,7 @@ function barLabelConfig() {
           (typeof this.schema.shapeConfig.fill === "function"
             ? this.schema.shapeConfig.fill(d, i)
             : this.schema.shapeConfig.fill),
-        this.schema.colorDefaults,
+        markInk(this),
       );
     },
     fontStroke(this: VizInstance, d: DataPoint, i: number) {

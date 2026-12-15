@@ -34,6 +34,7 @@ import type {GeoClusterState} from "./pointClusterLayout.js";
 import {rerouteFlowLinks} from "./pointClusterLinks.js";
 import {AGGREGATE_INDEX, rowIndex} from "../features/rowIndex.js";
 import {pointSizeOf} from "./pointAccessors.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** The key prefixes of the nodes a clustered draw owns (see `emitClusterScene`). */
 export const CLUSTER_SCENE_KEYS = /^geomap-(link|point|cluster|spider|label)-/;
@@ -238,9 +239,7 @@ export function bubbleNodes(
     `${key}-label`,
     formatAbbreviate(node.leaves.length, viz.schema.locale),
     R * 2 - 4 - (mixed ? CLUSTER_HALO * 2 : 0),
-    mixed
-      ? backgroundInk(viz)
-      : colorContrast(fill ?? "#fff", viz.schema.colorDefaults),
+    mixed ? backgroundInk(viz) : colorContrast(fill ?? "#fff", markInk(viz)),
   );
   out.push({
     ...label,
