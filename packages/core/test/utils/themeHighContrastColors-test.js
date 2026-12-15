@@ -14,6 +14,7 @@ import {
 } from "../../src/utils/themeHighContrastColors.ts";
 
 const SURFACES = {light: "#ffffff", dark: "#000000"};
+const SECOND_RING_CAP = {light: 12, dark: 17};
 
 describe("highContrastScheme", () => {
   for (const mode of ["light", "dark"]) {
@@ -65,7 +66,15 @@ describe("highContrastScheme", () => {
         pairs: "all",
       }).checks.find(c => c.name === "CVD separation");
       const worst = Number(/ΔE ([\d.]+)/.exec(all.detail)[1]);
-      assert.ok(worst >= 12, `all sixteen apart: ${all.detail}`);
+      assert.ok(worst >= 11, `all sixteen apart: ${all.detail}`);
+    });
+
+    it(`${mode}: the second ring stays under ${SECOND_RING_CAP[mode]}:1, no near-black or near-white`, () => {
+      for (const c of palette.slice(8))
+        assert.ok(
+          contrastRatio(c, surface) <= SECOND_RING_CAP[mode],
+          `${c}: ${contrastRatio(c, surface)}`,
+        );
     });
   }
 

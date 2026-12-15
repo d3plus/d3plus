@@ -9,8 +9,9 @@ import type {ColorDefaults} from "@d3plus/color";
     protanopia, deuteranopia, and tritanopia (worst pair ΔE 21 on white and
     29 on black among the first eight, against 12 for the default palette).
     Slots nine and up are a second ring of new hues, one in each gap between
-    the first ring's, spread the same way (worst pair across all sixteen
-    ΔE 12 on white and 17 on black).
+    the first ring's, spread the same way with no near-black or near-white
+    (at most 12:1 on white and 17:1 on black; worst pair across all sixteen
+    ΔE 11.7 on white and 16.3 on black).
 */
 export const highContrastScheme: Readonly<{
   light: readonly string[];
@@ -26,14 +27,14 @@ export const highContrastScheme: Readonly<{
     "#6a3660", // plum
     "#4e4200", // olive
     // second ring: a hue between each pair of the first's
-    "#5143f4", // violet
-    "#875f24", // ochre
-    "#207467", // jade
-    "#70422c", // umber
-    "#4b0d5e", // grape
-    "#00263d", // midnight
-    "#510824", // wine
-    "#182801", // moss
+    "#352bad", // indigo
+    "#8e6b2d", // ochre
+    "#347465", // jade
+    "#5a2c1b", // umber
+    "#5d1c5f", // grape
+    "#185d84", // marine
+    "#ae2556", // crimson
+    "#505d2b", // moss
   ]),
   dark: Object.freeze([
     "#4e79fa", // blue
@@ -45,14 +46,14 @@ export const highContrastScheme: Readonly<{
     "#b16c85", // rose
     "#e5dd7b", // sand
     // second ring: a hue between each pair of the first's
-    "#888df2", // periwinkle
-    "#f9c34b", // gold
-    "#acfbee", // aqua
-    "#cc8e81", // clay
-    "#b68bb7", // orchid
-    "#74b7f3", // sky
-    "#d9a5b1", // blush
-    "#b7bd74", // lichen
+    "#8693f8", // periwinkle
+    "#d5b37a", // sand
+    "#97e7d5", // aqua
+    "#c75313", // rust
+    "#c28cb7", // orchid
+    "#77b5ed", // sky
+    "#d6979e", // blush
+    "#c5f11e", // chartreuse
   ]),
 });
 
