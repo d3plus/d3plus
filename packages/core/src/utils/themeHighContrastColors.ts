@@ -8,9 +8,9 @@ import type {ColorDefaults} from "@d3plus/color";
     spread to keep every pair apart in CIELAB under normal vision,
     protanopia, deuteranopia, and tritanopia (worst pair ΔE 21 on white and
     29 on black among the first eight, against 12 for the default palette).
-    Slots nine and up are a second ring of the same hues, each at least 0.1
-    OKLCH lightness from its first-ring hue (worst pair across all sixteen
-    ΔE 12 on white and 15 on black).
+    Slots nine and up are a second ring of new hues, one in each gap between
+    the first ring's, spread the same way (worst pair across all sixteen
+    ΔE 12 on white and 17 on black).
 */
 export const highContrastScheme: Readonly<{
   light: readonly string[];
@@ -25,15 +25,15 @@ export const highContrastScheme: Readonly<{
     "#2d7ea1", // teal
     "#6a3660", // plum
     "#4e4200", // olive
-    // second ring
-    "#111f8f", // navy
-    "#6d3f29", // brown
-    "#102e04", // forest
-    "#86585a", // rosewood
-    "#7b69c1", // violet
-    "#005f84", // deep teal
-    "#451d33", // aubergine
-    "#776929", // khaki
+    // second ring: a hue between each pair of the first's
+    "#5143f4", // violet
+    "#875f24", // ochre
+    "#207467", // jade
+    "#70422c", // umber
+    "#4b0d5e", // grape
+    "#00263d", // midnight
+    "#510824", // wine
+    "#182801", // moss
   ]),
   dark: Object.freeze([
     "#4e79fa", // blue
@@ -44,15 +44,15 @@ export const highContrastScheme: Readonly<{
     "#7adff5", // cyan
     "#b16c85", // rose
     "#e5dd7b", // sand
-    // second ring
-    "#9ab5f5", // periwinkle
-    "#af600a", // amber
-    "#45914f", // green
-    "#d69190", // salmon
-    "#ae8bfd", // lilac
-    "#69a0bc", // steel blue
-    "#e5b2c2", // pink
-    "#c0b272", // khaki
+    // second ring: a hue between each pair of the first's
+    "#888df2", // periwinkle
+    "#f9c34b", // gold
+    "#acfbee", // aqua
+    "#cc8e81", // clay
+    "#b68bb7", // orchid
+    "#74b7f3", // sky
+    "#d9a5b1", // blush
+    "#b7bd74", // lichen
   ]),
 });
 

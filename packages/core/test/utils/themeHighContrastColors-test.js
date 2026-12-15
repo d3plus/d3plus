@@ -43,15 +43,22 @@ describe("highContrastScheme", () => {
       assert.ok(worst > baseline, `${worst} vs the default's ${baseline}`);
     });
 
-    it(`${mode}: the second ring takes the first's hues at a second lightness`, () => {
-      for (let i = 0; i < 8; i++) {
-        const a = colorToOklch(palette[i]);
-        const b = colorToOklch(palette[i + 8]);
-        assert.ok(
-          Math.abs(a.l - b.l) >= 0.1,
-          `${palette[i]} vs ${palette[i + 8]}`,
+    it(`${mode}: the second ring puts a new hue in each gap between the first's`, () => {
+      const hue = c => ((colorToOklch(c).h % 360) + 360) % 360;
+      const first = palette
+        .slice(0, 8)
+        .map(hue)
+        .sort((x, y) => x - y);
+      const second = palette.slice(8).map(hue);
+      const gaps = first.map((h, i) => [h, first[(i + 1) % 8]]);
+      const inGap = (h, [from, to]) =>
+        from < to ? h > from && h < to : h > from || h < to;
+      for (const gap of gaps)
+        assert.strictEqual(
+          second.filter(h => inGap(h, gap)).length,
+          1,
+          `one second-ring hue between ${gap.map(Math.round).join("° and ")}°`,
         );
-      }
       const all = colorValidate([...palette], {
         mode,
         surface,
