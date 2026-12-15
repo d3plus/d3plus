@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>PieMatrix</title>
+    <meta
+      name="description"
+      content="A pie matrix and a ring matrix: each cell a pie or donut glyph of exports by category."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+    <style>
+      .chart {
+        height: 520px;
+        width: 560px;
+        display: inline-block;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="chart" id="pie"></div>
+    <div class="chart" id="ring"></div>
+    <script>
+      const base = {
+        column: "Year",
+        data: "./trade-mix.json",
+        groupBy: ["Country", "Year", "Category"],
+        depth: 1,
+        row: "Country",
+        size: "Exports",
+      };
+
+      new d3plus.Matrix()
+        .config({
+          ...base,
+          select: "#pie",
+          shape: "Pie",
+          title: "Pie matrix",
+        })
+        .render();
+
+      new d3plus.BubbleMatrix()
+        .config({
+          ...base,
+          rowSort: "total",
+          select: "#ring",
+          shape: "Donut",
+          title: "Ring matrix, rows by total",
+        })
+        .render();
+    </script>
+  </body>
+</html>

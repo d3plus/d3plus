@@ -28,6 +28,12 @@ import {insetFrame, insetOrient, isInsetPending} from "./insetState.js";
 import {linkLegendEmpty} from "../viz/linkLegend.js";
 import type {InsetOrient} from "./insetState.js";
 import {legendCategories, legendMergesIds} from "./legendCategory.js";
+import {
+  glyphLegendOrder,
+  isGlyphShape,
+  legendEntryIds,
+} from "../glyph/glyphData.js";
+import type {GlyphViz} from "../glyph/glyphData.js";
 import {legendKeys, legendRows} from "./legendKeys.js";
 import type {LegendEntry} from "./legendCategory.js";
 import {chartBackground} from "../viz/backgroundInk.js";
@@ -64,9 +70,11 @@ export function buildLegendData(viz: VizInstance): LegendData {
   const legendKey = (d: DataPoint, i: number): string =>
     keyOf(d, i, colorOf(d, i));
 
-  // A legend set to a constant false never shows, so it needs no entries.
+  // A legend set to a constant false never shows, so it needs no entries,
+  // unless its order places glyph wedges.
   const never = constantValue(viz.schema.legend);
-  if (never && !never.value && !targetLegendShown(viz))
+  const glyphs = (viz as GlyphViz)._glyphKey !== undefined;
+  if (never && !never.value && !targetLegendShown(viz) && !glyphs)
     return {legendData: [], legendKey, getAttr};
 
   const rollupData = legendRows(viz);
@@ -115,6 +123,8 @@ export function buildLegendData(viz: VizInstance): LegendData {
   legendData.sort(
     (a, b) => bucket(a) - bucket(b) || viz.schema.legendSort(a, b),
   );
+  // Every glyph draws its wedges in the legend's order.
+  if (glyphs) (viz as GlyphViz)._glyphOrder = glyphLegendOrder(legendData);
 
   return {legendData, legendKey, getAttr};
 }
@@ -179,8 +189,7 @@ export function paintLegend(
   // Hidden entries, and those a link group's filter left with no rows,
   // draw faded.
   const hidden = (d: DataPoint, i: number): boolean => {
-    let id = viz._id(d, i);
-    if (Array.isArray(id)) id = id[0];
+    const id = legendEntryIds(viz, d, i)[0] as string | number;
     return (
       viz._hidden.includes(id) ||
       (viz._solo.length > 0 && !viz._solo.includes(id)) ||
@@ -234,6 +243,7 @@ export function paintLegend(
     .select(legendGroup)
     .shape((d: DataPoint, i: number) => {
       const shape = viz.schema.shape(d, i);
+      if (isGlyphShape(shape)) return "Circle";
       return shape === "Circle" || shape === "Line" ? shape : "Rect";
     })
     .verticalAlign(frame.verticalAlign)
