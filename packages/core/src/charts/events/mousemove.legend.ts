@@ -2,6 +2,7 @@ import {merge} from "d3-array";
 import type {DataPoint} from "@d3plus/data";
 import {keyTooltipAnchor} from "../features/keyTooltip.js";
 import {legendLabel} from "../features/legendLabel.js";
+import {legendEntryIds} from "../glyph/glyphData.js";
 import {appendThresholdMembers} from "../features/thresholdMembers.js";
 import {leadTitleWithSwatch, pickSwatch} from "../features/tooltipSwatch.js";
 import {ownTbody} from "../features/tooltipRows.js";
@@ -36,17 +37,15 @@ export default function (
     (event.touches
       ? [event.touches[0].clientX, event.touches[0].clientY]
       : [event.clientX, event.clientY]);
+  const viz = this as unknown as VizInstance;
   const dataLength = merge(
-    this._legendClass.data().map((d: DataPoint, i: number) => {
-      let id = this._id(d, i);
-      if (!(id instanceof Array)) id = [id];
-      return id;
-    }),
+    this._legendClass
+      .data()
+      .map((d: DataPoint, i: number) => legendEntryIds(viz, d, i)),
   ).length;
 
   if (!d) return;
-  let id = this._id(d, i);
-  if (id instanceof Array) id = id[0];
+  const id = legendEntryIds(viz, d, i)[0] as string | number;
 
   const t = this.schema.translate;
   // does the legend have any user-defined click events?
