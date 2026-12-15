@@ -4,6 +4,7 @@ import {colorContrast, colorDefaults} from "@d3plus/color";
 import {useJsdom} from "~test/jsdom.js";
 import {Tooltip} from "../../index.ts";
 import {resolveTheme} from "../../src/utils/theme.ts";
+import {tooltipStyleInk} from "../../src/components/tooltipInk.ts";
 
 useJsdom();
 
@@ -45,4 +46,41 @@ it("keeps the colorDefaults pair on a custom fill outside high contrast", () => 
         `${name} ${fill}`,
       );
   }
+});
+
+it("under high contrast, a user's text color gives way to black or white", () => {
+  for (const [name, ink] of [
+    ["high-contrast", "rgb(0, 0, 0)"],
+    ["high-contrast-dark", "rgb(255, 255, 255)"],
+  ]) {
+    document.body.innerHTML = "";
+    const tip = new Tooltip()
+      .tooltipStyle({color: "#e8590c"})
+      .data([{id: "a", title: "Hello"}]);
+    tip._theme = resolveTheme(name);
+    tip.render();
+    const el = (tip._portalEl ?? document.body).querySelector(
+      ".d3plus-tooltip",
+    );
+    assert.strictEqual(el.style.color, ink, name);
+  }
+});
+
+it("outside high contrast, keeps a user's text color", () => {
+  const tip = new Tooltip()
+    .tooltipStyle({color: "#e8590c"})
+    .data([{id: "a", title: "Hello"}]);
+  tip._theme = resolveTheme("light");
+  tip.render();
+  const el = (tip._portalEl ?? document.body).querySelector(".d3plus-tooltip");
+  assert.strictEqual(el.style.color, "rgb(232, 89, 12)");
+});
+
+it("tooltipStyleInk leaves the styles as given outside high contrast", () => {
+  const style = {color: "#e8590c"};
+  const t = {_theme: resolveTheme("dark"), schema: {background: () => "#fff"}};
+  assert.strictEqual(tooltipStyleInk(t, style), style);
+  t._theme = resolveTheme("high-contrast");
+  assert.strictEqual(tooltipStyleInk(t, style).color({}, 0), "#000000");
+  assert.strictEqual(style.color, "#e8590c", "copies");
 });

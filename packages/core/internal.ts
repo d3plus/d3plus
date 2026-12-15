@@ -3782,10 +3782,17 @@ export {
 } from "./src/utils/themeHighContrastColors.js";
 export {
   HIGH_CONTRAST_INK,
+  MUTED_CONTRAST,
   markInk,
+  mutedInk,
   seriesLabelInk,
   textOn,
 } from "./src/utils/markInk.js";
+export {
+  highContrastFill,
+  highContrastText,
+  themeColors,
+} from "./src/charts/viz/highContrastText.js";
 export type {InkHost} from "./src/utils/markInk.js";
 export {prefersContrast} from "./src/charts/viz/pageTheme.js";
 

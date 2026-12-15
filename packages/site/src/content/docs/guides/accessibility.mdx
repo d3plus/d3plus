@@ -136,9 +136,11 @@ and darkens (or brightens) from there, and a diverging scale meets at a
 midpoint gray rather than the background. Every label is pure black or white:
 on a mark, whichever contrasts more with it, and on the chart's background
 (axes, legends, line labels, bar labels past their bars, a Calendar's months,
-a Bullet's or Gauge's ticks, tooltips) the theme's own text. A `color` that
-returns a CSS color, a `fontColor` you set, and your own `colorDefaults.scale`
-still win.
+a Bullet's or Gauge's ticks, tooltips) the theme's own text. That includes a
+`fontColor` you set: it gives way to black or white, whichever contrasts more
+with what the label sits on. Quieter secondary text, such as a Calendar's
+month names or a Bullet's sub-label, keeps a gray that clears 7:1. A `color`
+that returns a CSS color, and your own `colorDefaults.scale`, still win.
 
 `theme: "high-contrast"` (black on white) and `theme: "high-contrast-dark"`
 (white on black) paint a high-contrast theme for every viewer, and a custom

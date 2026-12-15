@@ -32,7 +32,7 @@ import type {VizInstance} from "./vizTypes.js";
 import {handlerDatum, shapeClassTargets} from "./shapeClassTargets.js";
 import {reportHandlerError} from "./reportHandlerError.js";
 import {vizClassNameTargets} from "./vizClassName.js";
-import {themeBackground} from "./vizTheme.js";
+import {highContrastText, themeBackground} from "./vizTheme.js";
 import {applyClassName, withRootClasses} from "../../utils/className.js";
 import {targetLegendMarkup} from "../features/legendExport.js";
 import {handleAxisTooltip} from "../features/axisTooltip.js";
@@ -210,11 +210,11 @@ export default class Viz extends VizBase {
     }
     // Keyboard navigation's focus ring, above everything else.
     appendFocusRing(viz, children);
-    return {
+    return highContrastText(viz, {
       width: chartWidth(this),
       height: this.schema.height,
       root: {type: "group", key: "viz-root", children},
-    };
+    });
   }
 
   /**
