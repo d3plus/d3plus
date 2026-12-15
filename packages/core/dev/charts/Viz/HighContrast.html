@@ -5,7 +5,7 @@
     <title>HighContrast · Viz</title>
     <meta
       name="description"
-      content="Charts with eight series, a sequential color scale, and a diverging one switched between the auto theme (high contrast when the system asks for more contrast), high-contrast, and high-contrast-dark, on a light or dark page."
+      content="Charts with sixteen series, a sequential color scale, and a diverging one switched between the auto theme (high contrast when the system asks for more contrast), high-contrast, and high-contrast-dark, on a light or dark page."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -102,6 +102,18 @@
       fruit,
       tons: 12 + ((i * 7) % 9),
     }));
+    const sixteen = fruits
+      .concat([
+        "Lychee",
+        "Mango",
+        "Nectarine",
+        "Papaya",
+        "Quince",
+        "Raspberry",
+        "Starfruit",
+        "Ugli",
+      ])
+      .map((fruit, i) => ({fruit, tons: 20 + ((i * 5) % 7)}));
     const change = fruits.map((fruit, i) => ({fruit, change: (i - 3.5) * 3}));
 
     const charts = [
@@ -128,12 +140,11 @@
         sum: "sales",
         title: "2024 share",
       }),
-      new d3plus.BarChart().select("#palette").config({
-        data: harvest,
+      new d3plus.Treemap().select("#palette").config({
+        data: sixteen,
         groupBy: "fruit",
-        x: "fruit",
-        y: "tons",
-        title: "Eight series",
+        sum: "tons",
+        title: "Sixteen series",
         legend: false,
       }),
       new d3plus.Treemap().select("#sequential").config({

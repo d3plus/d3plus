@@ -4,7 +4,7 @@ import {scaleOrdinal} from "d3-scale";
 import {hcl} from "d3-color";
 
 import {colorDefaults} from "../../../color/index.ts";
-import {contrastRatio} from "../../../color/src/oklab.ts";
+import {colorToOklch, contrastRatio} from "../../../color/src/oklab.ts";
 import colorValidate from "../../../color/src/validate.ts";
 import {
   contrastBetween,
@@ -20,15 +20,15 @@ describe("highContrastScheme", () => {
     const palette = highContrastScheme[mode];
     const surface = SURFACES[mode];
 
-    it(`${mode}: eight distinct colors, each at 4.5:1 or more on ${surface}`, () => {
-      assert.strictEqual(palette.length, 8);
-      assert.strictEqual(new Set(palette).size, 8);
+    it(`${mode}: sixteen distinct colors, each at 4.5:1 or more on ${surface}`, () => {
+      assert.strictEqual(palette.length, 16);
+      assert.strictEqual(new Set(palette).size, 16);
       for (const c of palette)
         assert.ok(contrastRatio(c, surface) >= 4.5, `${c} on ${surface}`);
     });
 
-    it(`${mode}: every pair stays apart under protanopia and deuteranopia`, () => {
-      const cvd = colorValidate([...palette], {
+    it(`${mode}: every first-ring pair stays apart under protanopia and deuteranopia`, () => {
+      const cvd = colorValidate(palette.slice(0, 8), {
         mode,
         surface,
         pairs: "all",
@@ -42,6 +42,24 @@ describe("highContrastScheme", () => {
       const baseline = Number(/ΔE ([\d.]+)/.exec(defaults.detail)[1]);
       assert.ok(worst > baseline, `${worst} vs the default's ${baseline}`);
     });
+
+    it(`${mode}: the second ring takes the first's hues at a second lightness`, () => {
+      for (let i = 0; i < 8; i++) {
+        const a = colorToOklch(palette[i]);
+        const b = colorToOklch(palette[i + 8]);
+        assert.ok(
+          Math.abs(a.l - b.l) >= 0.1,
+          `${palette[i]} vs ${palette[i + 8]}`,
+        );
+      }
+      const all = colorValidate([...palette], {
+        mode,
+        surface,
+        pairs: "all",
+      }).checks.find(c => c.name === "CVD separation");
+      const worst = Number(/ΔE ([\d.]+)/.exec(all.detail)[1]);
+      assert.ok(worst >= 12, `all sixteen apart: ${all.detail}`);
+    });
   }
 
   it("is darker than the default palette on light, brighter on dark", () => {
@@ -50,10 +68,12 @@ describe("highContrastScheme", () => {
       colors.length;
     const defaults = colorDefaults.scale.range().slice(0, 8);
     assert.ok(
-      mean(highContrastScheme.light, "#ffffff") > mean(defaults, "#ffffff"),
+      mean(highContrastScheme.light.slice(0, 8), "#ffffff") >
+        mean(defaults, "#ffffff"),
     );
     assert.ok(
-      mean(highContrastScheme.dark, "#000000") > mean(defaults, "#000000"),
+      mean(highContrastScheme.dark.slice(0, 8), "#000000") >
+        mean(defaults, "#000000"),
     );
   });
 
@@ -78,6 +98,13 @@ describe("highContrastScale", () => {
       scale.domain().length,
       2,
       "the scale itself is untouched",
+    );
+    for (let i = 3; i < 16; i++) light(`k${i}`);
+    assert.strictEqual(light("k15"), highContrastScheme.light[15]);
+    assert.strictEqual(
+      light("k16"),
+      highContrastScheme.light[0],
+      "repeats after 16",
     );
   });
 
