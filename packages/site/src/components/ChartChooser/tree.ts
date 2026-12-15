@@ -147,6 +147,7 @@ export const TREE: TreeNode = branch(
             leaf("RadialBar", categoryUpTo(20, "bars")),
             leaf("Pareto", nonNegative, categoryUpTo(60, "bars")),
             leaf("Waterfall", categoryUpTo(30, "steps")),
+            leaf("Table"),
             leaf(
               "WordCloud",
               rule(
