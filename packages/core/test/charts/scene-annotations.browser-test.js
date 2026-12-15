@@ -294,3 +294,44 @@ for (const renderer of ["svg", "canvas"])
     assert.ok(r.activeE.pair < 1, "the enclosure fades once A and B both fade");
     assert.strictEqual(r.activeE.free, 1);
   });
+
+it("LinePlot: a filter callout anchors on and fades with the point it picked; an id callout with its series' middle point", async () => {
+  const r = await page(
+    `const data = [];
+    ["North", "South"].forEach((id, k) => [2019, 2020, 2021, 2022, 2023].forEach((x, j) => data.push({id, x, y: 10 + k * 20 + j})));
+    const chart = new d3plus.LinePlot()
+      .data(data).groupBy("id").x("x").y("y").legend(false)
+      .annotations([
+        {shape: "Callout", filter: d => d.id === "South" && d.x === 2022, label: "South, 2022"},
+        {shape: "Callout", data: [{id: "North", label: "North"}]},
+      ]);
+    await done(chart);
+    const opacity = text => {
+      const e = entries(chart).find(e => e.n.type === "text" && e.n.lines.map(l => l.text).join(" ") === text);
+      if (!e) return null;
+      return e.n.paint && typeof e.n.paint.opacity === "number" ? e.n.paint.opacity : 1;
+    };
+    const tipAt = suffix => tip(chart, suffix);
+    // The annotation groups sit at the origin of the axis functions.
+    const group = entries(chart).find(e => e.n.key === "annotation-front-0");
+    const at = [group.x + chart._xFunc(2022), group.y + chart._yFunc(33)];
+    const plain = {south: opacity("South, 2022"), north: opacity("North"), tip: tipAt("front-0-0-marker")};
+    chart.active(d => d.id === "North").render();
+    await done(chart);
+    const north = {south: opacity("South, 2022"), north: opacity("North")};
+    chart.active(d => d.id === "South").render();
+    await done(chart);
+    const south = {south: opacity("South, 2022"), north: opacity("North")};
+    return {plain, north, south, at};`,
+  );
+  assert.strictEqual(r.plain.south, 1, "drawn and lit");
+  assert.strictEqual(r.plain.north, 1);
+  assert.ok(
+    Math.hypot(r.plain.tip[0] - r.at[0], r.plain.tip[1] - r.at[1]) < 1.5,
+    `the filter callout points at South's 2022 point: ${r.plain.tip} vs ${r.at}`,
+  );
+  assert.ok(r.north.south < 1, "South's callout fades while North is active");
+  assert.strictEqual(r.north.north, 1);
+  assert.strictEqual(r.south.south, 1);
+  assert.ok(r.south.north < 1, "North's callout fades while South is active");
+});

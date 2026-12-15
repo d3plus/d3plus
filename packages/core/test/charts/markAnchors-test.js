@@ -11,7 +11,9 @@ import {
   markAnchorIndex,
   markIds,
   markRow,
+  pickedMark,
   subpathRings,
+  withRowChanges,
 } from "../../src/charts/features/markAnchors.ts";
 import {
   anchorJobs,
@@ -266,4 +268,64 @@ it("anchorJobs: adds filter rows, an edge standoff for circles, and finds marks 
   assert.strictEqual(frame.anchorOf("x"), null);
   assert.deepStrictEqual(anchorPoint(frame, {id: "b"}), [5, 5]);
   assert.ok(anchorPoint(frame, {id: "x"}).every(Number.isNaN));
+});
+
+it("filterAnchorRows / pickedMark: every point of a series, each anchored on its own mark", () => {
+  const viz = chart();
+  const p = (x, k) => ({point: [x, 0], r: 0, row: {id: "s", x}, i: k});
+  const points = [p(0, 0), p(9, 1), p(10, 2)];
+  const index = new Map([
+    ["s", points],
+    ["s_s", points],
+  ]);
+  const rows = filterAnchorRows(viz, d => d.x >= 9, index);
+  assert.deepStrictEqual(
+    rows.map(r => [r.id, r.data.x]),
+    [
+      ["s", 9],
+      ["s", 10],
+    ],
+    "each row once, under its own id",
+  );
+  assert.strictEqual(pickedMark(rows[1]), points[2]);
+  assert.strictEqual(pickedMark({id: "s"}), undefined);
+  const moved = withRowChanges(rows[1], {standoff: 3});
+  assert.strictEqual(moved.standoff, 3);
+  assert.strictEqual(pickedMark(moved), points[2], "a copy keeps its mark");
+});
+
+it("anchorJobs: a filter row anchors on the mark it picked, not its id's middle", () => {
+  const viz = chart();
+  viz._id = d => d.id;
+  const marks = [
+    {
+      type: "line",
+      key: "l",
+      points: [],
+      interactionPoints: [0, 50, 100].map((x, k) => ({
+        x,
+        y: x / 2,
+        datum: wrap({id: "s", x}, k),
+      })),
+    },
+  ];
+  const jobs = [
+    {
+      annotation: {shape: "Callout", filter: d => d.x === 100, label: "End"},
+      key: "k",
+      body: placeholderGroup("k"),
+      labels: placeholderGroup("k-labels"),
+    },
+  ];
+  const frame = anchorJobs(viz, jobs, {
+    marks,
+    frame: {plot: {x0: 0, y0: 0, x1: 200, y1: 200}, axes: {}},
+  });
+  const [row] = jobs[0].annotation.data;
+  assert.deepStrictEqual(anchorPoint(frame, row), [100, 50]);
+  assert.deepStrictEqual(
+    anchorPoint(frame, {id: "s"}),
+    [50, 25],
+    "an id row takes the middle point",
+  );
 });

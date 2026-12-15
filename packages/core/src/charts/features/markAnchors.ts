@@ -233,11 +233,40 @@ export function idAnchored(d: Record<string, unknown>): boolean {
   );
 }
 
+/** The mark each `filter`-picked callout row was picked for (see `filterAnchorRows`). */
+const picked = new WeakMap<object, MarkAnchor>();
+
 /**
-    The callout rows a `filter` picks: one per drawn mark id whose row it
-    returns true for, in drawing order, each with the mark's `id`, its row
-    as `data`, and (unless the callout sets a `label`) the chart's label
-    for it.
+    The mark a `filter` picked a callout row for, which the row anchors on
+    in place of the mark its `id` names.
+    @param d The callout row.
+*/
+export function pickedMark(d: object): MarkAnchor | undefined {
+  return picked.get(d);
+}
+
+/**
+    A copy of a callout row with `changes`, still anchored on the mark a
+    `filter` picked it for.
+    @param d The callout row.
+    @param changes What the copy changes.
+*/
+export function withRowChanges(
+  d: Record<string, unknown>,
+  changes: Record<string, unknown>,
+): Record<string, unknown> {
+  const next = {...d, ...changes};
+  const mark = picked.get(d);
+  if (mark) picked.set(next, mark);
+  return next;
+}
+
+/**
+    The callout rows a `filter` picks: one per drawn row it returns true
+    for (each point of a line, each bar), in drawing order, each with the
+    mark's `id`, its row as `data`, and (unless the callout sets a
+    `label`) the chart's label for it. Each anchors on the mark it was
+    picked for (see `pickedMark`).
     @param viz The chart.
     @param filter The callout's `filter`.
     @param index The marks by id (see `markAnchorIndex`).
@@ -251,13 +280,16 @@ export function filterAnchorRows(
 ): Record<string, unknown>[] {
   const seen = new Set<DataPoint>();
   const out: Record<string, unknown>[] = [];
-  for (const [id, marks] of index) {
-    const {row, i} = marks[0];
-    if (seen.has(row) || !filter(row, i)) continue;
-    seen.add(row);
-    const d: Record<string, unknown> = {id, data: row};
-    if (!labeled) d.label = viz._drawLabel(row, i);
-    out.push(d);
-  }
+  for (const [id, marks] of index)
+    for (const mark of marks) {
+      const {row, i} = mark;
+      if (seen.has(row)) continue;
+      seen.add(row);
+      if (!filter(row, i)) continue;
+      const d: Record<string, unknown> = {id, data: row};
+      if (!labeled) d.label = viz._drawLabel(row, i);
+      picked.set(d, mark);
+      out.push(d);
+    }
   return out;
 }

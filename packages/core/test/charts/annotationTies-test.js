@@ -6,6 +6,10 @@ import {
   annotationTies,
   stampAnnotationTies,
 } from "../../src/charts/features/annotationTies.ts";
+import {
+  anchorJobs,
+  placeholderGroup,
+} from "../../src/charts/features/annotationDeferred.ts";
 import {applyInteractionOpacity} from "../../src/charts/viz/interactionOpacity.ts";
 
 useJsdom();
@@ -64,6 +68,27 @@ it("annotationTies: a callout row follows its anchor mark; an enclosure every ma
       ["e", [a, s0, s9, s10]],
     ],
     "the series callout follows the point nearest the points' middle",
+  );
+});
+
+it("annotationTies: a filter-picked callout row follows the mark it was picked for", () => {
+  const viz = chart();
+  const jobs = [
+    {
+      annotation: {shape: "Callout", filter: d => d.x === 10, label: "Last"},
+      key: "f",
+      body: placeholderGroup("f"),
+      labels: placeholderGroup("f-labels"),
+    },
+  ];
+  anchorJobs(viz, jobs, {
+    marks,
+    frame: {plot: {x0: 0, y0: 0, x1: 100, y1: 100}, axes: {}},
+  });
+  const ties = annotationTies(viz, jobs, marks);
+  assert.deepStrictEqual(
+    ties.map(t => [t.prefix, t.rows.map(r => r.row)]),
+    [["f-0", [s10]]],
   );
 });
 

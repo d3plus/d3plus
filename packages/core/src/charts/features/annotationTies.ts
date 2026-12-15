@@ -1,7 +1,8 @@
 /**
     Which marks each laid-out annotation is about, so it fades with them
     (see `SceneNode.fadeWith` and `applyInteractionOpacity`): a callout row
-    naming its mark by `id` (or picked by `filter`) follows its anchor mark;
+    naming its mark by `id` follows its anchor mark, and one picked by
+    `filter` the mark it was picked for;
     an enclosure follows every mark it takes in, so it fades only once they
     all fade. A callout placed by x/y values or `"plot"` fractions is about
     no mark and stays lit.
@@ -16,6 +17,7 @@ import {
   idAnchored,
   markAnchor,
   markAnchorIndex,
+  pickedMark,
   type MarkAnchor,
 } from "./markAnchors.js";
 
@@ -45,7 +47,7 @@ export function annotationTies(
       const data = Array.isArray(annotation.data) ? annotation.data : [];
       data.forEach((d, j) => {
         if (!d || !idAnchored(d)) return;
-        const anchor = markAnchor(anchors(), d.id);
+        const anchor = pickedMark(d) ?? markAnchor(anchors(), d.id);
         if (anchor)
           out.push({
             prefix: `${key}-${j}`,

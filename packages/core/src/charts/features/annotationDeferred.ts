@@ -33,6 +33,8 @@ import {
   idAnchored,
   markAnchor,
   markAnchorIndex,
+  pickedMark,
+  withRowChanges,
   type MarkAnchor,
 } from "./markAnchors.js";
 
@@ -77,6 +79,9 @@ export function anchorJobs(
 ): AnnotationFrame {
   let index: Map<string, MarkAnchor[]> | undefined;
   const marks = () => (index ??= markAnchorIndex(viz, ctx.marks));
+  // A row's mark: the one a filter picked it for, else the one its id names.
+  const rowAnchor = (d: Record<string, unknown>) =>
+    pickedMark(d) ?? markAnchor(marks(), d.id);
   for (const job of jobs) {
     const {annotation} = job;
     if (annotation.shape !== "Callout") continue;
@@ -95,15 +100,18 @@ export function anchorJobs(
     // A connector to a circle ends at its edge, unless a standoff is set.
     const edge = (d: Record<string, unknown>) => {
       if (!d || !idAnchored(d) || d.standoff !== undefined) return d;
-      const r = markAnchor(marks(), d.id)?.r ?? 0;
-      return r > 0 ? {...d, standoff: r} : d;
+      const r = rowAnchor(d)?.r ?? 0;
+      return r > 0 ? withRowChanges(d, {standoff: r}) : d;
     };
     job.annotation = {
       ...annotation,
       data: annotation.standoff === undefined ? data.map(edge) : data,
     };
   }
-  return {...ctx.frame, anchorOf: id => markAnchor(marks(), id)?.point ?? null};
+  return {
+    ...ctx.frame,
+    anchorOf: (id, row) => rowAnchor(row ?? {id})?.point ?? null,
+  };
 }
 
 /**

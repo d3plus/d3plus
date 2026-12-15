@@ -838,7 +838,9 @@ export {
   markAnchorIndex,
   markIds,
   markRow,
+  pickedMark,
   subpathRings,
+  withRowChanges,
 } from "./src/charts/features/markAnchors.js";
 export type {MarkAnchor} from "./src/charts/features/markAnchors.js";
 export {

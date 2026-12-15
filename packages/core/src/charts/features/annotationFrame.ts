@@ -51,11 +51,14 @@ export interface AnnotationFrame {
   */
   edges?: Record<"top" | "bottom" | "left" | "right", number>;
   /**
-      Where the drawn mark with an id sits, for a row that names its mark
-      by `id` (see `idAnchored`), or null when no mark has it. Set once the
-      marks are drawn.
+      Where the drawn mark a row names by `id` sits (see `idAnchored`),
+      or the mark a `filter` picked the row for, or null when no mark has
+      it. Set once the marks are drawn.
   */
-  anchorOf?: (id: unknown) => [number, number] | null;
+  anchorOf?: (
+    id: unknown,
+    row?: Record<string, unknown>,
+  ) => [number, number] | null;
 }
 
 /** Whether an axis runs vertically. */
@@ -229,7 +232,7 @@ export function anchorPoint(
   xRef: AnnotationRef = "data",
   yRef: AnnotationRef = "data",
 ): [number, number] {
-  if (idAnchored(d)) return frame.anchorOf?.(d.id) ?? [NaN, NaN];
+  if (idAnchored(d)) return frame.anchorOf?.(d.id, d) ?? [NaN, NaN];
   const xAxis = d.x === undefined && d.x2 !== undefined ? "x2" : "x";
   const yAxis = d.y === undefined && d.y2 !== undefined ? "y2" : "y";
   return [
