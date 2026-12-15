@@ -5,7 +5,7 @@
     <title>HighContrast · Viz</title>
     <meta
       name="description"
-      content="Charts with sixteen series, a sequential color scale, and a diverging one switched between the auto theme (high contrast when the system asks for more contrast), high-contrast, and high-contrast-dark, on a light or dark page."
+      content="Charts with sixteen series, a sequential color scale, a diverging one, and labels on the chart background (Calendar, Bullet, Gauge, bar labels past their bars) switched between the auto theme (high contrast when the system asks for more contrast), high-contrast, and high-contrast-dark, on a light or dark page."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -69,6 +69,10 @@
       <div class="viz" id="palette"></div>
       <div class="viz" id="sequential"></div>
       <div class="viz" id="diverging"></div>
+      <div class="viz" id="calendar"></div>
+      <div class="viz" id="bullet"></div>
+      <div class="viz" id="gauge"></div>
+      <div class="viz" id="outside"></div>
     </section>
   </body>
 
@@ -115,6 +119,14 @@
       ])
       .map((fruit, i) => ({fruit, tons: 20 + ((i * 5) % 7)}));
     const change = fruits.map((fruit, i) => ({fruit, change: (i - 3.5) * 3}));
+    const pad = v => String(v).padStart(2, "0");
+    const days = Array.from({length: 90}, (_, k) => {
+      const d = new Date(2024, 2, 1 + k);
+      return {
+        date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+        value: (k * 7) % 11,
+      };
+    });
 
     const charts = [
       new d3plus.BarChart().select("#bar").config({
@@ -162,6 +174,37 @@
         y: "change",
         colorScale: "change",
         title: "Diverging color scale",
+      }),
+      new d3plus.Calendar().select("#calendar").config({
+        data: days,
+        title: "Calendar labels",
+      }),
+      new d3plus.Bullet().select("#bullet").config({
+        data: [
+          {id: "Revenue", value: 270, target: 250, unit: "USD (thousands)"},
+          {id: "Profit", value: 22, target: 26, unit: "%"},
+        ],
+        bands: d => (d.id === "Revenue" ? [150, 225, 300] : [10, 20, 30]),
+        subLabel: "unit",
+        title: "Bullet ticks",
+      }),
+      new d3plus.Gauge().select("#gauge").config({
+        data: [{id: "Speed", value: 72}],
+        domain: [0, 100],
+        bands: [
+          {value: 50, label: "Low"},
+          {value: 80, label: "Medium"},
+          {value: 100, label: "High"},
+        ],
+        title: "Gauge ticks",
+      }),
+      new d3plus.BarChart().select("#outside").config({
+        data: harvest.map((d, i) => ({...d, tons: i % 3 ? d.tons : 1})),
+        groupBy: "fruit",
+        x: "fruit",
+        y: "tons",
+        legend: false,
+        title: "Bar labels past their bars",
       }),
     ];
     charts.forEach(chart => chart.render());
