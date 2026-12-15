@@ -127,9 +127,9 @@ export const radialMatrixDef: ChartDefinition = {
         @type {(string | number | boolean)[]}
     */
     {key: "rowList"},
-    /** A sort comparator run on the unique set of column values. */
+    /** A sort comparator run on the unique column values, `"total"` (the largest sum of cell values first), or `"cluster"` (the leaf order of an average-linkage clustering of each column's cell values; see Matrix). */
     {key: "columnSort", default: localeCompare},
-    /** A sort comparator run on the unique set of row values. */
+    /** A sort comparator run on the unique row values, `"total"` (the largest sum of cell values first), or `"cluster"` (the leaf order of an average-linkage clustering of each row's cell values; see Matrix). */
     {key: "rowSort", default: localeCompare},
     /**
         The pixel radius of the empty center: a number, or a function that

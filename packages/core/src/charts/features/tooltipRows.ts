@@ -22,6 +22,7 @@ export type TooltipRowSource = (d: DataPoint, i: number) => unknown[];
     rows, the rest follow them in rank order.
 */
 export const TOOLTIP_ROW_RANK = {
+  glyph: -2,
   colorScale: -1,
   confidence: 1,
   outlier: 2,

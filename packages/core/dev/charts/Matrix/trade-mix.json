@@ -1,0 +1,956 @@
+[
+{
+"Country": "Brazil",
+"Year": 2021,
+"Category": "Machinery",
+"Exports": 4.56
+},
+{
+"Country": "Brazil",
+"Year": 2021,
+"Category": "Minerals",
+"Exports": 6.23
+},
+{
+"Country": "Brazil",
+"Year": 2021,
+"Category": "Agriculture",
+"Exports": 13.03
+},
+{
+"Country": "Brazil",
+"Year": 2021,
+"Category": "Chemicals",
+"Exports": 3.08
+},
+{
+"Country": "Brazil",
+"Year": 2021,
+"Category": "Textiles",
+"Exports": 1.9
+},
+{
+"Country": "Brazil",
+"Year": 2022,
+"Category": "Machinery",
+"Exports": 3.42
+},
+{
+"Country": "Brazil",
+"Year": 2022,
+"Category": "Minerals",
+"Exports": 10.18
+},
+{
+"Country": "Brazil",
+"Year": 2022,
+"Category": "Agriculture",
+"Exports": 14.08
+},
+{
+"Country": "Brazil",
+"Year": 2022,
+"Category": "Chemicals",
+"Exports": 3.5
+},
+{
+"Country": "Brazil",
+"Year": 2022,
+"Category": "Textiles",
+"Exports": 2.44
+},
+{
+"Country": "Brazil",
+"Year": 2023,
+"Category": "Machinery",
+"Exports": 3.69
+},
+{
+"Country": "Brazil",
+"Year": 2023,
+"Category": "Minerals",
+"Exports": 9.55
+},
+{
+"Country": "Brazil",
+"Year": 2023,
+"Category": "Agriculture",
+"Exports": 12.82
+},
+{
+"Country": "Brazil",
+"Year": 2023,
+"Category": "Chemicals",
+"Exports": 2.99
+},
+{
+"Country": "Brazil",
+"Year": 2023,
+"Category": "Textiles",
+"Exports": 2.55
+},
+{
+"Country": "Brazil",
+"Year": 2024,
+"Category": "Machinery",
+"Exports": 3.34
+},
+{
+"Country": "Brazil",
+"Year": 2024,
+"Category": "Minerals",
+"Exports": 9.1
+},
+{
+"Country": "Brazil",
+"Year": 2024,
+"Category": "Agriculture",
+"Exports": 10.53
+},
+{
+"Country": "Brazil",
+"Year": 2024,
+"Category": "Chemicals",
+"Exports": 3.43
+},
+{
+"Country": "Brazil",
+"Year": 2024,
+"Category": "Textiles",
+"Exports": 1.46
+},
+{
+"Country": "Canada",
+"Year": 2021,
+"Category": "Machinery",
+"Exports": 9.77
+},
+{
+"Country": "Canada",
+"Year": 2021,
+"Category": "Minerals",
+"Exports": 15.75
+},
+{
+"Country": "Canada",
+"Year": 2021,
+"Category": "Agriculture",
+"Exports": 9.88
+},
+{
+"Country": "Canada",
+"Year": 2021,
+"Category": "Chemicals",
+"Exports": 5.73
+},
+{
+"Country": "Canada",
+"Year": 2021,
+"Category": "Textiles",
+"Exports": 1.51
+},
+{
+"Country": "Canada",
+"Year": 2022,
+"Category": "Machinery",
+"Exports": 10.53
+},
+{
+"Country": "Canada",
+"Year": 2022,
+"Category": "Minerals",
+"Exports": 22.21
+},
+{
+"Country": "Canada",
+"Year": 2022,
+"Category": "Agriculture",
+"Exports": 12.97
+},
+{
+"Country": "Canada",
+"Year": 2022,
+"Category": "Chemicals",
+"Exports": 5.74
+},
+{
+"Country": "Canada",
+"Year": 2022,
+"Category": "Textiles",
+"Exports": 1.4
+},
+{
+"Country": "Canada",
+"Year": 2023,
+"Category": "Machinery",
+"Exports": 14.01
+},
+{
+"Country": "Canada",
+"Year": 2023,
+"Category": "Minerals",
+"Exports": 19.99
+},
+{
+"Country": "Canada",
+"Year": 2023,
+"Category": "Agriculture",
+"Exports": 9.57
+},
+{
+"Country": "Canada",
+"Year": 2023,
+"Category": "Chemicals",
+"Exports": 8.97
+},
+{
+"Country": "Canada",
+"Year": 2023,
+"Category": "Textiles",
+"Exports": 2.48
+},
+{
+"Country": "Canada",
+"Year": 2024,
+"Category": "Machinery",
+"Exports": 11.45
+},
+{
+"Country": "Canada",
+"Year": 2024,
+"Category": "Minerals",
+"Exports": 22.16
+},
+{
+"Country": "Canada",
+"Year": 2024,
+"Category": "Agriculture",
+"Exports": 9.57
+},
+{
+"Country": "Canada",
+"Year": 2024,
+"Category": "Chemicals",
+"Exports": 5.72
+},
+{
+"Country": "Canada",
+"Year": 2024,
+"Category": "Textiles",
+"Exports": 1.14
+},
+{
+"Country": "Chile",
+"Year": 2021,
+"Category": "Machinery",
+"Exports": 0.86
+},
+{
+"Country": "Chile",
+"Year": 2021,
+"Category": "Minerals",
+"Exports": 4.56
+},
+{
+"Country": "Chile",
+"Year": 2021,
+"Category": "Agriculture",
+"Exports": 2.28
+},
+{
+"Country": "Chile",
+"Year": 2021,
+"Category": "Chemicals",
+"Exports": 0.58
+},
+{
+"Country": "Chile",
+"Year": 2021,
+"Category": "Textiles",
+"Exports": 0.24
+},
+{
+"Country": "Chile",
+"Year": 2022,
+"Category": "Machinery",
+"Exports": 0.63
+},
+{
+"Country": "Chile",
+"Year": 2022,
+"Category": "Minerals",
+"Exports": 4.66
+},
+{
+"Country": "Chile",
+"Year": 2022,
+"Category": "Agriculture",
+"Exports": 2.46
+},
+{
+"Country": "Chile",
+"Year": 2022,
+"Category": "Chemicals",
+"Exports": 0.54
+},
+{
+"Country": "Chile",
+"Year": 2022,
+"Category": "Textiles",
+"Exports": 0.18
+},
+{
+"Country": "Chile",
+"Year": 2023,
+"Category": "Machinery",
+"Exports": 0.92
+},
+{
+"Country": "Chile",
+"Year": 2023,
+"Category": "Minerals",
+"Exports": 6.5
+},
+{
+"Country": "Chile",
+"Year": 2023,
+"Category": "Agriculture",
+"Exports": 1.98
+},
+{
+"Country": "Chile",
+"Year": 2023,
+"Category": "Chemicals",
+"Exports": 0.95
+},
+{
+"Country": "Chile",
+"Year": 2023,
+"Category": "Textiles",
+"Exports": 0.19
+},
+{
+"Country": "Chile",
+"Year": 2024,
+"Category": "Machinery",
+"Exports": 0.5
+},
+{
+"Country": "Chile",
+"Year": 2024,
+"Category": "Minerals",
+"Exports": 4.5
+},
+{
+"Country": "Chile",
+"Year": 2024,
+"Category": "Agriculture",
+"Exports": 1.29
+},
+{
+"Country": "Chile",
+"Year": 2024,
+"Category": "Chemicals",
+"Exports": 0.47
+},
+{
+"Country": "Chile",
+"Year": 2024,
+"Category": "Textiles",
+"Exports": 0.16
+},
+{
+"Country": "Egypt",
+"Year": 2021,
+"Category": "Machinery",
+"Exports": 0.32
+},
+{
+"Country": "Egypt",
+"Year": 2021,
+"Category": "Minerals",
+"Exports": 1.15
+},
+{
+"Country": "Egypt",
+"Year": 2021,
+"Category": "Agriculture",
+"Exports": 1.54
+},
+{
+"Country": "Egypt",
+"Year": 2021,
+"Category": "Chemicals",
+"Exports": 1.07
+},
+{
+"Country": "Egypt",
+"Year": 2021,
+"Category": "Textiles",
+"Exports": 1.37
+},
+{
+"Country": "Egypt",
+"Year": 2022,
+"Category": "Machinery",
+"Exports": 0.48
+},
+{
+"Country": "Egypt",
+"Year": 2022,
+"Category": "Minerals",
+"Exports": 1.07
+},
+{
+"Country": "Egypt",
+"Year": 2022,
+"Category": "Agriculture",
+"Exports": 0.98
+},
+{
+"Country": "Egypt",
+"Year": 2022,
+"Category": "Chemicals",
+"Exports": 0.64
+},
+{
+"Country": "Egypt",
+"Year": 2022,
+"Category": "Textiles",
+"Exports": 1.7
+},
+{
+"Country": "Egypt",
+"Year": 2023,
+"Category": "Machinery",
+"Exports": 0.63
+},
+{
+"Country": "Egypt",
+"Year": 2023,
+"Category": "Minerals",
+"Exports": 1.05
+},
+{
+"Country": "Egypt",
+"Year": 2023,
+"Category": "Agriculture",
+"Exports": 1.6
+},
+{
+"Country": "Egypt",
+"Year": 2023,
+"Category": "Chemicals",
+"Exports": 0.97
+},
+{
+"Country": "Egypt",
+"Year": 2023,
+"Category": "Textiles",
+"Exports": 1.68
+},
+{
+"Country": "Egypt",
+"Year": 2024,
+"Category": "Machinery",
+"Exports": 0.56
+},
+{
+"Country": "Egypt",
+"Year": 2024,
+"Category": "Minerals",
+"Exports": 0.97
+},
+{
+"Country": "Egypt",
+"Year": 2024,
+"Category": "Agriculture",
+"Exports": 1.34
+},
+{
+"Country": "Egypt",
+"Year": 2024,
+"Category": "Chemicals",
+"Exports": 0.99
+},
+{
+"Country": "Egypt",
+"Year": 2024,
+"Category": "Textiles",
+"Exports": 1.61
+},
+{
+"Country": "Germany",
+"Year": 2021,
+"Category": "Machinery",
+"Exports": 95.06
+},
+{
+"Country": "Germany",
+"Year": 2021,
+"Category": "Minerals",
+"Exports": 11.07
+},
+{
+"Country": "Germany",
+"Year": 2021,
+"Category": "Agriculture",
+"Exports": 11.76
+},
+{
+"Country": "Germany",
+"Year": 2021,
+"Category": "Chemicals",
+"Exports": 42.88
+},
+{
+"Country": "Germany",
+"Year": 2021,
+"Category": "Textiles",
+"Exports": 10.46
+},
+{
+"Country": "Germany",
+"Year": 2022,
+"Category": "Machinery",
+"Exports": 117.05
+},
+{
+"Country": "Germany",
+"Year": 2022,
+"Category": "Minerals",
+"Exports": 10.11
+},
+{
+"Country": "Germany",
+"Year": 2022,
+"Category": "Agriculture",
+"Exports": 12.49
+},
+{
+"Country": "Germany",
+"Year": 2022,
+"Category": "Chemicals",
+"Exports": 64.78
+},
+{
+"Country": "Germany",
+"Year": 2022,
+"Category": "Textiles",
+"Exports": 11.1
+},
+{
+"Country": "Germany",
+"Year": 2023,
+"Category": "Machinery",
+"Exports": 90.53
+},
+{
+"Country": "Germany",
+"Year": 2023,
+"Category": "Minerals",
+"Exports": 11.36
+},
+{
+"Country": "Germany",
+"Year": 2023,
+"Category": "Agriculture",
+"Exports": 11.53
+},
+{
+"Country": "Germany",
+"Year": 2023,
+"Category": "Chemicals",
+"Exports": 40.49
+},
+{
+"Country": "Germany",
+"Year": 2023,
+"Category": "Textiles",
+"Exports": 11.73
+},
+{
+"Country": "Germany",
+"Year": 2024,
+"Category": "Machinery",
+"Exports": 150.4
+},
+{
+"Country": "Germany",
+"Year": 2024,
+"Category": "Minerals",
+"Exports": 15.47
+},
+{
+"Country": "Germany",
+"Year": 2024,
+"Category": "Agriculture",
+"Exports": 12.7
+},
+{
+"Country": "Germany",
+"Year": 2024,
+"Category": "Chemicals",
+"Exports": 77.64
+},
+{
+"Country": "Germany",
+"Year": 2024,
+"Category": "Textiles",
+"Exports": 14.27
+},
+{
+"Country": "India",
+"Year": 2021,
+"Category": "Machinery",
+"Exports": 8.49
+},
+{
+"Country": "India",
+"Year": 2021,
+"Category": "Minerals",
+"Exports": 3.53
+},
+{
+"Country": "India",
+"Year": 2021,
+"Category": "Agriculture",
+"Exports": 8.12
+},
+{
+"Country": "India",
+"Year": 2021,
+"Category": "Chemicals",
+"Exports": 6.76
+},
+{
+"Country": "India",
+"Year": 2021,
+"Category": "Textiles",
+"Exports": 12.48
+},
+{
+"Country": "India",
+"Year": 2022,
+"Category": "Machinery",
+"Exports": 6.19
+},
+{
+"Country": "India",
+"Year": 2022,
+"Category": "Minerals",
+"Exports": 5.51
+},
+{
+"Country": "India",
+"Year": 2022,
+"Category": "Agriculture",
+"Exports": 7.37
+},
+{
+"Country": "India",
+"Year": 2022,
+"Category": "Chemicals",
+"Exports": 10.52
+},
+{
+"Country": "India",
+"Year": 2022,
+"Category": "Textiles",
+"Exports": 15.41
+},
+{
+"Country": "India",
+"Year": 2023,
+"Category": "Machinery",
+"Exports": 5.0
+},
+{
+"Country": "India",
+"Year": 2023,
+"Category": "Minerals",
+"Exports": 4.15
+},
+{
+"Country": "India",
+"Year": 2023,
+"Category": "Agriculture",
+"Exports": 7.83
+},
+{
+"Country": "India",
+"Year": 2023,
+"Category": "Chemicals",
+"Exports": 7.75
+},
+{
+"Country": "India",
+"Year": 2023,
+"Category": "Textiles",
+"Exports": 9.45
+},
+{
+"Country": "India",
+"Year": 2024,
+"Category": "Machinery",
+"Exports": 10.78
+},
+{
+"Country": "India",
+"Year": 2024,
+"Category": "Minerals",
+"Exports": 6.33
+},
+{
+"Country": "India",
+"Year": 2024,
+"Category": "Agriculture",
+"Exports": 12.15
+},
+{
+"Country": "India",
+"Year": 2024,
+"Category": "Chemicals",
+"Exports": 11.75
+},
+{
+"Country": "India",
+"Year": 2024,
+"Category": "Textiles",
+"Exports": 18.03
+},
+{
+"Country": "Japan",
+"Year": 2021,
+"Category": "Machinery",
+"Exports": 46.88
+},
+{
+"Country": "Japan",
+"Year": 2021,
+"Category": "Minerals",
+"Exports": 3.22
+},
+{
+"Country": "Japan",
+"Year": 2021,
+"Category": "Agriculture",
+"Exports": 2.04
+},
+{
+"Country": "Japan",
+"Year": 2021,
+"Category": "Chemicals",
+"Exports": 20.02
+},
+{
+"Country": "Japan",
+"Year": 2021,
+"Category": "Textiles",
+"Exports": 5.06
+},
+{
+"Country": "Japan",
+"Year": 2022,
+"Category": "Machinery",
+"Exports": 46.43
+},
+{
+"Country": "Japan",
+"Year": 2022,
+"Category": "Minerals",
+"Exports": 2.27
+},
+{
+"Country": "Japan",
+"Year": 2022,
+"Category": "Agriculture",
+"Exports": 1.74
+},
+{
+"Country": "Japan",
+"Year": 2022,
+"Category": "Chemicals",
+"Exports": 20.91
+},
+{
+"Country": "Japan",
+"Year": 2022,
+"Category": "Textiles",
+"Exports": 7.01
+},
+{
+"Country": "Japan",
+"Year": 2023,
+"Category": "Machinery",
+"Exports": 73.58
+},
+{
+"Country": "Japan",
+"Year": 2023,
+"Category": "Minerals",
+"Exports": 2.79
+},
+{
+"Country": "Japan",
+"Year": 2023,
+"Category": "Agriculture",
+"Exports": 1.55
+},
+{
+"Country": "Japan",
+"Year": 2023,
+"Category": "Chemicals",
+"Exports": 18.74
+},
+{
+"Country": "Japan",
+"Year": 2023,
+"Category": "Textiles",
+"Exports": 5.57
+},
+{
+"Country": "Japan",
+"Year": 2024,
+"Category": "Machinery",
+"Exports": 45.39
+},
+{
+"Country": "Japan",
+"Year": 2024,
+"Category": "Minerals",
+"Exports": 2.86
+},
+{
+"Country": "Japan",
+"Year": 2024,
+"Category": "Agriculture",
+"Exports": 1.59
+},
+{
+"Country": "Japan",
+"Year": 2024,
+"Category": "Chemicals",
+"Exports": 14.19
+},
+{
+"Country": "Japan",
+"Year": 2024,
+"Category": "Textiles",
+"Exports": 6.4
+},
+{
+"Country": "Kenya",
+"Year": 2021,
+"Category": "Machinery",
+"Exports": 0.05
+},
+{
+"Country": "Kenya",
+"Year": 2021,
+"Category": "Minerals",
+"Exports": 0.13
+},
+{
+"Country": "Kenya",
+"Year": 2021,
+"Category": "Agriculture",
+"Exports": 0.65
+},
+{
+"Country": "Kenya",
+"Year": 2021,
+"Category": "Chemicals",
+"Exports": 0.11
+},
+{
+"Country": "Kenya",
+"Year": 2021,
+"Category": "Textiles",
+"Exports": 0.2
+},
+{
+"Country": "Kenya",
+"Year": 2022,
+"Category": "Machinery",
+"Exports": 0.06
+},
+{
+"Country": "Kenya",
+"Year": 2022,
+"Category": "Minerals",
+"Exports": 0.17
+},
+{
+"Country": "Kenya",
+"Year": 2022,
+"Category": "Agriculture",
+"Exports": 1.16
+},
+{
+"Country": "Kenya",
+"Year": 2022,
+"Category": "Chemicals",
+"Exports": 0.07
+},
+{
+"Country": "Kenya",
+"Year": 2022,
+"Category": "Textiles",
+"Exports": 0.23
+},
+{
+"Country": "Kenya",
+"Year": 2023,
+"Category": "Minerals",
+"Exports": 0.23
+},
+{
+"Country": "Kenya",
+"Year": 2023,
+"Category": "Agriculture",
+"Exports": 0.82
+},
+{
+"Country": "Kenya",
+"Year": 2023,
+"Category": "Chemicals",
+"Exports": 0.08
+},
+{
+"Country": "Kenya",
+"Year": 2023,
+"Category": "Textiles",
+"Exports": 0.21
+},
+{
+"Country": "Kenya",
+"Year": 2024,
+"Category": "Machinery",
+"Exports": 0.06
+},
+{
+"Country": "Kenya",
+"Year": 2024,
+"Category": "Minerals",
+"Exports": 0.24
+},
+{
+"Country": "Kenya",
+"Year": 2024,
+"Category": "Agriculture",
+"Exports": 1.21
+},
+{
+"Country": "Kenya",
+"Year": 2024,
+"Category": "Chemicals",
+"Exports": 0.13
+},
+{
+"Country": "Kenya",
+"Year": 2024,
+"Category": "Textiles",
+"Exports": 0.42
+}
+]

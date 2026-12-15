@@ -13,6 +13,7 @@ import {colorScaleValueLabel} from "../features/colorScaleTooltip.js";
 import {scaleConstructors} from "../Plot/pipelineScales.js";
 import {zeroAnchoredRadius} from "../Plot/pipeline.js";
 import type {VizInstance} from "../viz/vizTypes.js";
+import {GLYPH_SHAPES} from "../glyph/glyphData.js";
 
 /** A Matrix cell as `matrixData` builds it: its row, column, and source row. */
 export interface MatrixCell extends Record<string, unknown> {
@@ -22,8 +23,12 @@ export interface MatrixCell extends Record<string, unknown> {
   i?: number;
 }
 
+/** The cell shapes sized as circles: Circles, and Pie and Donut glyphs. */
+const ROUND_SHAPES = ["Circle", ...GLYPH_SHAPES];
+
 /**
-    Whether a cell draws as a circle: its `shape` is `"Circle"`.
+    Whether a cell draws as a circle: its `shape` is `"Circle"`, or a
+    `"Pie"` or `"Donut"` glyph, which is sized as one.
     @param viz The chart.
     @param d The cell.
     @param i Its index.
@@ -37,7 +42,7 @@ export function matrixCellIsCircle(
     ((d: DataPoint, i: number) => unknown) | undefined;
   return (
     typeof shape === "function" &&
-    shape((d.data ?? d) as DataPoint, d.i ?? i) === "Circle"
+    ROUND_SHAPES.includes(shape((d.data ?? d) as DataPoint, d.i ?? i) as string)
   );
 }
 
@@ -153,7 +158,7 @@ export function matrixSizeValues(
   const shape = viz.schema.shape as
     ((d: DataPoint, i: number) => unknown) | undefined;
   return rows
-    .filter((d, i) => !shape || shape(d, i) === "Circle")
+    .filter((d, i) => !shape || ROUND_SHAPES.includes(shape(d, i) as string))
     .map((d, i) => matrixSizeValue(viz, d, i))
     .filter(Number.isFinite);
 }
