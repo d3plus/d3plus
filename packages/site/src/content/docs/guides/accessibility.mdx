@@ -148,10 +148,10 @@ theme can build on either one with `base` (see
 Windows high contrast themes (and other systems that force a palette, matched
 by the `(forced-colors: active)` media query) replace a page's colors with a
 handful of system colors. Under the default `forcedColors: "auto"`, a chart
-does the same: text, axes, and outlines take the system's `CanvasText` over
-its `Canvas` background, gridlines and hidden legend entries `GrayText`, and
-the keyboard focus ring, the timeline selection, and the hovered or active
-marks `Highlight`. Because color can no longer tell series apart, each filled
+does the same: text, axes, gridlines, and outlines take the system's
+`CanvasText` over its `Canvas` background, hidden legend entries `GrayText`,
+and the keyboard focus ring, the timeline selection, and the hovered, active,
+highlighted, or selected marks `Highlight`. Because color can no longer tell series apart, each filled
 series takes a texture (the first a plain outline, then lines, dots, crosses,
 and so on) and each line a dash, in the legend too (where a line's swatch
 widens to show its dash), and a series keeps its texture as others are hidden

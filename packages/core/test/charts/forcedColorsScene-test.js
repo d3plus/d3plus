@@ -207,7 +207,7 @@ it("forcedColorsScene paints chrome in the palette's pair", () => {
   );
   const p = key => find(out.root, key).paint;
   assert.strictEqual(p("viz-background").fill, "Canvas");
-  assert.strictEqual(p("grid-0").stroke, "GrayText");
+  assert.strictEqual(p("grid-0").stroke, "CanvasText", "gridlines as axes");
   assert.strictEqual(p("tick").fill, "Canvas", "axes are chrome");
   assert.strictEqual(p("tick").stroke, "CanvasText");
   assert.strictEqual(p("tick").strokeDasharray, undefined);

@@ -164,6 +164,26 @@ for (const renderer of ["svg", "canvas"]) {
         assert.match(out.background, /^rgba?\(/);
       }
       assert.strictEqual(out.fills.length, 3, "one fill per series");
+      const grid = await page.evaluate(() => {
+        const strokes = new Set();
+        const walk = n => {
+          const stroke = n.paint && n.paint.stroke;
+          if (
+            /^grid-/.test(String(n.key)) &&
+            stroke &&
+            stroke !== "transparent"
+          )
+            strokes.add(n.paint.stroke);
+          (n.children || []).forEach(walk);
+        };
+        walk(window.__viz._paintedScene.root);
+        return [...strokes];
+      });
+      assert.deepStrictEqual(
+        grid,
+        [renderer === "svg" ? "CanvasText" : out.title],
+        "gridlines take the text color, as the axes do",
+      );
       assert.strictEqual(
         out.fills.filter(f => f.startsWith("pattern:")).length,
         2,
@@ -270,6 +290,42 @@ for (const renderer of ["svg", "canvas"]) {
       );
       assert.strictEqual(active.alpha.stroke, highlight);
       assert.notStrictEqual(active.beta.stroke, highlight);
+      assert.deepStrictEqual(errors, []);
+    } finally {
+      await reset(page);
+      await close();
+    }
+  });
+
+  it(`forced colors ${renderer}: highlighted and selected marks paint in highlight too`, async () => {
+    const {page, errors, close} = await openPage(box);
+    try {
+      await page.emulateMedia({forcedColors: "active"});
+      await page.evaluate(draw, [renderer]);
+      const highlight =
+        renderer === "svg" ? "Highlight" : await page.evaluate(highlightValue);
+      const before = await page.evaluate(bars);
+
+      await page.evaluate(() => window.__viz.highlight(d => d.id === "beta"));
+      await page.waitForTimeout(400);
+      const lit = await page.evaluate(bars);
+      assert.strictEqual(lit.beta.stroke, highlight, "highlighted");
+      assert.ok(lit.beta.fill.includes(highlight));
+      assert.deepStrictEqual(
+        lit.gamma,
+        before.gamma,
+        "the rest keep their textures, not grayed",
+      );
+
+      await page.evaluate(() => {
+        window.__viz.highlight(false);
+        window.__viz.selection(d => d.id === "gamma");
+      });
+      await page.waitForTimeout(400);
+      const selected = await page.evaluate(bars);
+      assert.strictEqual(selected.gamma.stroke, highlight, "selected");
+      assert.ok(selected.gamma.fill.includes(highlight));
+      assert.notStrictEqual(selected.beta.stroke, highlight);
       assert.deepStrictEqual(errors, []);
     } finally {
       await reset(page);

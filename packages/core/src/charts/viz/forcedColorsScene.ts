@@ -1,9 +1,10 @@
 /**
-    Repaints a chart's scene in a forced-colors palette: text and outlines in
-    the palette's text color over its background color, gridlines in its gray,
-    the keyboard focus ring and the hovered or active marks in its highlight,
-    and the series the chart told apart by color told apart by texture
-    (filled marks) and dash (lines, and a line legend's swatches).
+    Repaints a chart's scene in a forced-colors palette: text, axes,
+    gridlines, and outlines in the palette's text color over its background
+    color, hidden legend entries in its gray, the keyboard focus ring and the
+    hovered, active, highlighted, or selected marks in its highlight, and the
+    series the chart told apart by color told apart by texture (filled marks)
+    and dash (lines, and a line legend's swatches).
 
     @module
 */
@@ -19,9 +20,9 @@ export interface ForcedPalette {
   canvas: string;
   /** Text and outlines (CSS `CanvasText`). */
   canvasText: string;
-  /** Gridlines and hidden legend entries (CSS `GrayText`). */
+  /** Hidden legend entries (CSS `GrayText`). */
   grayText: string;
-  /** The focus ring, the timeline's selection, and hovered or active marks (CSS `Highlight`). */
+  /** The focus ring, the timeline's selection, and the marks a chart picks out (CSS `Highlight`). */
   highlight: string;
 }
 
@@ -44,7 +45,7 @@ export interface ForcedSceneOptions {
   accent?: string;
   /** Paints a background behind the scene when it has none. */
   background?: boolean;
-  /** Picks out the hovered or active marks, painted in highlight. */
+  /** Picks out the hovered, active, highlighted, or selected marks, painted in highlight. */
   emphasized?: (node: SceneNode) => boolean;
 }
 
@@ -265,10 +266,7 @@ function chromePaint(
         : opts.accent && paintColor(p.fill) === paintColor(opts.accent)
           ? palette.highlight
           : palette.canvas;
-  if (shows(p.stroke))
-    out.stroke = key.startsWith("grid-")
-      ? palette.grayText
-      : palette.canvasText;
+  if (shows(p.stroke)) out.stroke = palette.canvasText;
   return out;
 }
 

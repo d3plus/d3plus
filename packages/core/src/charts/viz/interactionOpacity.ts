@@ -20,6 +20,7 @@ import {activeBucketColors} from "../features/colorScaleBucket.js";
 import {hoveredSwatch} from "../features/colorScaleHover.js";
 import {SWATCH_OUTLINE} from "../features/swatchPaint.js";
 import {datumValues} from "../features/hoverTicks.js";
+import {forcedColorsOn} from "./forcedColors.js";
 import {referenceHighlightPredicate} from "./referenceHighlightPredicate.js";
 import {STROKE_EMPHASIS} from "./emphasis.js";
 import type {EmphasisKind} from "./emphasis.js";
@@ -151,7 +152,9 @@ function dimSettings(viz: VizInstance): {
       activePredicate: null,
       hoverPredicate: hover,
     };
-  const gray = !hover && !active;
+  // Forced colors paint the highlighted marks in Highlight and keep the
+  // rest, whose textures follow their colors, as they are.
+  const gray = !hover && !active && !forcedColorsOn(viz);
   // A colorScale bucket hover must dim the non-matching marks to read as a
   // highlight, even on charts (Geomap) that set hoverOpacity:1 to keep a plain
   // shape hover from dimming the map. Fall back to the default dim there.
@@ -277,15 +280,21 @@ function nodeMatches(node: SceneNode, predicate: Predicate): boolean | null {
 }
 
 /**
-    A test for the marks the pointer rests on (`hover`) or the user picked
-    (`active`), or undefined when neither is set.
+    A test for the marks the chart picks out: the ones the pointer rests on
+    (`hover`), the user picked (`active`), a link or legend highlights
+    (`highlight`), or a box or lasso selected (`selection`), or undefined
+    when none is set.
     @param viz The chart.
 */
 export function emphasizedMarks(
   viz: VizInstance,
 ): ((node: SceneNode) => boolean) | undefined {
   const picks: Predicate[] = [];
-  for (const f of [viz._hover, viz._active])
+  const highlight =
+    typeof viz._highlight === "function"
+      ? viz._highlight
+      : referenceHighlightPredicate(viz);
+  for (const f of [viz._hover, viz._active, highlight, viz._selection])
     if (typeof f === "function") picks.push(f as Predicate);
   if (!picks.length) return undefined;
   return node =>
