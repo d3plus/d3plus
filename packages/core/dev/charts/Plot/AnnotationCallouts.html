@@ -75,7 +75,7 @@
       <div>
         <h3>
           By id and by filter: an id names a series' last point; a filter calls
-          a series out once, at the first point it keeps
+          a series out once, at the last point it keeps
         </h3>
         <div class="viz" id="by-id"></div>
       </div>
@@ -291,7 +291,7 @@
           {
             shape: "Callout",
             filter: d => d.id === "Cost" && d.y > 40,
-            label: "Cost passes 40",
+            label: "Cost, last above 40",
           },
         ])
         .render();

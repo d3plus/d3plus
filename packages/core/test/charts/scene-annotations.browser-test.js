@@ -295,7 +295,7 @@ for (const renderer of ["svg", "canvas"])
     assert.strictEqual(r.activeE.free, 1);
   });
 
-it("LinePlot: an id callout anchors on and fades with its series' last point; a filter callout, once per series, with the first point it keeps", async () => {
+it("LinePlot: id and filter callouts anchor on and fade with the last point they name, by x value, once per series", async () => {
   const r = await page(
     `const data = [];
     ["North", "South"].forEach((id, k) => [2019, 2020, 2021, 2022, 2023].forEach((x, j) => data.push({id, x, y: 10 + k * 20 + j})));
@@ -314,9 +314,11 @@ it("LinePlot: an id callout anchors on and fades with its series' last point; a 
     };
     const tipAt = suffix => tip(chart, suffix);
     // The annotation groups sit at the origin of the axis functions.
-    const group = entries(chart).find(e => e.n.key === "annotation-front-0");
-    const point = (x, y) => [group.x + chart._xFunc(x), group.y + chart._yFunc(y)];
-    const at = {south: point(2022, 33), north: point(2023, 14), all: point(2019, 30)};
+    const point = (x, y) => {
+      const group = entries(chart).find(e => e.n.key === "annotation-front-0");
+      return [group.x + chart._xFunc(x), group.y + chart._yFunc(y)];
+    };
+    const at = {south: point(2022, 33), north: point(2023, 14), all: point(2023, 34)};
     const count = entries(chart).filter(e => e.n.type === "text" && e.n.lines.map(l => l.text).join(" ") === "All South").length;
     const plain = {south: opacity("South, 2022"), north: opacity("North"), tip: tipAt("front-0-0-marker"), northTip: tipAt("front-1-0-marker"), allTip: tipAt("front-2-0-marker"), count};
     chart.active(d => d.id === "North").render();
@@ -325,7 +327,10 @@ it("LinePlot: an id callout anchors on and fades with its series' last point; a 
     chart.active(d => d.id === "South").render();
     await done(chart);
     const south = {south: opacity("South, 2022"), north: opacity("North")};
-    return {plain, north, south, at};`,
+    chart.active(false).xConfig({reverse: true}).render();
+    await done(chart);
+    const reversed = {leftOf: chart._xFunc(2023) < chart._xFunc(2019), tip: tipAt("front-1-0-marker"), at: point(2023, 14), allTip: tipAt("front-2-0-marker"), all: point(2023, 34)};
+    return {plain, north, south, at, reversed};`,
   );
   assert.strictEqual(r.plain.south, 1, "drawn and lit");
   assert.strictEqual(r.plain.north, 1);
@@ -345,7 +350,16 @@ it("LinePlot: an id callout anchors on and fades with its series' last point; a 
   );
   assert.ok(
     near(r.plain.allTip, r.at.all),
-    `at its first point: ${r.plain.allTip} vs ${r.at.all}`,
+    `at its last point: ${r.plain.allTip} vs ${r.at.all}`,
+  );
+  assert.ok(r.reversed.leftOf, "the x axis runs right to left");
+  assert.ok(
+    near(r.reversed.tip, r.reversed.at),
+    `the id callout keeps the largest x value: ${r.reversed.tip} vs ${r.reversed.at}`,
+  );
+  assert.ok(
+    near(r.reversed.allTip, r.reversed.all),
+    `so does the filter callout: ${r.reversed.allTip} vs ${r.reversed.all}`,
   );
   assert.ok(r.north.south < 1, "South's callout fades while North is active");
   assert.strictEqual(r.north.north, 1);

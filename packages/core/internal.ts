@@ -831,10 +831,10 @@ export {
 } from "./src/charts/features/annotationDeferred.js";
 export type {DeferredAnnotation} from "./src/charts/features/annotationDeferred.js";
 export {
-  alongX,
   filterAnchorRows,
   idAnchored,
   interiorPoint,
+  lastMark,
   markAnchor,
   markAnchorIndex,
   markIds,
@@ -842,6 +842,7 @@ export {
   pickedMark,
   subpathRings,
   withRowChanges,
+  xRank,
 } from "./src/charts/features/markAnchors.js";
 export type {MarkAnchor} from "./src/charts/features/markAnchors.js";
 export {

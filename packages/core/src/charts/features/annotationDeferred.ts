@@ -29,12 +29,12 @@ import type {EmittedAnnotations} from "./plotAnnotations.js";
 import {placeReferenceLabels} from "./referenceLabelPlacement.js";
 import {markBoxes} from "./sceneBounds.js";
 import {
-  alongX,
   filterAnchorRows,
   idAnchored,
   markAnchor,
   markAnchorIndex,
   pickedMark,
+  xRank,
   withRowChanges,
   type MarkAnchor,
 } from "./markAnchors.js";
@@ -80,9 +80,10 @@ export function anchorJobs(
 ): AnnotationFrame {
   let index: Map<string, MarkAnchor[]> | undefined;
   const marks = () => (index ??= markAnchorIndex(viz, ctx.marks));
+  const rank = xRank(viz);
   // A row's mark: the one a filter picked it for, else the one its id names.
   const rowAnchor = (d: Record<string, unknown>) =>
-    pickedMark(d) ?? markAnchor(marks(), d.id, alongX(viz));
+    pickedMark(d) ?? markAnchor(marks(), d.id, rank);
   for (const job of jobs) {
     const {annotation} = job;
     if (annotation.shape !== "Callout") continue;

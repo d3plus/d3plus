@@ -75,7 +75,7 @@ it("annotationTies: a filter-picked callout row follows the mark it was picked f
   const viz = chart();
   const jobs = [
     {
-      annotation: {shape: "Callout", filter: d => d.x >= 9, label: "Late"},
+      annotation: {shape: "Callout", filter: d => d.x <= 9, label: "Early"},
       key: "f",
       body: placeholderGroup("f"),
       labels: placeholderGroup("f-labels"),
@@ -89,7 +89,7 @@ it("annotationTies: a filter-picked callout row follows the mark it was picked f
   assert.deepStrictEqual(
     ties.map(t => [t.prefix, t.rows.map(r => r.row)]),
     [["f-0", [s9]]],
-    "once for the series, at the first point the filter keeps",
+    "once for the series, at the last point the filter keeps",
   );
 });
 

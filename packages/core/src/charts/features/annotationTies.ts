@@ -14,11 +14,11 @@ import type {VizInstance} from "../viz/vizTypes.js";
 import type {DeferredAnnotation} from "./annotationDeferred.js";
 import {ENCLOSE, encloseMatcher} from "./encloseAnnotation.js";
 import {
-  alongX,
   idAnchored,
   markAnchor,
   markAnchorIndex,
   pickedMark,
+  xRank,
   type MarkAnchor,
 } from "./markAnchors.js";
 
@@ -42,14 +42,14 @@ export function annotationTies(
 ): AnnotationTie[] {
   let index: Map<string, MarkAnchor[]> | undefined;
   const anchors = () => (index ??= markAnchorIndex(viz, marks));
+  const rank = xRank(viz);
   const out: AnnotationTie[] = [];
   for (const {annotation, key} of jobs) {
     if (annotation.shape === "Callout") {
       const data = Array.isArray(annotation.data) ? annotation.data : [];
       data.forEach((d, j) => {
         if (!d || !idAnchored(d)) return;
-        const anchor =
-          pickedMark(d) ?? markAnchor(anchors(), d.id, alongX(viz));
+        const anchor = pickedMark(d) ?? markAnchor(anchors(), d.id, rank);
         if (anchor)
           out.push({
             prefix: `${key}-${j}`,

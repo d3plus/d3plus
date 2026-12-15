@@ -11,10 +11,11 @@ import {
   markAnchorIndex,
   markIds,
   markRow,
-  alongX,
+  lastMark,
   pickedMark,
   subpathRings,
   withRowChanges,
+  xRank,
 } from "../../src/charts/features/markAnchors.ts";
 import {
   anchorJobs,
@@ -159,44 +160,64 @@ it("markAnchorIndex: circles, rects, paths and series points by id, through tran
   assert.strictEqual(index.get("s").length, 2, "a line's points");
 });
 
-it("markAnchor: the one mark, or of several the last drawn, or the rightmost along x", () => {
+// Marks of series "s" at x 0, 10, and 9 (drawn in that order), and a tie at x 5.
+const m = (x, k, id = "s") => ({point: [100 - x, k], r: 0, row: {id, x}, i: k});
+const ranked = {_discrete: "x", _x: d => d.x};
+
+it("lastMark / markAnchor: the one mark, or of several the last drawn, or the largest x value", () => {
+  const s = [m(0, 0), m(10, 1), m(9, 2)];
+  const tie = [m(5, 3, "t"), m(5, 4, "t")];
   const index = new Map([
-    ["a", [{point: [1, 2], r: 0}]],
-    [
-      "s",
-      [
-        {point: [0, 0], r: 0},
-        {point: [10, 0], r: 0},
-        {point: [9, 0], r: 0},
-      ],
-    ],
-    [
-      "tie",
-      [
-        {point: [5, 0], r: 0},
-        {point: [5, 7], r: 0},
-      ],
-    ],
+    ["a", [m(1, 5, "a")]],
+    ["s", s],
+    ["t", tie],
   ]);
-  assert.deepStrictEqual(markAnchor(index, "a").point, [1, 2]);
-  assert.deepStrictEqual(markAnchor(index, "s").point, [9, 0], "last drawn");
-  assert.deepStrictEqual(
-    markAnchor(index, "s", true).point,
-    [10, 0],
-    "rightmost",
+  const rank = xRank(ranked);
+  assert.strictEqual(markAnchor(index, "a"), index.get("a")[0]);
+  assert.strictEqual(markAnchor(index, "s"), s[2], "last drawn");
+  assert.strictEqual(
+    markAnchor(index, "s", rank),
+    s[1],
+    "the largest x value, though the axis runs right to left",
   );
-  assert.deepStrictEqual(
-    markAnchor(index, "tie", true).point,
-    [5, 7],
+  assert.strictEqual(
+    markAnchor(index, "t", rank),
+    tie[1],
     "the latest drawn of a tie",
   );
   assert.strictEqual(markAnchor(index, "nope"), null);
+  assert.strictEqual(lastMark([], rank), null);
 });
 
-it("alongX: a Plot whose discrete axis is x", () => {
-  assert.strictEqual(alongX({_discrete: "x"}), true);
-  assert.strictEqual(alongX({_discrete: "y"}), false);
-  assert.strictEqual(alongX({}), false);
+it("xRank: x values on a Plot with a discrete x axis; dates by time, labels by the axis domain", () => {
+  assert.strictEqual(xRank({_discrete: "y", _x: d => d.x}), null);
+  assert.strictEqual(xRank({}), null);
+  const at = (x, viz) => xRank(viz)({row: {x}, i: 0});
+  assert.strictEqual(at(7, ranked), 7);
+  assert.strictEqual(
+    at(new Date(2020, 0, 1), ranked),
+    new Date(2020, 0, 1).getTime(),
+  );
+  const labeled = {
+    ...ranked,
+    _xAxis: {_d3Scale: {domain: () => ["Q3", "Q1", "Q2"]}},
+  };
+  assert.deepStrictEqual(
+    ["Q1", "Q2", "Q3"].map(x => at(x, labeled)),
+    [1, 2, 0],
+  );
+  assert.ok(Number.isNaN(at("Q9", labeled)), "a label off the axis");
+  const marks = ["Q1", "Q9", "Q3"].map((x, k) => ({
+    point: [0, 0],
+    r: 0,
+    row: {x},
+    i: k,
+  }));
+  assert.strictEqual(
+    lastMark(marks, xRank(labeled)),
+    marks[0],
+    "never one off the axis",
+  );
 });
 
 it("idAnchored: an id and no x/x2/y/y2", () => {
@@ -294,34 +315,38 @@ it("anchorJobs: adds filter rows, an edge standoff for circles, and finds marks 
   assert.ok(anchorPoint(frame, {id: "x"}).every(Number.isNaN));
 });
 
-it("filterAnchorRows / pickedMark: one row per id, at the first of its rows the filter keeps", () => {
+it("filterAnchorRows / pickedMark: one row per id, at the last of its rows the filter keeps", () => {
   const viz = chart();
-  const p = (x, k) => ({point: [x, 0], r: 0, row: {id: "s", x}, i: k});
-  const points = [p(0, 0), p(9, 1), p(10, 2)];
-  const calls = [];
-  const filter = d => {
-    calls.push(d.x);
-    return d.x >= 9;
-  };
+  const points = [m(0, 0), m(10, 1), m(9, 2)];
   const index = new Map([
     ["s", points],
     ["s_s", points.slice()],
   ]);
-  const rows = filterAnchorRows(viz, filter, index);
+  const keep = d => d.x >= 9;
+  const rows = filterAnchorRows(viz, keep, index);
   assert.deepStrictEqual(
     rows.map(r => [r.id, r.data.x]),
     [["s", 9]],
-    "once, under the first id, not again for the id it also answers to",
+    "once, under the first id, at the last drawn it keeps",
   );
-  assert.deepStrictEqual(calls, [0, 9], "stops at the first row it keeps");
-  assert.strictEqual(pickedMark(rows[0]), points[1]);
+  assert.strictEqual(pickedMark(rows[0]), points[2]);
   assert.strictEqual(pickedMark({id: "s"}), undefined);
+  const [largest] = filterAnchorRows(ranked, keep, index, true);
+  assert.strictEqual(
+    pickedMark(largest),
+    points[1],
+    "the largest x value it keeps",
+  );
+  assert.deepStrictEqual(
+    filterAnchorRows(viz, d => d.x > 50, index),
+    [],
+  );
   const moved = withRowChanges(rows[0], {standoff: 3});
   assert.strictEqual(moved.standoff, 3);
-  assert.strictEqual(pickedMark(moved), points[1], "a copy keeps its mark");
+  assert.strictEqual(pickedMark(moved), points[2], "a copy keeps its mark");
 });
 
-it("anchorJobs: a filter row anchors on the mark it picked, not its id's middle", () => {
+it("anchorJobs: a filter row anchors on the mark it picked, an id row on the last", () => {
   const viz = chart();
   viz._id = d => d.id;
   const marks = [
