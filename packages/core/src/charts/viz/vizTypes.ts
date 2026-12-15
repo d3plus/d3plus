@@ -89,11 +89,11 @@ import type {
   PlotPaintContext,
 } from "../features/plotPaint.js";
 import type {FacetHooks, FacetPanelState} from "../facet/facetConfig.js";
-import type {ForcedSeriesMemo} from "./forcedColorsScene.js";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type {ResolvedSpec} from "../pipeline/resolveSpec.js";
 
 import type {VizLinkState} from "./vizLinkTypes.js";
+import type {VizA11yState} from "./vizA11yTypes.js";
 
 /** Reads one `confidence` bound from a data row. */
 export type ConfidenceAccessor = (d: DataPoint, i: number) => unknown;
@@ -186,7 +186,7 @@ export interface TickHoverMatch {
     Class instances satisfy it via their `[key: string]: any` signature;
     chart-specific extensions (TreeViz, PieViz, etc.) add stash slots.
 */
-export interface VizInstance extends VizLinkState {
+export interface VizInstance extends VizLinkState, VizA11yState {
   /**
       Post-coercion fluent storage. `any` is deliberate (see BaseClass.schema):
       accessor/const fields are stored as functions and called as such.
@@ -826,14 +826,6 @@ export interface VizInstance extends VizLinkState {
   _ownColorDefaults?: Partial<ColorDefaults>;
   /** Stops the `"auto"` theme's page watcher, while one is installed. */
   _themeWatch?: () => void;
-  /** The description the chart wrote from its data on its latest draw (see `updateChartDescription`). */
-  _description?: string;
-  /** Whether the latest draw painted in forced colors (see `applyForcedColors`). */
-  _forcedColorsDrawn?: boolean;
-  /** Stops the `"auto"` forced-colors watcher, while one is installed. */
-  _forcedColorsWatch?: () => void;
-  /** The texture and dash each series color took in forced colors. */
-  _forcedSeries?: ForcedSeriesMemo;
   /** The attribution d3plus last set from the tile URL (vs. a user-set one). */
   _tileAttribution?: string | false;
   /** Whether a compact (ⓘ) attribution was clicked open. */
