@@ -5,7 +5,7 @@
     <title>HighContrast · Viz</title>
     <meta
       name="description"
-      content="Charts with sixteen series, a sequential color scale, a diverging one, and labels on the chart background (Calendar, Bullet, Gauge, bar labels past their bars) switched between the auto theme (high contrast when the system asks for more contrast), high-contrast, and high-contrast-dark, on a light or dark page."
+      content="Charts with sixteen series, a sequential color scale, a diverging one, and labels on the chart background (Calendar, Bullet, Gauge, bar labels past their bars, in their own fontColor) switched between the auto theme (high contrast when the system asks for more contrast), high-contrast, and high-contrast-dark, on a light or dark page."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -204,7 +204,8 @@
         x: "fruit",
         y: "tons",
         legend: false,
-        title: "Bar labels past their bars",
+        shapeConfig: {Bar: {labelConfig: {fontColor: "#c2255c"}}},
+        title: "Bar labels with their own fontColor",
       }),
     ];
     charts.forEach(chart => chart.render());
