@@ -5,7 +5,6 @@
 */
 
 import {interpolateRgb} from "d3-interpolate";
-import {colorContrast} from "@d3plus/color";
 import type {DataPoint} from "@d3plus/data";
 import {textWidth} from "@d3plus/dom";
 import type {SceneNode, TextNode} from "@d3plus/render";
@@ -24,6 +23,7 @@ import type {CalendarCellDatum, CalendarLabelStyle} from "./applyLayout.js";
 import {cellCornerRadius} from "./calendarGrid.js";
 import type {CalendarLabel, CalendarLayoutResult} from "./calendarLayout.js";
 import {pairLabels} from "../features/labelLayering.js";
+import {textOn} from "../../utils/markInk.js";
 
 /** The colors Calendar draws its chrome in when the config leaves them unset. */
 export interface CalendarPalette {
@@ -204,10 +204,9 @@ export const calendarEmit: ChartEmit = pairLabels(({viz, shapeData}) => {
   const style = viz.ctx.calendarLabelStyle as CalendarLabelStyle;
 
   const background = chartBackground(viz);
-  const palette = calendarPalette(
-    background,
-    colorContrast(background, viz.schema.colorDefaults),
-  );
+  const ink = textOn(viz, background);
+  const palette = calendarPalette(background, ink);
+  const text = viz._theme?.highContrast ? ink : palette.text;
   const sc = shapeConfigFor(viz, "Rect");
   const size = layout.fit.cell;
   const padding = Math.min(
@@ -240,7 +239,7 @@ export const calendarEmit: ChartEmit = pairLabels(({viz, shapeData}) => {
       "font-weight": style.fontWeight,
     }) as number;
   const labelNodes = layout.labels.map(label =>
-    labelNode(label, style, style.fontColor ?? palette.text, measure),
+    labelNode(label, style, style.fontColor ?? text, measure),
   );
 
   return [

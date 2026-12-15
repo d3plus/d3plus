@@ -12,6 +12,7 @@ import {legibleOn} from "../../utils/themeInk.js";
 import {chartBackground} from "../viz/backgroundInk.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {textHalo} from "./textHalo.js";
+import {seriesLabelInk} from "../../utils/markInk.js";
 
 /** One label along a path. */
 export interface PathLabel {
@@ -62,7 +63,8 @@ export function pathLabelNodes(
     .config({
       fontSize: PATH_LABEL_FONT_SIZE,
       fontWeight: 600,
-      fontColor: (d: PathLabel) => legibleOn(d.color, dark),
+      fontColor: (d: PathLabel) =>
+        seriesLabelInk(viz, legibleOn(d.color, dark)),
       text: (d: PathLabel) => d.text,
       textAnchor: (d: PathLabel) => d.anchor,
       textPath: (d: PathLabel) => d.d,

@@ -22,6 +22,7 @@ import {
   stackPortal,
   TOOLTIP_SELECTORS,
 } from "./tooltipDom.js";
+import {markInk} from "../utils/markInk.js";
 
 /** The tooltip colors of the theme of the chart showing it (light when shown alone). */
 const tokens = (t: {_theme?: ResolvedTheme}): ThemeTooltipTokens =>
@@ -29,13 +30,14 @@ const tokens = (t: {_theme?: ResolvedTheme}): ThemeTooltipTokens =>
 
 /**
     The tooltip's text: the theme's while the fill is the theme's own, and
-    otherwise whichever of `colorDefaults`' dark and light reads on the fill.
+    otherwise whichever of `colorDefaults`' dark and light reads on the fill
+    (pure black or white under high contrast).
 */
 function tooltipText(
   t: Pick<BaseClass, "_theme" | "schema">,
   background: string,
 ): string {
-  const contrast = colorContrast(background, t.schema.colorDefaults);
+  const contrast = colorContrast(background, markInk(t));
   return t._theme && background === t._theme.tooltip.background
     ? themed(t._theme, x => x.tooltip.text, contrast)
     : contrast;

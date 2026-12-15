@@ -5,7 +5,6 @@
 */
 
 import {interpolateRgb} from "d3-interpolate";
-import {colorContrast} from "@d3plus/color";
 import type {DataPoint} from "@d3plus/data";
 import {fontFamilyStringify} from "@d3plus/text";
 
@@ -14,6 +13,7 @@ import {chartBackground} from "../viz/backgroundInk.js";
 import type {GaugeBand} from "../Gauge/gaugeGeometry.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {bandShades} from "./bulletGeometry.js";
+import {textOn} from "../../utils/markInk.js";
 
 /** Resolved colors and fonts for a Bullet's bands, axes, and labels. */
 export interface BulletStyle {
@@ -25,7 +25,7 @@ export interface BulletStyle {
   tickStroke: string;
   tickStrokeWidth: number;
   fontColor: string;
-  /** The sub-label's quieter color. */
+  /** The sub-label's quieter color (the label's own under high contrast). */
   mutedColor: string;
   fontFamily: string;
   tickFontSize: number;
@@ -53,7 +53,7 @@ export function bulletStyle(
       .shapeConfig ?? {};
   const label = sc.labelConfig ?? {};
   const background = chartBackground(viz);
-  const text = colorContrast(background, viz.schema.colorDefaults);
+  const text = textOn(viz, background);
   const mix = interpolateRgb(background, text);
   const fontColor = resolveAccessor<string>(label.fontColor, d, i) ?? text;
   const family =
@@ -68,7 +68,9 @@ export function bulletStyle(
     tickStroke: resolveAccessor<string>(sc.stroke, d, i) ?? mix(0.55),
     tickStrokeWidth: resolveAccessor<number>(sc.strokeWidth, d, i) ?? 1,
     fontColor,
-    mutedColor: interpolateRgb(background, fontColor)(0.68),
+    mutedColor: viz._theme?.highContrast
+      ? fontColor
+      : interpolateRgb(background, fontColor)(0.68),
     fontFamily: fontFamilyStringify(family),
     tickFontSize: typeof size === "number" && size > 0 ? size : TICK_FONT_SIZE,
     tickFormat: v => `${tickFormat(v)}`,

@@ -3780,7 +3780,12 @@ export {
   highContrastScale,
   highContrastScheme,
 } from "./src/utils/themeHighContrastColors.js";
-export {HIGH_CONTRAST_INK, markInk} from "./src/utils/markInk.js";
+export {
+  HIGH_CONTRAST_INK,
+  markInk,
+  seriesLabelInk,
+  textOn,
+} from "./src/utils/markInk.js";
 export type {InkHost} from "./src/utils/markInk.js";
 export {prefersContrast} from "./src/charts/viz/pageTheme.js";
 

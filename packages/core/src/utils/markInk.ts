@@ -1,4 +1,4 @@
-import type {ColorDefaults} from "@d3plus/color";
+import {colorContrast, type ColorDefaults} from "@d3plus/color";
 
 import type {ResolvedTheme} from "./theme.js";
 
@@ -23,4 +23,32 @@ export function markInk(host: InkHost): Partial<ColorDefaults> | undefined {
   return host._theme?.highContrast
     ? HIGH_CONTRAST_INK
     : host.schema.colorDefaults;
+}
+
+/**
+    The text color that reads on a background (with `colorContrast`): the
+    theme's own text on the chart's background under high contrast, pure
+    black or white on any other, else whichever of the host's `colorDefaults`
+    contrasts more.
+    @param host The chart or component drawing the text.
+    @param background The color behind the text.
+*/
+export function textOn(host: InkHost, background: string): string {
+  const theme = host._theme;
+  return theme?.highContrast && background === theme.background
+    ? theme.text
+    : colorContrast(background, markInk(host));
+}
+
+/**
+    The color of a label drawn in its series' color on the chart's background:
+    the theme's text under high contrast, else that color.
+    @param host The chart drawing the label.
+    @param color The series' label color.
+*/
+export function seriesLabelInk(
+  host: Pick<InkHost, "_theme">,
+  color: string,
+): string {
+  return host._theme?.highContrast ? host._theme.text : color;
 }

@@ -132,9 +132,12 @@ each pair of the first ring's, and the palette repeats only after sixteen:
 
 Color scales keep every step at 3:1 or more: a sequential ramp starts at 3:1
 and darkens (or brightens) from there, and a diverging scale meets at a
-midpoint gray rather than the background. Labels drawn on marks are pure black
-or white, whichever contrasts more with the mark. A `color` that returns a CSS
-color, and your own `colorDefaults.scale`, still win.
+midpoint gray rather than the background. Every label is pure black or white:
+on a mark, whichever contrasts more with it, and on the chart's background
+(axes, legends, line labels, bar labels past their bars, a Calendar's months,
+a Bullet's or Gauge's ticks, tooltips) the theme's own text. A `color` that
+returns a CSS color, a `fontColor` you set, and your own `colorDefaults.scale`
+still win.
 
 `theme: "high-contrast"` (black on white) and `theme: "high-contrast-dark"`
 (white on black) paint a high-contrast theme for every viewer, and a custom

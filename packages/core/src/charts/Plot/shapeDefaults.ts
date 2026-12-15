@@ -27,7 +27,7 @@ import {legibleOn} from "../../utils/themeInk.js";
 import {themed} from "../../utils/theme.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {outlierAria} from "./outlierTooltip.js";
-import {markInk} from "../../utils/markInk.js";
+import {markInk, seriesLabelInk, textOn} from "../../utils/markInk.js";
 
 /** Builds the `Area` shape config; `self` is the Plot instance. */
 function areaConfig(self: VizInstance) {
@@ -110,7 +110,7 @@ function barLabelConfig() {
             ? chartBackground(this)
             : this._backgroundConfig!.fill
         ) as string;
-        return colorContrast(bg, this.schema.colorDefaults);
+        return textOn(this, bg);
       }
       // A bar colored by its value reads against that color.
       return colorContrast(
@@ -128,7 +128,7 @@ function barLabelConfig() {
             ? chartBackground(this)
             : this._backgroundConfig!.fill
         ) as string;
-        return colorContrast(bg, this.schema.colorDefaults);
+        return textOn(this, bg);
       }
       return "transparent";
     },
@@ -264,7 +264,7 @@ function lineConfig(self: VizInstance) {
             : self.schema.shapeConfig.Line.stroke;
         // Without a Line stroke of its own, a label reads in the theme's text.
         if (c == null) return themed(self._theme, t => t.text, "rgb(0, 0, 0)");
-        return legibleOn(c, Boolean(self._theme?.dark));
+        return seriesLabelInk(self, legibleOn(c, Boolean(self._theme?.dark)));
       },
       fontResize: false,
       padding: 5,
