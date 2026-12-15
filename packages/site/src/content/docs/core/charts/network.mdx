@@ -156,7 +156,7 @@ A link whose `source` and `target` are the same node draws as a loop outside the
 
 ## Annotations
 
-`annotations` work on every chart. Off the Plot family, a `"Callout"` row names its mark by `id` instead of x/y (its arrow stops at a node's edge), or a callout's `filter` picks marks with a function; an `"Enclose"` annotation outlines the nodes in its `ids`. Off the Plot family an enclosure draws over the marks with no fill, so it shows on any chart; `layer: "back"` and a `fill` set it behind them, shaded. They follow the network as it zooms and pans. Kinds that need axes, such as `"Bracket"`, are skipped with a console warning.
+`annotations` work on every chart. Off the Plot family, a `"Callout"` row names its mark by `id` instead of x/y (its arrow stops at a node's edge), or a callout's `filter` picks marks with a function; an `"Enclose"` annotation outlines the nodes in its `ids`. Off the Plot family an enclosure draws over the marks with no fill, so it shows on any chart; `layer: "back"` and a `fill` set it behind them, shaded. They follow the network as it zooms and pans, and fade with their nodes: a callout dims with the node it names when another is hovered or clicked, and an enclosure once none of its nodes is lit. Kinds that need axes, such as `"Bracket"`, are skipped with a console warning.
 
 <Playground chart="Network" code={annotations} controls={["annotations","renderer"]} />
 

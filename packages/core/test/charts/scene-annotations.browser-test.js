@@ -180,3 +180,72 @@ it("Axis-only kinds are skipped off Plot with one warning, and a Plot callout ta
   near(r.plotTip[0], r.bar.x, "the Plot callout's tip on its bar's center x");
   near(r.plotTip[1], r.bar.y, "and center y");
 });
+
+for (const renderer of ["svg", "canvas"])
+  it(`[${renderer}] annotations fade with the marks they are about`, async () => {
+    const r = await page(
+      `const chart = new d3plus.Network()
+        .renderer(arg).nodes(nodes).links(links).legend(false)
+        .annotations([
+          {shape: "Callout", data: [{id: "C", label: "Callout C"}]},
+          {shape: "Enclose", ids: ["A", "B"], label: "Pair"},
+          {shape: "Callout", xRef: "plot", yRef: "plot", data: [{x: 0.9, y: 0.1, dx: 0, dy: 20, label: "Free"}]},
+        ]);
+      await done(chart);
+      const opacity = text => {
+        const e = entries(chart).find(e => e.n.type === "text" && e.n.lines.map(l => l.text).join(" ") === text);
+        return e && e.n.paint && typeof e.n.paint.opacity === "number" ? e.n.paint.opacity : 1;
+      };
+      const outline = () => {
+        const e = entries(chart).find(e => String(e.n.key).endsWith("-enclosure"));
+        return e.n.paint;
+      };
+      const mark = id => {
+        const e = entries(chart).find(e => e.n.type === "circle" && e.n.datum && e.n.datum.id === id && !String(e.n.key).endsWith("::hit"));
+        return e && e.n.paint && typeof e.n.paint.opacity === "number" ? e.n.paint.opacity : 1;
+      };
+      const state = () => ({callout: opacity("Callout C"), pair: opacity("Pair"), outline: outline().opacity ?? 1, free: opacity("Free"), markC: mark("C")});
+      chart.active(d => d.id === "A").render();
+      await done(chart);
+      const activeA = state();
+      chart.active(d => d.id === "C").render();
+      await done(chart);
+      const activeC = state();
+      chart.active(false).highlight(d => d.id === "H").render();
+      await done(chart);
+      const highlight = {fill: outline().stroke, callout: entries(chart).find(e => String(e.n.key).endsWith("front-0-0-box")).n.paint.stroke};
+      chart.highlight(false).render();
+      await done(chart);
+      return {activeA, activeC, highlight, plain: state(), plainStroke: outline().stroke};`,
+      renderer,
+    );
+    const {activeA, activeC} = r;
+    assert.ok(activeA.callout < 1, "C's callout fades while A is active");
+    assert.strictEqual(activeA.callout, activeA.markC, "as much as C does");
+    assert.strictEqual(
+      activeA.pair,
+      1,
+      "the pair stays while one of it is lit",
+    );
+    assert.strictEqual(activeA.free, 1, "a callout about no mark stays lit");
+    assert.strictEqual(
+      activeC.callout,
+      1,
+      "C's callout stays while C is active",
+    );
+    assert.ok(
+      activeC.pair < 1 && activeC.outline < 1,
+      "the pair fades once neither is lit",
+    );
+    assert.strictEqual(activeC.free, 1);
+    assert.deepStrictEqual(
+      [r.plain.callout, r.plain.pair, r.plain.free],
+      [1, 1, 1],
+      "all lit again",
+    );
+    assert.notStrictEqual(
+      r.highlight.fill,
+      r.plainStroke,
+      "a highlight of other marks grays the outline",
+    );
+  });

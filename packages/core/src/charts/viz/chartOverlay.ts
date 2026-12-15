@@ -12,9 +12,15 @@ import {chartBounds} from "../features/chartGeometry.js";
 import {
   sceneAnnotationLayers,
   type AnnotationLayers,
+  type AnnotationTie,
   type ChartView,
 } from "../features/sceneAnnotations.js";
-import {applyInteractionOpacity} from "./interactionOpacity.js";
+import {
+  applyInteractionOpacity,
+  dimSettings,
+  fadedNode,
+  matchesChain,
+} from "./interactionOpacity.js";
 import type {VizInstance} from "./vizTypes.js";
 
 /**
@@ -89,9 +95,44 @@ export function chartOverlayLayers(viz: VizInstance): AnnotationLayers {
   const layers: AnnotationLayers = {
     back: drawn.back,
     front: [...overlay, ...drawn.front],
+    ...(drawn.ties?.length ? {ties: drawn.ties} : {}),
   };
   laidOut.set(viz, {scene, view, layers});
   return layers;
+}
+
+/**
+    Fades the annotation nodes whose marks all fade (see `annotationTies`)
+    by the rule the marks follow (see `dimSettings`): dimmed on hover and
+    active, grayed on highlight. A callout row fades with the marks of its
+    id, an enclosure only once every mark it takes in fades; nodes about
+    no mark stay lit.
+    @param nodes An annotation layer.
+    @param viz The chart.
+    @param ties Which marks each annotation's nodes are about.
+*/
+export function fadeTiedAnnotations(
+  nodes: SceneNode[],
+  viz: VizInstance,
+  ties: AnnotationTie[] | undefined,
+): SceneNode[] {
+  if (!ties?.length) return nodes;
+  const settings = dimSettings(viz);
+  if (!settings) return nodes;
+  const {predicate, gray, dimOpacity} = settings;
+  const faded = ties
+    .filter(t => !t.rows.some(({row, i}) => matchesChain(predicate, row, i)))
+    .map(t => t.prefix);
+  if (!faded.length) return nodes;
+  const tied = (key: string) =>
+    faded.some(p => key === p || key.startsWith(`${p}-`));
+  const walk = (node: SceneNode): SceneNode =>
+    node.type === "group"
+      ? {...node, children: node.children.map(walk)}
+      : tied(String(node.key))
+        ? fadedNode(node, gray, dimOpacity)
+        : node;
+  return nodes.map(walk);
 }
 
 /**
@@ -99,7 +140,8 @@ export function chartOverlayLayers(viz: VizInstance): AnnotationLayers {
     the layers drawn behind and in front of its marks (see
     `chartOverlayLayers`), under the chart's clip. The nodes in front that
     carry a mark's datum (Geomap's region labels) fade with their mark on
-    hover, as `applyInteractionOpacity` fades the marks.
+    hover, as `applyInteractionOpacity` fades the marks, and annotations
+    fade with the marks they are about (see `fadeTiedAnnotations`).
     @param viz The chart.
     @param body The zoom group holding the chart body.
     @param clip The chart's clip.
@@ -110,8 +152,12 @@ export function chartCellsNode(
   clip: ClipShape | undefined,
 ): SceneNode {
   const layers = chartOverlayLayers(viz);
-  const back = layers.back;
-  const front = applyInteractionOpacity(layers.front, viz);
+  const back = fadeTiedAnnotations(layers.back, viz, layers.ties);
+  const front = fadeTiedAnnotations(
+    applyInteractionOpacity(layers.front, viz),
+    viz,
+    layers.ties,
+  );
   const layer = (key: string, children: SceneNode[]): SceneNode[] =>
     children.length ? [{type: "group", key, interactive: false, children}] : [];
   return {

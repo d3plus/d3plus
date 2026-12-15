@@ -6,6 +6,7 @@
     axes (brackets, reference lines and bands, quadrants, and Shape
     annotations) are skipped with a warning.
 */
+import type {DataPoint} from "@d3plus/data";
 import type {SceneNode, Transform} from "@d3plus/render";
 
 import {warnConfigOnce} from "../../utils/configWarnings.js";
@@ -18,7 +19,8 @@ import {
   type DeferredAnnotation,
 } from "./annotationDeferred.js";
 import type {Annotation} from "./annotationTypes.js";
-import {ENCLOSE} from "./encloseAnnotation.js";
+import {ENCLOSE, encloseMatcher} from "./encloseAnnotation.js";
+import {idAnchored, markAnchorIndex, type MarkAnchor} from "./markAnchors.js";
 
 /** The annotation kinds a chart without axes draws. */
 export const SCENE_ANNOTATION_KINDS: ReadonlySet<string> = new Set([
@@ -38,10 +40,17 @@ export interface ChartView {
   area: {x: number; y: number; width: number; height: number};
 }
 
-/** Annotation groups behind the marks and in front of them. */
+/** The nodes of one callout row or enclosure, by their key prefix, and the rows of the marks they are about. */
+export interface AnnotationTie {
+  prefix: string;
+  rows: {row: DataPoint; i: number}[];
+}
+
+/** Annotation groups behind the marks and in front of them, and which marks their nodes are about. */
 export interface AnnotationLayers {
   back: SceneNode[];
   front: SceneNode[];
+  ties?: AnnotationTie[];
 }
 
 /**
@@ -102,6 +111,46 @@ export function sceneAnnotationDefaults(annotation: Annotation): Annotation {
 }
 
 /**
+    The marks each laid-out annotation is about, so it can fade with them:
+    a callout row naming its mark by `id` (or picked by `filter`), the marks
+    with that id; an enclosure, every mark it takes in. A callout placed by
+    `"plot"` fractions is about no mark.
+    @param viz The chart.
+    @param jobs The laid-out annotations.
+    @param marks The view's marks, in the chart's pixels.
+*/
+export function annotationTies(
+  viz: VizInstance,
+  jobs: DeferredAnnotation[],
+  marks: SceneNode[],
+): AnnotationTie[] {
+  let index: Map<string, MarkAnchor[]> | undefined;
+  const anchors = () => (index ??= markAnchorIndex(viz, marks));
+  const rowsOf = (list: MarkAnchor[]) => list.map(({row, i}) => ({row, i}));
+  const out: AnnotationTie[] = [];
+  for (const {annotation, key} of jobs) {
+    if (annotation.shape === "Callout") {
+      const data = Array.isArray(annotation.data) ? annotation.data : [];
+      data.forEach((d, j) => {
+        if (!d || !idAnchored(d)) return;
+        const found = anchors().get(`${d.id}`);
+        if (found?.length)
+          out.push({prefix: `${key}-${j}`, rows: rowsOf(found)});
+      });
+    } else if (annotation.shape === ENCLOSE) {
+      const match = encloseMatcher(viz, annotation);
+      if (!match) continue;
+      const inside = new Set<MarkAnchor>();
+      for (const list of anchors().values())
+        for (const m of list)
+          if (match({__d3plus__: true, data: m.row, i: m.i})) inside.add(m);
+      if (inside.size) out.push({prefix: key, rows: rowsOf([...inside])});
+    }
+  }
+  return out;
+}
+
+/**
     The annotation groups laid out over each view: in front of the marks
     unless `layer: "back"`, with every label in front. Callouts keep clear of the
     marks, of `chrome` (an overlay's labels), and of each other.
@@ -115,8 +164,9 @@ export function sceneAnnotationLayers(
   chrome: SceneNode[] = [],
 ): AnnotationLayers {
   const list = sceneAnnotationList(viz);
-  const out: AnnotationLayers = {back: [], front: []};
-  if (!list.length) return out;
+  if (!list.length) return {back: [], front: []};
+  const ties: AnnotationTie[] = [];
+  const out: AnnotationLayers = {back: [], front: [], ties};
   for (const view of views) {
     const jobs: DeferredAnnotation[] = list.map((annotation, i) => {
       const layer = annotation.layer || "front";
@@ -130,11 +180,13 @@ export function sceneAnnotationLayers(
       (layer === "front" ? out.front : out.back).push(job.body);
       return job;
     });
+    const marks = viewMarks(view);
     layoutDeferredAnnotations(viz, jobs, {
-      marks: viewMarks(view),
+      marks,
       chrome,
       frame: viewFrame(view),
     });
+    ties.push(...annotationTies(viz, jobs, marks));
     out.front.push(...jobs.map(job => job.labels));
   }
   dropEmptyGroups(out.back);
