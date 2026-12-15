@@ -5,7 +5,7 @@
     <title>Table</title>
     <meta
       name="description"
-      content="Table: rows of a chart's groups with text, number, bar, sparkline, distribution, and chart columns; header clicks sort and reverse, rows past the height page, plus default columns, a starting sort, and a dark theme."
+      content="Table: rows of a chart's groups with text, number, bar, sparkline, distribution, and chart columns (one in the row's color, one in a color its config sets); header clicks sort and reverse, rows past the height page, plus default columns, a starting sort, and a dark theme."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -40,7 +40,8 @@
       <div>
         <h3>
           Every column type: text, number, bar, sparkline (by year),
-          distribution (cities), chart (BarChart per year)
+          distribution (cities), and two charts: a BarChart per year in the
+          row's color, and a LinePlot whose config sets its region's color
         </h3>
         <div class="viz" id="types"></div>
       </div>
@@ -70,6 +71,12 @@
         India: "Asia",
         Japan: "Asia",
         Kenya: "Africa",
+      };
+      const regionColors = {
+        Americas: "#1c7ed6",
+        Europe: "#7048e8",
+        Asia: "#c2255c",
+        Africa: "#2b8a3e",
       };
       let seed = 7;
       const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -120,6 +127,21 @@
                     xConfig: {title: false, labels: [], ticks: []},
                     yConfig: {title: false, labels: [], ticks: [], gridSize: 0},
                   },
+              },
+            },
+            {
+              label: "Region color",
+              type: "chart",
+              chart: {
+                type: "LinePlot",
+                config: ({d}) => ({
+                  x: "year",
+                  y: "gdp",
+                  groupBy: "country",
+                  color: () => regionColors[d.region],
+                  xConfig: {title: false, labels: [], ticks: []},
+                  yConfig: {title: false, labels: [], ticks: [], gridSize: 0},
+                }),
               },
             },
           ],
