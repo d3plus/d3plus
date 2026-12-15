@@ -258,6 +258,14 @@ export interface NodeBase {
   */
   hoverMatch?: {field: string; value: unknown};
   /**
+      The rows of the marks an annotation node is about: while marks are
+      hovered (or active, highlighted, or selected), the node keeps full
+      opacity when one of these rows is matched, and fades with the other
+      marks otherwise. Interaction metadata only — backends never read it
+      for drawing.
+  */
+  fadeWith?: {row: DataPoint; i: number}[];
+  /**
       Values a mark stands for beyond its datum, keyed by field, that
       `hoverMatch` labels match as if the datum held them (a polar wedge's
       slot). Interaction metadata only — backends never read it for drawing.

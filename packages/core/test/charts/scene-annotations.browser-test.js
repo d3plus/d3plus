@@ -249,3 +249,48 @@ for (const renderer of ["svg", "canvas"])
       "a highlight of other marks grays the outline",
     );
   });
+
+for (const renderer of ["svg", "canvas"])
+  it(`[${renderer}] Plot: a callout by id fades with its bar, an enclosure once all its bars fade, x/y callouts stay lit`, async () => {
+    const r = await page(
+      `const chart = new d3plus.BarChart()
+        .renderer(arg).data(nodes).groupBy("id").x("id").y("value").legend(false)
+        .annotations([
+          {shape: "Callout", data: [{id: "E", label: "Bar E"}]},
+          {shape: "Enclose", ids: ["A", "B"], label: "First two"},
+          {shape: "Callout", data: [{x: "G", y: 7, dx: -40, dy: -30, label: "At G"}]},
+        ]);
+      await done(chart);
+      const opacity = text => {
+        const e = entries(chart).find(e => e.n.type === "text" && e.n.lines.map(l => l.text).join(" ") === text);
+        if (!e) return null;
+        return e.n.paint && typeof e.n.paint.opacity === "number" ? e.n.paint.opacity : 1;
+      };
+      const bar = id => {
+        const e = entries(chart).find(e => e.n.type === "rect" && e.n.datum && e.n.datum.data && e.n.datum.data.id === id && !String(e.n.key).endsWith("::hit"));
+        return e.n.paint && typeof e.n.paint.opacity === "number" ? e.n.paint.opacity : 1;
+      };
+      const state = () => ({callout: opacity("Bar E"), pair: opacity("First two"), free: opacity("At G"), barE: bar("E")});
+      const plain = state();
+      chart.active(d => d.id === "A").render();
+      await done(chart);
+      const activeA = state();
+      chart.active(d => d.id === "E").render();
+      await done(chart);
+      const activeE = state();
+      return {plain, activeA, activeE};`,
+      renderer,
+    );
+    assert.deepStrictEqual(
+      [r.plain.callout, r.plain.pair, r.plain.free],
+      [1, 1, 1],
+      "all drawn and lit",
+    );
+    assert.ok(r.activeA.callout < 1, "E's callout fades while A is active");
+    assert.strictEqual(r.activeA.callout, r.activeA.barE, "as much as bar E");
+    assert.strictEqual(r.activeA.pair, 1, "the enclosure stays while A is lit");
+    assert.strictEqual(r.activeA.free, 1, "an x/y callout stays lit");
+    assert.strictEqual(r.activeE.callout, 1);
+    assert.ok(r.activeE.pair < 1, "the enclosure fades once A and B both fade");
+    assert.strictEqual(r.activeE.free, 1);
+  });

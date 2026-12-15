@@ -842,7 +842,6 @@ export {
 } from "./src/charts/features/markAnchors.js";
 export type {MarkAnchor} from "./src/charts/features/markAnchors.js";
 export {
-  annotationTies,
   SCENE_ANNOTATION_KINDS,
   sceneAnnotationDefaults,
   sceneAnnotationLayers,
@@ -852,14 +851,17 @@ export {
 } from "./src/charts/features/sceneAnnotations.js";
 export type {
   AnnotationLayers,
-  AnnotationTie,
   ChartView,
 } from "./src/charts/features/sceneAnnotations.js";
+export {
+  annotationTies,
+  stampAnnotationTies,
+} from "./src/charts/features/annotationTies.js";
+export type {AnnotationTie} from "./src/charts/features/annotationTies.js";
 export {
   chartCellsNode,
   chartOverlayLayers,
   chartViews,
-  fadeTiedAnnotations,
 } from "./src/charts/viz/chartOverlay.js";
 export {
   clipPolygon,

@@ -5,6 +5,7 @@
     `calloutPlacement.ts`). `emitAnnotations` holds a place for each in its
     layer; `layoutDeferredAnnotations` fills them in.
 */
+import {annotationTies, stampAnnotationTies} from "./annotationTies.js";
 import type {DataPoint} from "@d3plus/data";
 import type {SceneNode} from "@d3plus/render";
 
@@ -268,7 +269,9 @@ export function layoutDeferredAnnotations(
     frame,
     obstacles: {...obstacles, hard: [...obstacles.hard, ...labelBoxes]},
   });
+  const ties = annotationTies(viz, jobs, marks);
   jobs.forEach(job => {
+    stampAnnotationTies([job.body, job.labels], ties);
     inert(job.body.children);
     inert(job.labels.children);
   });

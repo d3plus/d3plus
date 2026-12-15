@@ -483,6 +483,11 @@ export function applyInteractionOpacity(
     if (group === "axis" || group === "timeline") return chrome(node);
     if (node.hoverMatch) return label(node);
     if (node.hoverPaint) return band(node);
+    // An annotation fades with the marks it is about (see `annotationTies`).
+    if (node.fadeWith)
+      return node.fadeWith.some(({row, i}) => matchesChain(predicate, row, i))
+        ? node
+        : fade(node);
     let next = node;
     const matched = nodeMatches(node, predicate);
     if (matched !== null) {

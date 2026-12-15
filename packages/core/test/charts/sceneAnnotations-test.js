@@ -3,7 +3,6 @@ import assert from "assert";
 import {useJsdom} from "~test/jsdom.js";
 import {BarChart, Network} from "../../index.ts";
 import {
-  annotationTies,
   SCENE_ANNOTATION_KINDS,
   sceneAnnotationDefaults,
   sceneAnnotationLayers,
@@ -15,7 +14,6 @@ import {
   chartCellsNode,
   chartOverlayLayers,
   chartViews,
-  fadeTiedAnnotations,
 } from "../../src/charts/viz/chartOverlay.ts";
 
 useJsdom();
@@ -244,94 +242,6 @@ it("chartCellsNode: the layers around the zoom group, under the clip", () => {
     ["viz-zoom"],
   );
   assert.ok(!("clip" in bare));
-});
-
-it("annotationTies: a callout row's marks by id, an enclosure's marks, none for a plot fraction", () => {
-  const viz = chart();
-  const marks = viz._chartScene;
-  const job = (annotation, key) => ({annotation, key});
-  const ties = annotationTies(
-    viz,
-    [
-      job(
-        {
-          shape: "Callout",
-          data: [{id: "a"}, {x: 0.5, y: 0.5}, {id: "gone"}],
-        },
-        "c",
-      ),
-      job({shape: "Enclose", ids: ["a", "b"]}, "e"),
-      job({shape: "Enclose", ids: ["gone"]}, "none"),
-    ],
-    marks,
-  );
-  assert.deepStrictEqual(
-    ties.map(t => [t.prefix, t.rows.map(r => r.row.id).sort()]),
-    [
-      ["c-0", ["a"]],
-      ["e", ["a", "b"]],
-    ],
-  );
-});
-
-it("fadeTiedAnnotations: fades a callout with its mark, an enclosure once all its marks fade", () => {
-  const viz = chart();
-  const text = key => ({
-    type: "text",
-    key,
-    x: 0,
-    y: 0,
-    lines: [],
-    font: {},
-    paint: {fill: "#000"},
-  });
-  const nodes = [
-    {
-      type: "group",
-      key: "g",
-      children: [
-        text("c-0-text"),
-        text("c-1-text"),
-        text("e-label"),
-        text("e1-label"),
-      ],
-    },
-  ];
-  const ties = [
-    {prefix: "c-0", rows: [{row: {id: "a"}, i: 0}]},
-    {
-      prefix: "e",
-      rows: [
-        {row: {id: "a"}, i: 0},
-        {row: {id: "b"}, i: 1},
-      ],
-    },
-  ];
-  assert.strictEqual(
-    fadeTiedAnnotations(nodes, viz, ties),
-    nodes,
-    "nothing hovered",
-  );
-  const opacity = out =>
-    Object.fromEntries(out[0].children.map(n => [n.key, n.paint.opacity ?? 1]));
-  viz._active = d => d.id === "b";
-  assert.deepStrictEqual(opacity(fadeTiedAnnotations(nodes, viz, ties)), {
-    "c-0-text": 0.25,
-    "c-1-text": 1,
-    "e-label": 1,
-    "e1-label": 1,
-  });
-  viz._active = d => d.id === "z";
-  assert.deepStrictEqual(opacity(fadeTiedAnnotations(nodes, viz, ties)), {
-    "c-0-text": 0.25,
-    "c-1-text": 1,
-    "e-label": 0.25,
-    "e1-label": 1,
-  });
-  viz._active = undefined;
-  viz._highlight = d => d.id === "z";
-  const grayed = fadeTiedAnnotations(nodes, viz, ties)[0].children[0];
-  assert.notStrictEqual(grayed.paint.fill, "#000", "grayed on highlight");
 });
 
 it("chartCellsNode: annotations fade with the marks they name", () => {
