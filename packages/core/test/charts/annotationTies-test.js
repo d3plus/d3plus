@@ -63,11 +63,11 @@ it("annotationTies: a callout row follows its anchor mark; an enclosure every ma
   assert.deepStrictEqual(
     ties.map(t => [t.prefix, t.rows.map(r => r.row)]),
     [
-      ["c-0", [s9]],
+      ["c-0", [s10]],
       ["c-3", [a]],
       ["e", [a, s0, s9, s10]],
     ],
-    "the series callout follows the point nearest the points' middle",
+    "the series callout follows its last point",
   );
 });
 
@@ -75,7 +75,7 @@ it("annotationTies: a filter-picked callout row follows the mark it was picked f
   const viz = chart();
   const jobs = [
     {
-      annotation: {shape: "Callout", filter: d => d.x === 10, label: "Last"},
+      annotation: {shape: "Callout", filter: d => d.x >= 9, label: "Late"},
       key: "f",
       body: placeholderGroup("f"),
       labels: placeholderGroup("f-labels"),
@@ -88,7 +88,8 @@ it("annotationTies: a filter-picked callout row follows the mark it was picked f
   const ties = annotationTies(viz, jobs, marks);
   assert.deepStrictEqual(
     ties.map(t => [t.prefix, t.rows.map(r => r.row)]),
-    [["f-0", [s10]]],
+    [["f-0", [s9]]],
+    "once for the series, at the first point the filter keeps",
   );
 });
 
@@ -131,7 +132,7 @@ it("applyInteractionOpacity: an annotation node fades unless a mark it is about 
     fadeWith: rows,
   });
   const nodes = [
-    text("callout", [{row: s9, i: 2}]),
+    text("callout", [{row: s10, i: 3}]),
     text("enclosure", [
       {row: a, i: 0},
       {row: s9, i: 2},
@@ -151,16 +152,18 @@ it("applyInteractionOpacity: an annotation node fades unless a mark it is about 
   assert.deepStrictEqual(opacity(), [1, 1, 1], "nothing active");
   viz._active = d => d === a;
   assert.deepStrictEqual(opacity(), [0.25, 1, 1], "a lit: the enclosure stays");
-  viz._active = d => d === s10;
+  viz._active = d => d === s0;
   assert.deepStrictEqual(
     opacity(),
     [0.25, 0.25, 1],
     "another point of the series is not the callout's anchor",
   );
+  viz._active = d => d === s10;
+  assert.deepStrictEqual(opacity(), [1, 0.25, 1]);
   viz._active = d => d === s9;
-  assert.deepStrictEqual(opacity(), [1, 1, 1]);
+  assert.deepStrictEqual(opacity(), [0.25, 1, 1]);
   viz._active = undefined;
-  viz._highlight = d => d === s10;
+  viz._highlight = d => d === s0;
   const [grayed] = applyInteractionOpacity(nodes, viz);
   assert.notStrictEqual(grayed.paint.fill, "#000", "grayed on highlight");
 });

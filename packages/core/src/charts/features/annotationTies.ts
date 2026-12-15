@@ -14,6 +14,7 @@ import type {VizInstance} from "../viz/vizTypes.js";
 import type {DeferredAnnotation} from "./annotationDeferred.js";
 import {ENCLOSE, encloseMatcher} from "./encloseAnnotation.js";
 import {
+  alongX,
   idAnchored,
   markAnchor,
   markAnchorIndex,
@@ -47,7 +48,8 @@ export function annotationTies(
       const data = Array.isArray(annotation.data) ? annotation.data : [];
       data.forEach((d, j) => {
         if (!d || !idAnchored(d)) return;
-        const anchor = pickedMark(d) ?? markAnchor(anchors(), d.id);
+        const anchor =
+          pickedMark(d) ?? markAnchor(anchors(), d.id, alongX(viz));
         if (anchor)
           out.push({
             prefix: `${key}-${j}`,

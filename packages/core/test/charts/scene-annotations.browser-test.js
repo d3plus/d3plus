@@ -295,7 +295,7 @@ for (const renderer of ["svg", "canvas"])
     assert.strictEqual(r.activeE.free, 1);
   });
 
-it("LinePlot: a filter callout anchors on and fades with the point it picked; an id callout with its series' middle point", async () => {
+it("LinePlot: an id callout anchors on and fades with its series' last point; a filter callout, once per series, with the first point it keeps", async () => {
   const r = await page(
     `const data = [];
     ["North", "South"].forEach((id, k) => [2019, 2020, 2021, 2022, 2023].forEach((x, j) => data.push({id, x, y: 10 + k * 20 + j})));
@@ -304,6 +304,7 @@ it("LinePlot: a filter callout anchors on and fades with the point it picked; an
       .annotations([
         {shape: "Callout", filter: d => d.id === "South" && d.x === 2022, label: "South, 2022"},
         {shape: "Callout", data: [{id: "North", label: "North"}]},
+        {shape: "Callout", filter: d => d.id === "South", label: "All South"},
       ]);
     await done(chart);
     const opacity = text => {
@@ -314,8 +315,10 @@ it("LinePlot: a filter callout anchors on and fades with the point it picked; an
     const tipAt = suffix => tip(chart, suffix);
     // The annotation groups sit at the origin of the axis functions.
     const group = entries(chart).find(e => e.n.key === "annotation-front-0");
-    const at = [group.x + chart._xFunc(2022), group.y + chart._yFunc(33)];
-    const plain = {south: opacity("South, 2022"), north: opacity("North"), tip: tipAt("front-0-0-marker")};
+    const point = (x, y) => [group.x + chart._xFunc(x), group.y + chart._yFunc(y)];
+    const at = {south: point(2022, 33), north: point(2023, 14), all: point(2019, 30)};
+    const count = entries(chart).filter(e => e.n.type === "text" && e.n.lines.map(l => l.text).join(" ") === "All South").length;
+    const plain = {south: opacity("South, 2022"), north: opacity("North"), tip: tipAt("front-0-0-marker"), northTip: tipAt("front-1-0-marker"), allTip: tipAt("front-2-0-marker"), count};
     chart.active(d => d.id === "North").render();
     await done(chart);
     const north = {south: opacity("South, 2022"), north: opacity("North")};
@@ -326,9 +329,23 @@ it("LinePlot: a filter callout anchors on and fades with the point it picked; an
   );
   assert.strictEqual(r.plain.south, 1, "drawn and lit");
   assert.strictEqual(r.plain.north, 1);
+  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.5;
   assert.ok(
-    Math.hypot(r.plain.tip[0] - r.at[0], r.plain.tip[1] - r.at[1]) < 1.5,
-    `the filter callout points at South's 2022 point: ${r.plain.tip} vs ${r.at}`,
+    near(r.plain.tip, r.at.south),
+    `the filter callout points at South's 2022 point: ${r.plain.tip} vs ${r.at.south}`,
+  );
+  assert.ok(
+    near(r.plain.northTip, r.at.north),
+    `the id callout points at North's last point: ${r.plain.northTip} vs ${r.at.north}`,
+  );
+  assert.strictEqual(
+    r.plain.count,
+    1,
+    "a filter keeping a whole series calls it out once",
+  );
+  assert.ok(
+    near(r.plain.allTip, r.at.all),
+    `at its first point: ${r.plain.allTip} vs ${r.at.all}`,
   );
   assert.ok(r.north.south < 1, "South's callout fades while North is active");
   assert.strictEqual(r.north.north, 1);

@@ -11,6 +11,7 @@ import {
   markAnchorIndex,
   markIds,
   markRow,
+  alongX,
   pickedMark,
   subpathRings,
   withRowChanges,
@@ -158,21 +159,44 @@ it("markAnchorIndex: circles, rects, paths and series points by id, through tran
   assert.strictEqual(index.get("s").length, 2, "a line's points");
 });
 
-it("markAnchor: the one mark, or the one nearest the marks' middle", () => {
+it("markAnchor: the one mark, or of several the last drawn, or the rightmost along x", () => {
   const index = new Map([
     ["a", [{point: [1, 2], r: 0}]],
     [
       "s",
       [
         {point: [0, 0], r: 0},
-        {point: [9, 0], r: 0},
         {point: [10, 0], r: 0},
+        {point: [9, 0], r: 0},
+      ],
+    ],
+    [
+      "tie",
+      [
+        {point: [5, 0], r: 0},
+        {point: [5, 7], r: 0},
       ],
     ],
   ]);
   assert.deepStrictEqual(markAnchor(index, "a").point, [1, 2]);
-  assert.deepStrictEqual(markAnchor(index, "s").point, [9, 0]);
+  assert.deepStrictEqual(markAnchor(index, "s").point, [9, 0], "last drawn");
+  assert.deepStrictEqual(
+    markAnchor(index, "s", true).point,
+    [10, 0],
+    "rightmost",
+  );
+  assert.deepStrictEqual(
+    markAnchor(index, "tie", true).point,
+    [5, 7],
+    "the latest drawn of a tie",
+  );
   assert.strictEqual(markAnchor(index, "nope"), null);
+});
+
+it("alongX: a Plot whose discrete axis is x", () => {
+  assert.strictEqual(alongX({_discrete: "x"}), true);
+  assert.strictEqual(alongX({_discrete: "y"}), false);
+  assert.strictEqual(alongX({}), false);
 });
 
 it("idAnchored: an id and no x/x2/y/y2", () => {
@@ -270,28 +294,31 @@ it("anchorJobs: adds filter rows, an edge standoff for circles, and finds marks 
   assert.ok(anchorPoint(frame, {id: "x"}).every(Number.isNaN));
 });
 
-it("filterAnchorRows / pickedMark: every point of a series, each anchored on its own mark", () => {
+it("filterAnchorRows / pickedMark: one row per id, at the first of its rows the filter keeps", () => {
   const viz = chart();
   const p = (x, k) => ({point: [x, 0], r: 0, row: {id: "s", x}, i: k});
   const points = [p(0, 0), p(9, 1), p(10, 2)];
+  const calls = [];
+  const filter = d => {
+    calls.push(d.x);
+    return d.x >= 9;
+  };
   const index = new Map([
     ["s", points],
-    ["s_s", points],
+    ["s_s", points.slice()],
   ]);
-  const rows = filterAnchorRows(viz, d => d.x >= 9, index);
+  const rows = filterAnchorRows(viz, filter, index);
   assert.deepStrictEqual(
     rows.map(r => [r.id, r.data.x]),
-    [
-      ["s", 9],
-      ["s", 10],
-    ],
-    "each row once, under its own id",
+    [["s", 9]],
+    "once, under the first id, not again for the id it also answers to",
   );
-  assert.strictEqual(pickedMark(rows[1]), points[2]);
+  assert.deepStrictEqual(calls, [0, 9], "stops at the first row it keeps");
+  assert.strictEqual(pickedMark(rows[0]), points[1]);
   assert.strictEqual(pickedMark({id: "s"}), undefined);
-  const moved = withRowChanges(rows[1], {standoff: 3});
+  const moved = withRowChanges(rows[0], {standoff: 3});
   assert.strictEqual(moved.standoff, 3);
-  assert.strictEqual(pickedMark(moved), points[2], "a copy keeps its mark");
+  assert.strictEqual(pickedMark(moved), points[1], "a copy keeps its mark");
 });
 
 it("anchorJobs: a filter row anchors on the mark it picked, not its id's middle", () => {
@@ -311,7 +338,7 @@ it("anchorJobs: a filter row anchors on the mark it picked, not its id's middle"
   ];
   const jobs = [
     {
-      annotation: {shape: "Callout", filter: d => d.x === 100, label: "End"},
+      annotation: {shape: "Callout", filter: d => d.x === 50, label: "Mid"},
       key: "k",
       body: placeholderGroup("k"),
       labels: placeholderGroup("k-labels"),
@@ -322,10 +349,10 @@ it("anchorJobs: a filter row anchors on the mark it picked, not its id's middle"
     frame: {plot: {x0: 0, y0: 0, x1: 200, y1: 200}, axes: {}},
   });
   const [row] = jobs[0].annotation.data;
-  assert.deepStrictEqual(anchorPoint(frame, row), [100, 50]);
+  assert.deepStrictEqual(anchorPoint(frame, row), [50, 25]);
   assert.deepStrictEqual(
     anchorPoint(frame, {id: "s"}),
-    [50, 25],
-    "an id row takes the middle point",
+    [100, 50],
+    "an id row takes the last point",
   );
 });

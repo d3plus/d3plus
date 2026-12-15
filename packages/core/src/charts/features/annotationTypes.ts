@@ -84,7 +84,12 @@ export interface AnnotationTextStyle {
 */
 export interface CalloutAnnotation extends AnnotationTextStyle {
   shape: "Callout";
-  /** The anchors: each row's `x`/`y` (or `x2`/`y2`) and `label`. */
+  /**
+      The anchors: each row's `x`/`y` (or `x2`/`y2`) and `label`. A row
+      can instead give an `id` (the chart's `groupBy` value) to point at
+      that mark; of several marks with the id (a line's points), the last:
+      the rightmost on a Plot with a discrete x axis, else the last drawn.
+  */
   data: DataPoint[];
   /** `"front"` (the default) or `"back"` of the data shapes. */
   layer?: "back" | "front";

@@ -191,30 +191,31 @@ export function markAnchorIndex(
 
 /**
     The mark a callout anchors to among those with an id: the one mark, or
-    of several (a line's points), the one nearest their middle. Null when
-    no mark has the id.
+    of several (a line's points), the last: the rightmost on a Plot whose
+    discrete axis is x (the latest drawn of a tie), else the last drawn.
+    Null when no mark has the id.
     @param index The marks by id (see `markAnchorIndex`).
     @param id The id.
+    @param alongX Whether the marks run along x (a Plot with a discrete x axis).
 */
 export function markAnchor(
   index: Map<string, MarkAnchor[]>,
   id: unknown,
+  alongX = false,
 ): MarkAnchor | null {
   const marks = index.get(`${id}`);
   if (!marks?.length) return null;
-  if (marks.length === 1) return marks[0];
-  const mx = marks.reduce((s, m) => s + m.point[0], 0) / marks.length;
-  const my = marks.reduce((s, m) => s + m.point[1], 0) / marks.length;
-  let best = marks[0],
-    dist = Infinity;
-  for (const mark of marks) {
-    const d = (mark.point[0] - mx) ** 2 + (mark.point[1] - my) ** 2;
-    if (d < dist) {
-      dist = d;
-      best = mark;
-    }
-  }
-  return best;
+  if (!alongX) return marks[marks.length - 1];
+  return marks.reduce((best, m) => (m.point[0] >= best.point[0] ? m : best));
+}
+
+/**
+    Whether a chart's marks run along x, so a callout naming several by
+    `id` takes the rightmost (see `markAnchor`).
+    @param viz The chart.
+*/
+export function alongX(viz: VizInstance): boolean {
+  return viz._discrete === "x";
 }
 
 /**
@@ -262,11 +263,12 @@ export function withRowChanges(
 }
 
 /**
-    The callout rows a `filter` picks: one per drawn row it returns true
-    for (each point of a line, each bar), in drawing order, each with the
-    mark's `id`, its row as `data`, and (unless the callout sets a
-    `label`) the chart's label for it. Each anchors on the mark it was
-    picked for (see `pickedMark`).
+    The callout rows a `filter` picks: one per drawn mark id, in drawing
+    order, for the first of the id's rows (a line's points, in drawn order)
+    it returns true for, each with the mark's `id`, that row as `data`, and
+    (unless the callout sets a `label`) the chart's label for it. Each
+    anchors on the mark of that row (see `pickedMark`), so a filter that
+    keeps a whole line calls it out once, at its first point.
     @param viz The chart.
     @param filter The callout's `filter`.
     @param index The marks by id (see `markAnchorIndex`).
@@ -280,16 +282,16 @@ export function filterAnchorRows(
 ): Record<string, unknown>[] {
   const seen = new Set<DataPoint>();
   const out: Record<string, unknown>[] = [];
-  for (const [id, marks] of index)
-    for (const mark of marks) {
-      const {row, i} = mark;
-      if (seen.has(row)) continue;
-      seen.add(row);
-      if (!filter(row, i)) continue;
-      const d: Record<string, unknown> = {id, data: row};
-      if (!labeled) d.label = viz._drawLabel(row, i);
-      picked.set(d, mark);
-      out.push(d);
-    }
+  for (const [id, marks] of index) {
+    // An id another id answers to as well (a Plot's "a" and "a_a") picks once.
+    if (marks.some(m => seen.has(m.row))) continue;
+    marks.forEach(m => seen.add(m.row));
+    const mark = marks.find(m => filter(m.row, m.i));
+    if (!mark) continue;
+    const d: Record<string, unknown> = {id, data: mark.row};
+    if (!labeled) d.label = viz._drawLabel(mark.row, mark.i);
+    picked.set(d, mark);
+    out.push(d);
+  }
   return out;
 }

@@ -72,6 +72,13 @@
         <h3>Clamping: callouts near every edge stay inside the plot</h3>
         <div class="viz" id="clamp"></div>
       </div>
+      <div>
+        <h3>
+          By id and by filter: an id names a series' last point; a filter calls
+          a series out once, at the first point it keeps
+        </h3>
+        <div class="viz" id="by-id"></div>
+      </div>
     </div>
 
     <script>
@@ -271,6 +278,20 @@
               {x: 100, y: 80, label: "Top right", dx: 80, dy: -80},
               {x: 50, y: 35, label: "Pushed down", dy: 200},
             ],
+          },
+        ])
+        .render();
+
+      new d3plus.LinePlot()
+        .select("#by-id")
+        .data(series)
+        .groupBy("id")
+        .annotations([
+          {shape: "Callout", data: [{id: "Revenue", label: "Revenue, latest"}]},
+          {
+            shape: "Callout",
+            filter: d => d.id === "Cost" && d.y > 40,
+            label: "Cost passes 40",
           },
         ])
         .render();

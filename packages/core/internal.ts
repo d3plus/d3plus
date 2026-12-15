@@ -831,6 +831,7 @@ export {
 } from "./src/charts/features/annotationDeferred.js";
 export type {DeferredAnnotation} from "./src/charts/features/annotationDeferred.js";
 export {
+  alongX,
   filterAnchorRows,
   idAnchored,
   interiorPoint,
