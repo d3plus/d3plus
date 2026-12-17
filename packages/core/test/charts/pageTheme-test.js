@@ -6,6 +6,7 @@ import {useJsdom} from "~test/jsdom.js";
 import {
   pageIsDark,
   pageTheme,
+  prefersContrast,
   unwatchPageTheme,
   watchPage,
   watchPageTheme,
@@ -39,8 +40,8 @@ const page = (colorScheme, prefersDark = false) => {
       ? {backgroundColor: style.backgroundColor, colorScheme}
       : style;
   });
-  stub("matchMedia", () => ({
-    matches: prefersDark,
+  stub("matchMedia", query => ({
+    matches: prefersDark && query.includes("prefers-color-scheme"),
     addEventListener() {},
     removeEventListener() {},
   }));
@@ -168,6 +169,72 @@ it("watchPageTheme redraws an auto chart only when the dark state flips", async 
   unwatchPageTheme(viz);
   assert.strictEqual(viz._themeWatch, undefined);
   unwatchPageTheme(viz);
+});
+
+/** A system that asks for more contrast when `more`, with listeners recorded. */
+const contrastMedia = more => {
+  const listeners = new Set();
+  const media = {more};
+  stub("matchMedia", query => ({
+    get matches() {
+      return query.includes("prefers-contrast") && media.more;
+    },
+    addEventListener: (_type, fn) => listeners.add(fn),
+    removeEventListener: (_type, fn) => listeners.delete(fn),
+  }));
+  return {
+    listeners,
+    flip(value) {
+      media.more = value;
+      for (const fn of [...listeners]) fn();
+    },
+  };
+};
+
+it("prefersContrast reads the prefers-contrast media query", () => {
+  contrastMedia(true);
+  assert.strictEqual(prefersContrast(), true);
+  restore.pop()();
+  contrastMedia(false);
+  assert.strictEqual(prefersContrast(), false);
+  restore.pop()();
+  stub("matchMedia", () => {
+    throw new Error("unsupported");
+  });
+  assert.strictEqual(prefersContrast(), false, "a throwing query reads false");
+});
+
+it("pageTheme reports a request for more contrast", () => {
+  contrastMedia(true);
+  assert.deepStrictEqual(pageTheme(mounted("rgb(255, 255, 255)")), {
+    dark: false,
+    background: "rgb(255, 255, 255)",
+    contrast: true,
+  });
+  assert.deepStrictEqual(
+    pageTheme({...mounted("#000"), _ssr: true}),
+    {dark: false, background: "rgb(255, 255, 255)"},
+    "server renders keep normal contrast",
+  );
+});
+
+it("watchPageTheme redraws an auto chart when the contrast preference flips", () => {
+  const media = contrastMedia(false);
+  let renders = 0;
+  const viz = {
+    ...mounted("rgb(255, 255, 255)"),
+    _theme: resolveTheme("auto", {dark: false}),
+    render: () => renders++,
+  };
+  watchPageTheme(viz);
+  assert.ok(media.listeners.size > 0, "listens to the contrast query");
+  media.flip(true);
+  assert.strictEqual(renders, 1, "redraws when more contrast is asked for");
+  viz._theme = resolveTheme("auto", {dark: false, contrast: true});
+  media.flip(true);
+  assert.strictEqual(renders, 1, "no flip, no redraw");
+  unwatchPageTheme(viz);
+  assert.strictEqual(media.listeners.size, 0, "unsubscribed");
 });
 
 it("watchPageTheme skips server renders", () => {

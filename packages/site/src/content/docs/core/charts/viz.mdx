@@ -347,7 +347,11 @@ and overlays all take the theme's colors. An object sets your own tokens over
 the preset its `base` names. The default, `"auto"`, paints no background and
 follows the page instead, redrawing when the page flips between light and
 dark. Colors set in other config (`titleConfig.fontColor`, `tooltipConfig`, the
-`*Style` options) still win.
+`*Style` options) still win. `"high-contrast"` and `"high-contrast-dark"` paint
+high-contrast themes, which `"auto"` also takes when the viewer asks for more
+contrast; in Windows forced-colors mode a chart paints in the system's colors
+and tells its series apart by texture (`forcedColors`). See
+[Accessibility](/guides/accessibility/#high-contrast).
 
 <Playground chart="BarChart" code={themes} controls={["theme"]} />
 

@@ -15,6 +15,7 @@ import type {AxisHoverBadge, AxisHoverState} from "./axisHover.js";
 import type {AxisName} from "./axisHoverAnchors.js";
 import {themed} from "../../utils/theme.js";
 import {crossedEdges} from "./axisCross.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** The plot area's edges in chart content space, where each axis line sits. */
 export interface PlotEdges {
@@ -391,8 +392,7 @@ function badgeNode(
   const weight = style(c.fontWeight, state) ?? 400;
   const pad = style(c.padding, state) ?? 4;
   const fill = style(c.fill, state) ?? color;
-  const ink =
-    style(c.fontColor, state) ?? colorContrast(fill, viz.schema.colorDefaults);
+  const ink = style(c.fontColor, state) ?? colorContrast(fill, markInk(viz));
   const width = textWidth(badge.text, {
     "font-family": family,
     "font-size": size,

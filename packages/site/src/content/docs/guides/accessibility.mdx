@@ -4,6 +4,12 @@ description: "D3plus is a collection of tools built on top of the low-level help
 sidebar:
   order: 11
 ---
+
+import Playground from "~/components/Playground/Playground.astro";
+import highContrast from "~/examples/guides/accessibility/high-contrast.js?raw";
+import forcedColors from "~/examples/guides/accessibility/forced-colors.js?raw";
+import chartDescription from "~/examples/guides/accessibility/chart-description.js?raw";
+
 D3plus is a collection of tools built on top of the low-level helper functions made available by D3 to help aid in the generation of charts. While D3 itself can be considered accessible out of the box, as it doesn't actively add any elements to a webpage (see [this discussion](https://github.com/d3/d3-shape/issues/102)), D3plus tries its best to make sure that the SVG elements that get added to the page include accessibility features automatically. This page outlines those features.
 
 ## Color Contrast
@@ -103,6 +109,68 @@ shapeConfig: {
 }
 ```
 
+## High Contrast
+
+When the viewer's operating system asks for more contrast (the
+`(prefers-contrast: more)` media query, such as macOS's "Increase contrast"),
+a chart on the default `theme: "auto"` switches to its high-contrast theme:
+black text, axes, and solid-bordered tooltips on a light page, or white on a
+dark one, with gridlines and secondary text dark enough to read at WCAG AA and
+text at AAA (7:1). It keeps following the page's light or dark, and redraws
+when either preference changes.
+
+The data changes too. Series take a high-contrast palette, darker hues on a
+light page and brighter ones on a dark page, each at least 4.5:1 against the
+background and spread to stay apart under protanopia, deuteranopia, and
+tritanopia. Past eight series a second ring adds eight new hues, one between
+each pair of the first ring's and none near-black or near-white, and the
+palette repeats only after sixteen:
+
+| Theme | First ring | Second ring |
+|---|---|---|
+| Light | `#4059c7` `#a96309` `#57804a` `#712d38` `#513382` `#2d7ea1` `#6a3660` `#4e4200` | `#352bad` `#8e6b2d` `#347465` `#5a2c1b` `#5d1c5f` `#185d84` `#ae2556` `#505d2b` |
+| Dark | `#4e79fa` `#ea7a11` `#aae6b4` `#e14547` `#8b70ba` `#7adff5` `#b16c85` `#e5dd7b` | `#8693f8` `#d5b37a` `#97e7d5` `#c75313` `#c28cb7` `#77b5ed` `#d6979e` `#c5f11e` |
+
+Color scales keep every step at 3:1 or more: a sequential ramp starts at 3:1
+and darkens (or brightens) from there, and a diverging scale meets at a
+midpoint gray rather than the background. Every label is pure black or white:
+on a mark, whichever contrasts more with it, and on the chart's background
+(axes, legends, line labels, bar labels past their bars, a Calendar's months,
+a Bullet's or Gauge's ticks, tooltips) the theme's own text. That includes a
+`fontColor` you set: it gives way to black or white, whichever contrasts more
+with what the label sits on. Quieter secondary text, such as a Calendar's
+month names or a Bullet's sub-label, keeps a gray that clears 7:1. A `color`
+that returns a CSS color, and your own `colorDefaults.scale`, still win.
+
+`theme: "high-contrast"` (black on white) and `theme: "high-contrast-dark"`
+(white on black) paint a high-contrast theme for every viewer, and a custom
+theme can build on either one with `base` (see
+[Themes](/guides/theming/#themes)).
+
+<Playground chart="LinePlot" code={highContrast} controls={["theme"]} />
+
+## Forced Colors
+
+Windows high contrast themes (and other systems that force a palette, matched
+by the `(forced-colors: active)` media query) replace a page's colors with a
+handful of system colors. Under the default `forcedColors: "auto"`, a chart
+does the same: text, axes, gridlines, and outlines take the system's
+`CanvasText` over its `Canvas` background, hidden legend entries `GrayText`,
+and the keyboard focus ring, the timeline selection, and the hovered, active,
+highlighted, or selected marks `Highlight`. Because color can no longer tell series apart, each filled
+series takes a texture (the first a plain outline, then lines, dots, crosses,
+and so on) and each line a dash, in the legend too (where a line's swatch
+widens to show its dash), and a series keeps its texture as others are hidden
+and shown.
+The chart redraws when the mode turns on or off.
+
+The SVG renderer paints the CSS system colors by name, so they follow the
+system's palette; the Canvas renderer paints their resolved values. Set
+`forcedColors: true` to paint this way for every viewer (to preview it), or
+`false` to keep the chart's own colors in forced-colors mode.
+
+<Playground chart="BarChart" code={forcedColors} controls={["forcedColors"]} />
+
 ## Localization
 
 All user-facing text in D3plus, including aria-labels and screen reader content, respects the configured locale. The `@d3plus/locales` package provides translations and number formatting for multiple locales:
@@ -157,9 +225,31 @@ D3plus generates contextual aria-labels tailored to each chart type, so screen r
 | **Priestley** | Label with time range | `"Event A, 1820 - 1860."` |
 | **Gantt** | Label, dates, and progress (or a milestone's date) | `"Design, Mar 11, 2024 - Mar 22, 2024, Progress 60%."` |
 
-## SVG title and desc
+## Chart Descriptions
 
-The `svgTitle` and `svgDesc` methods can be set to include additional information about a chart for screen assistive technologies.
+Every chart describes itself to assistive technology. Unless `svgDesc` is set,
+each draw writes a summary of the chart's data into its root SVG's `<desc>`,
+which the chart's keyboard Tab stop is described by (and, with the Canvas
+renderer, into the `<canvas>` element's accessible label). It is about three
+sentences long, in the chart's `locale`: the chart's kind, what it measures
+and how many series or items it draws, its range or extremes, and, over a time
+axis, how its total (or its one series) moved from the first period to the
+last. A measure with no name (an accessor function, or an axis without a
+title) reads as "value", and a chart with no data says "No data to display."
+after its first sentence.
+
+| Chart | Description |
+|---|---|
+| **Plot** (Bar, Line, Area, Scatter, and the others built on Plot) | `"Line chart of Sales by Year, with 3 series. Values range from 30 (North, 2020) to 54 (North, 2023). The total rose from 126 in 2020 to 153 in 2023."` |
+| **Treemap, Pack, Pie, Donut, Sunburst, Icicle, Funnel, Waffle** | `"Treemap of exports, with 12 items. The largest is Brazil at 52.1B (31% of the total), and the smallest is Chile at 2.4B."` |
+| **Network, Rings, Sankey, Chord, ArcDiagram** | `"Network diagram with 24 nodes and 40 links. The most connected is Paris, with 9 links."` |
+| **Geomap** | `"Map of Population, with 51 items. The highest is California at 39.5M, and the lowest is Wyoming at 577k."` |
+| Other charts | Their kind and how many items they draw. |
+
+Numbers and dates are written the way the chart's axes and tooltips write
+them. A string `svgDesc` replaces the summary with your own, and
+`svgDesc: false` leaves the chart without one. `svgTitle` sets the SVG's
+`<title>`, which names it:
 
 ```html
 <svg aria-labelledby="title desc" aria-hidden="false">
@@ -176,6 +266,8 @@ The `svgTitle` and `svgDesc` methods can be set to include additional informatio
 
 </svg>
 ```
+
+<Playground chart="LinePlot" code={chartDescription} controls={["locale","svgDesc"]} />
 
 ## SVG "role"
 
@@ -262,11 +354,12 @@ The following table summarizes how D3plus addresses the WCAG success criteria mo
 
 | # | Criterion | Status | Notes |
 |---|---|---|---|
-| **1.1.1** | Non-text Content | Supported | All shapes include `aria-label` attributes. Optional `svgTitle` and `svgDesc` provide chart-level text alternatives. Inline data table available via `ariaHidden: false`. |
+| **1.1.1** | Non-text Content | Supported | All shapes include `aria-label` attributes. Every chart describes its data (its kind, measure, series, range, and trend) unless `svgDesc` replaces the description, and `svgTitle` names it. See [Chart Descriptions](#chart-descriptions). Inline data table available via `ariaHidden: false`. |
 | **1.3.1** | Info and Relationships | Supported | ARIA roles (`img`, `presentation`, `table`, `row`, `cell`, `columnheader`) convey structure programmatically. |
 | **1.3.2** | Meaningful Sequence | Supported | DOM order follows a logical sequence: title, description, legend, axes, then data elements. |
-| **1.4.1** | Use of Color | Supported | The default palette is colorblind-safe (validated for protan/deutan/tritan separation). Color is the primary differentiator for data series, and built-in texture and pattern fills (lines, circles, crosses, waves, and more) can be applied via `shapeConfig` as a non-color visual channel. See [Texture Patterns](#texture-patterns) below. |
+| **1.4.1** | Use of Color | Supported | The default palette is colorblind-safe (validated for protan/deutan/tritan separation). Color is the primary differentiator for data series, and built-in texture and pattern fills (lines, circles, crosses, waves, and more) can be applied via `shapeConfig` as a non-color visual channel. See [Texture Patterns](#texture-patterns) below. In forced-colors mode every series takes a texture or dash automatically (see [Forced Colors](#forced-colors)). |
 | **1.4.3** | Contrast (Minimum) | Supported | `colorContrast` automatically selects light or dark text for labels based on background color. `colorLegible` ensures text colors meet readability thresholds. |
+| **1.4.6** | Contrast (Enhanced) | Supported | The high-contrast themes (`theme: "high-contrast"`, `"high-contrast-dark"`, or `"auto"` when the viewer asks for more contrast) set text at 7:1 or more. See [High Contrast](#high-contrast). |
 | **1.4.11** | Non-text Contrast | Partial | The default categorical palette is programmatically validated (`colorValidate`) for colorblind separation and contrast against the chart surface, and `colorValidate` is exposed for checking custom palettes. Contrast between arbitrary user-supplied colors is still not automatically enforced. |
 
 ### Operable

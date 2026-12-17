@@ -62,6 +62,7 @@ import {pairLabels} from "../features/labelLayering.js";
 import {polylineSegments} from "../features/labelSlots.js";
 import type {LabelSegment, LabelSlot} from "../features/labelSlots.js";
 import {networkLive} from "./liveForce.js";
+import {markInk} from "../../utils/markInk.js";
 
 export interface NetworkLink {
   source: DataPoint & {x: number; y: number};
@@ -449,7 +450,7 @@ function networkNodeLabels(
         );
         return colorContrast(
           typeof fill === "string" ? fill : "rgb(255, 255, 255)",
-          viz.schema.colorDefaults,
+          markInk(viz),
         );
       },
       ...userConfig,

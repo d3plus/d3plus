@@ -81,7 +81,8 @@ export function setUpPage(win) {
  * `page.evaluate(fn, arg)` runs `fn` (compiled from its source) in the page,
  * `page.mouse` moves Playwright's real pointer, `page.emulateColorScheme`
  * sets the system's `prefers-color-scheme` (pass `null` to reset it once
- * done), and with `{clock: true}`
+ * done), `page.emulateMedia({forcedColors, contrast})` its forced colors and
+ * contrast preference (likewise reset with `null`s), and with `{clock: true}`
  * `page.clock.runFor(ms)` steps every timer, animation frame and
  * `performance.now()` together.
  * @param {String} bodyHtml Markup placed inside <body>.
@@ -126,6 +127,7 @@ export async function openPage(bodyHtml, {clock = false} = {}) {
     },
     // Emulates the system's `prefers-color-scheme` for every page.
     emulateColorScheme: scheme => commands.emulateColorScheme(scheme),
+    emulateMedia: features => commands.emulateMedia(features),
     clock: fake && {
       runFor: ms => fake.tickAsync(ms),
       // Jumps ahead, firing each due timer at most once, as Playwright does.

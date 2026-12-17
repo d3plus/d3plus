@@ -67,6 +67,7 @@ const fields = {
   discrete: {get: (viz: VizInstance) => vizDiscrete(viz)},
   duration: {},
   filter: {},
+  forcedColors: {},
   height: {},
   hiddenColor: {coerce: "const"},
   hiddenOpacity: {coerce: "const"},

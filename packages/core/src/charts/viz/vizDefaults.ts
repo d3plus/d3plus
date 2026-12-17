@@ -37,6 +37,7 @@ import type {VizInstance} from "./vizTypes.js";
 import {initInsetDefaults} from "../features/insetState.js";
 import {themed} from "../../utils/theme.js";
 import {sizeRatioMoved} from "./sizeRatio.js";
+import {markInk} from "../../utils/markInk.js";
 
 function debounce<A extends unknown[]>(
   func: (...args: A) => void,
@@ -143,6 +144,7 @@ function initDataDefaults(viz: Viz): void {
   viz.schema.detectVisibleUnload = true;
   viz.schema.duration = 600;
   viz.schema.reducedMotion = "auto";
+  viz.schema.forcedColors = "auto";
   viz.schema.fontFamily = fontFamily;
   viz._hidden = [];
   viz.schema.hiddenColor = () => themed(viz._theme, t => t.hidden, "#aaa");
@@ -338,7 +340,7 @@ function initShapeDefaults(viz: Viz): void {
           typeof viz.schema.shapeConfig.fill === "function"
             ? viz.schema.shapeConfig.fill(d, i)
             : viz.schema.shapeConfig.fill;
-        return colorContrast(c, viz.schema.colorDefaults);
+        return colorContrast(c, markInk(viz));
       }),
     },
     opacity: constant(1),

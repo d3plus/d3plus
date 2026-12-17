@@ -41,6 +41,8 @@ import {effectiveDuration} from "../viz/reducedMotion.js";
 import {swatchOutline} from "./swatchPaint.js";
 import type {SwatchOutline} from "./swatchPaint.js";
 import {chartWidth} from "../viz/letterbox.js";
+import {forcedColorsOn} from "../viz/forcedColors.js";
+import {FORCED_LINE_SWATCH} from "../viz/forcedColorsScene.js";
 import {
   legendTargetElement,
   legendTargetHeight,
@@ -230,6 +232,10 @@ export function paintLegend(
       update: transform,
     }).node();
 
+  // Under forced colors a line's swatch widens to show its dash.
+  legend._lineSwatchWidth = forcedColorsOn(viz)
+    ? FORCED_LINE_SWATCH
+    : undefined;
   legend
     .renderMode("compute")
     .id(legendKey)

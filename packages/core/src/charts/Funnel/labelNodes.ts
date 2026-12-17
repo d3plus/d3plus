@@ -31,6 +31,7 @@ import type {
   LabelSizing,
   StageLabelInput,
 } from "./funnelLabels.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** Line height as a multiple of the font size. */
 export const LINE_HEIGHT = 1.2;
@@ -278,7 +279,7 @@ export function funnelLabelNodes(
         if (!p || p.plan.position === "outside") return backgroundInk(viz);
         const fill = resolveAccessor<unknown>(sc.fill, p.stage.data, p.stage.i);
         return typeof fill === "string"
-          ? colorContrast(fill, viz.schema.colorDefaults)
+          ? colorContrast(fill, markInk(viz))
           : backgroundInk(viz);
       },
       ...user,

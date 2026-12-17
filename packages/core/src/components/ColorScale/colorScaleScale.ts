@@ -70,10 +70,11 @@ const ramp = (cs: ColorScale, base: string, n: number): string[] =>
 
 /**
     Steps a diverging pole `t` of the way back toward the midpoint: lighter on
-    a light theme, and mixed into the dark midpoint on a dark one.
+    a light theme, and mixed into the midpoint on a dark or high-contrast one
+    (whose midpoint is a gray, so every step keeps its contrast).
 */
 const towardMid = (cs: ColorScale, pole: string, t: number): string =>
-  cs._theme?.dark
+  cs._theme?.dark || cs._theme?.highContrast
     ? interpolateRgb.gamma(2.2)(pole, colorMid(cs))(t)
     : colorLighter(pole, t);
 

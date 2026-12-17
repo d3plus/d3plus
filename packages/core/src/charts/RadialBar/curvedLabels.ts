@@ -24,6 +24,7 @@ import type {VizInstance} from "../viz/vizTypes.js";
 
 import {measureTrackLabels, radialBarCurvedRows} from "./trackLayout.js";
 import type {RadialBarFrame} from "./trackLayout.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** Where a track's curved label goes, and whether it sits inside the bar. */
 export interface RadialBarLabelSpot {
@@ -131,7 +132,7 @@ export function radialBarCurvedLabels(
       typeof custom === "string"
         ? custom
         : typeof under === "string"
-          ? colorContrast(under, viz.schema.colorDefaults)
+          ? colorContrast(under, markInk(viz))
           : backgroundInk(viz);
     labels.push({
       key: `radialbar-label-curved-${viz._ids(w.data, w.i).join("-")}`,

@@ -20,6 +20,7 @@ import {pageTheme, unwatchPageTheme, watchPageTheme} from "./pageTheme.js";
 type Rect = {x: number; y: number; width: number; height: number};
 
 export {unwatchPageTheme};
+export {highContrastText} from "./highContrastText.js";
 import type {VizInstance} from "./vizTypes.js";
 import {chartWidth} from "./letterbox.js";
 

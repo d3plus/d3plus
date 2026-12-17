@@ -28,6 +28,7 @@ import type {FacetContextConfig} from "../facet/facetConfig.js";
 
 import {accessor} from "../../utils/index.js";
 import {themedColorDefaults} from "../../utils/theme.js";
+import {highContrastScale} from "../../utils/themeHighContrastColors.js";
 import {forEachSceneRow} from "./sceneRows.js";
 import type {VizInstance} from "./vizTypes.js";
 import {isOverviewChart} from "../Plot/zoomAxes.js";
@@ -225,24 +226,24 @@ export function followsOverview(viz: VizInstance): boolean {
     with the rest of its group, so each value takes the same color in every
     chart however the charts order their data; the first chart to join seeds
     the group's palette. A chart given its own `colorDefaults.scale`, or linked
-    with `color: false`, keeps its own.
+    with `color: false`, keeps its own. Under a high-contrast theme the group
+    assigns from the high-contrast palette, in the same slots.
 */
 export function linkedColorDefaults(viz: LinkTarget): ColorDefaults {
-  const defaults = themedColorDefaults(
-    viz,
-    viz.schema.colorDefaults as ColorDefaults,
-  );
+  const own = viz.schema.colorDefaults as ColorDefaults;
+  const defaults = themedColorDefaults(viz, own);
   const group = viz._linkGroup;
-  if (group === undefined || defaults.scale !== viz._autoColorScale)
-    return defaults;
+  if (group === undefined || own.scale !== viz._autoColorScale) return defaults;
   if (!resolveLink(viz)?.color) return defaults;
   let scale = groupColorScales.get(group);
   if (!scale) {
     scale = scaleOrdinal<string>().range(
-      defaults.scale.range(),
+      own.scale.range(),
     ) as ColorDefaults["scale"];
     groupColorScales.set(group, scale);
   }
+  const theme = viz._theme;
+  if (theme?.highContrast) scale = highContrastScale(scale, theme.dark);
   return {...defaults, scale};
 }
 

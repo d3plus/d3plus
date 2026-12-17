@@ -1,7 +1,6 @@
 import {select} from "d3-selection";
 import type {VirtualElement} from "@floating-ui/dom";
 
-import {colorContrast} from "@d3plus/color";
 import type {DataPoint} from "@d3plus/data";
 import {stylize} from "@d3plus/dom";
 import type {D3Selection} from "@d3plus/dom";
@@ -27,24 +26,11 @@ import type {TooltipChartHost} from "./tooltipChart.js";
 import type {NestedChartSlot} from "../charts/nested/nestedChart.js";
 import type {NestedColors} from "../charts/nested/nestedColor.js";
 import type {DefaultChartDraw} from "../charts/nested/tooltipDefaultCharts.js";
+import {tooltipStyleInk, tooltipText} from "./tooltipInk.js";
 
 /** The tooltip colors of the theme of the chart showing it (light when shown alone). */
 const tokens = (t: {_theme?: ResolvedTheme}): ThemeTooltipTokens =>
   (t._theme ?? themeLight).tooltip;
-
-/**
-    The tooltip's text: the theme's while the fill is the theme's own, and
-    otherwise whichever of `colorDefaults`' dark and light reads on the fill.
-*/
-function tooltipText(
-  t: Pick<BaseClass, "_theme" | "schema">,
-  background: string,
-): string {
-  const contrast = colorContrast(background, t.schema.colorDefaults);
-  return t._theme && background === t._theme.tooltip.background
-    ? themed(t._theme, x => x.tooltip.text, contrast)
-    : contrast;
-}
 
 /** Tooltip's fluent accessor schema. Config storage lives on `this.schema.<key>`. */
 /** Every tooltip element's fixed class; `className` adds classes beside it. */
@@ -231,7 +217,7 @@ export default class Tooltip extends BaseClass {
       if (this instanceof Element)
         setUserClasses(this, that.schema.className, [TOOLTIP_CLASS]);
     });
-    stylize(update, this.schema.tooltipStyle);
+    stylize(update, tooltipStyleInk(this, this.schema.tooltipStyle));
     stackPortal(this, update);
 
     /**
