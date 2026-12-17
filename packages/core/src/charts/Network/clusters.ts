@@ -269,10 +269,8 @@ function nameClusters(
 }
 
 /**
-    The legend's rows: one per cluster, its members' rows merged, and one
-    per node in no cluster. A key holding each member's own id (such as
-    `id`) is kept as the list of member ids, not merged by value, so the row
-    still names every member even when the ids are numbers.
+    The legend's rows: one per cluster, its members' rows merged (see
+    `mergeClusterRows`), and one per node in no cluster.
 */
 export function clusterLegendRows(
   viz: VizInstance,
@@ -281,20 +279,39 @@ export function clusterLegendRows(
 ): DataPoint[] {
   const byId = new Map(nodes.map(n => [n.id, n]));
   const clustered = new Set(clusters.flatMap(c => c.ids));
-  const aggs = (viz.schema.aggs ?? {}) as Parameters<typeof merge>[1];
-  const merged = clusters.map(c => {
-    const rows = c.ids.map(id => byId.get(id)!.data);
-    const idKeys = Object.keys(rows[0]).filter(k =>
-      rows.every((r, j) => `${r[k]}` === c.ids[j]),
-    );
-    const own = {...aggs};
-    for (const k of idKeys) own[k] = (objects, read) => objects.map(read);
-    return merge(rows, own) as DataPoint;
-  });
+  const merged = clusters.map(c =>
+    mergeClusterRows(
+      viz,
+      c.ids,
+      c.ids.map(id => byId.get(id)!.data),
+    ),
+  );
   return [
     ...merged,
     ...nodes.filter(n => !clustered.has(n.id)).map(n => n.data),
   ];
+}
+
+/**
+    Member rows merged into one through `aggs`. A key holding each member's
+    own id (such as `id`) is kept as the list of member ids, not merged by
+    value, so the row still names every member even when the ids are
+    numbers.
+    @param ids The members' node ids.
+    @param rows The members' rows, in the same order.
+*/
+export function mergeClusterRows(
+  viz: VizInstance,
+  ids: readonly string[],
+  rows: readonly DataPoint[],
+): DataPoint {
+  const aggs = (viz.schema.aggs ?? {}) as Parameters<typeof merge>[1];
+  const idKeys = Object.keys(rows[0]).filter(k =>
+    rows.every((r, j) => `${r[k]}` === ids[j]),
+  );
+  const own = {...aggs};
+  for (const k of idKeys) own[k] = (objects, read) => objects.map(read);
+  return merge([...rows], own) as DataPoint;
 }
 
 /**

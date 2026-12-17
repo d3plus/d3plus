@@ -49,10 +49,24 @@ import {
 import {polylineBox} from "../features/polyline.js";
 import {isSelfLoopMark, unionBox} from "../features/selfLoops.js";
 import type {FocusBox} from "../features/linkFocus.js";
+import {
+  focusStem,
+  stemHighlight,
+  stemLinks,
+  stemTooltipConfig,
+} from "./stemHover.js";
 import type {LinkDatum} from "../features/linkInteraction.js";
 import type {GraphLink} from "./graph.js";
 import {loaderFormatFields} from "../viz/loaderFormat.js";
 import {clusterFields, installClusters} from "./clusters.js";
+import {hullClick, hullHover} from "./clusterHulls.js";
+import {
+  closeOnZoom,
+  collapsedHover,
+  collapsedTooltipConfig,
+  legendCollapsed,
+  openCluster,
+} from "./clusterCollapseEvents.js";
 import {runChartDraw} from "../pipeline/runChartDraw.js";
 import {bindNodeDrag, unbindNodeDrag} from "../features/nodeDrag.js";
 import {FORCE_LIVE_DEFAULT, networkLive, stopLive} from "./liveForce.js";
@@ -140,6 +154,20 @@ function setupNetworkClickShape(viz: VizInstance, v: NetworkViz) {
     event: MouseEvent,
   ) => {
     viz._tooltipClass!.data([]).render();
+    if (openCluster(viz, d) || hullClick(viz, d, () => v.hover(false))) return;
+    const shared = stemLinks(d);
+    if (shared) {
+      focusStem(viz, d, {
+        nodeKey: (h, hi) => `${viz._ids(h, hi)[viz._drawDepth]}`,
+        box: shared
+          .map(l => networkLinkBox(viz, l))
+          .reduce<FocusBox | null>(
+            (box, b) => (box && b ? unionBox(box, b) : (box ?? b)),
+            null,
+          ),
+      });
+      return;
+    }
     if (isLinkDatum(d)) {
       focusLink(viz, d, {
         nodeKey: (h, hi) => `${viz._ids(h, hi)[viz._drawDepth]}`,
@@ -197,6 +225,11 @@ function setupNetworkClickLegend(viz: VizInstance, v: NetworkViz) {
     x: unknown,
     event: MouseEvent,
   ) => {
+    const collapsed = legendCollapsed(viz, d, i);
+    if (collapsed) {
+      openCluster(viz, collapsed.node.data);
+      return;
+    }
     const idList = viz._ids(d, i);
     const id = idList[idList.length - 1];
     const ids = viz._id(d, i) as string | number | (string | number)[];
@@ -261,9 +294,17 @@ function setupNetworkMouse(viz: VizInstance, v: NetworkViz) {
     x: unknown,
     event: MouseEvent,
   ) => {
+    const show = (row: DataPoint, ri: number) =>
+      defaultMouseMove(row, ri, undefined, event);
+    if (hullHover(viz, d, highlight => v.hover(highlight), show)) return;
     defaultMouseMove(d, i, x, event);
+    collapsedHover(viz, d, i);
     const nodeKey = (h: DataPoint, hi: number) =>
       `${viz._ids(h, hi)[viz._drawDepth]}`;
+    if (stemLinks(d)) {
+      v.hover(stemHighlight(viz, d, nodeKey));
+      return;
+    }
     if (isLinkDatum(d)) {
       v.hover(linkHighlight(viz, d, nodeKey));
       return;
@@ -378,6 +419,8 @@ export const networkDef: ChartDefinition = {
     // effects). Install them per-instance.
     setupNetworkFluent(v);
     installClusters(viz);
+    // Zooming back out closes the clusters it opened.
+    viz._zoomRescale = zoom => closeOnZoom(viz, zoom.k);
 
     // Default x/y accessors for nodes (Network reads node coords directly).
     viz._x = accessor("x") as VizInstance["_x"];
@@ -453,6 +496,21 @@ export const networkDef: ChartDefinition = {
     {key: "arrowSize"},
     ...clusterFields(),
     /**
+        Draws each cluster (see `cluster`) as one node, sized by the area of
+        its members together and named and colored as its cluster is, with
+        the links between clusters rerouted to it and summed (links inside
+        it are left out). Clicking it, or its cluster's legend entry, opens
+        it: its members grow out of it, over a soft hull in its color, as
+        the chart zooms to them (hovering the hull dims the rest of the
+        chart, and its tooltip is the closed node's).
+        Back closes it again, as does a click on its hull or its name, and so does zooming back out (see
+        `clusterConfig.collapseZoom`). Its tooltip lists how many nodes it
+        holds, the largest (or most connected) of them, and their summed
+        `size`. Applies while clusters color the chart, with the `"force"`
+        layout, outside small multiples. Defaults to `false`.
+    */
+    {key: "clusterCollapse", default: false},
+    /**
         Keeps the force simulation running after the chart draws, so the
         layout settles in view and the other nodes react while one is
         dragged, when the network has at most this many nodes. `true` runs
@@ -474,10 +532,46 @@ export const networkDef: ChartDefinition = {
         `nodeSort`), with links bowing in toward the center and each label
         turned outward along its node's spoke past the circle. A node's
         loops point outward. With `linkBundle`, the bundled paths replace
-        the bowed ones.
-        @type {"force" | "circle"}
+        the bowed ones. `"hierarchical"` places them in layers along the
+        links' direction, from each link's `source` to its `target`, the
+        first layer at the side `layoutDirection` names: each link leaves
+        its source and enters its target square to the layers, drawn as
+        `linkStyle` sets (a smooth curve by default), links that close a
+        cycle run back against the flow, links that span several layers
+        pass through the layers between clear of their nodes, the order
+        within each layer keeps links from crossing where it can, and
+        unlinked parts of the network sit side by side, nodes with no
+        links in rows after the last layer. A node drags along its layer
+        only and stays where it is dropped, its links drawn again as it
+        moves, `linkBundle` is ignored, and clusters color the nodes
+        without naming them on the chart.
+        @type {"force" | "circle" | "hierarchical"}
     */
     {key: "layout", default: "force"},
+    /**
+        Which way the layers run when `layout` is `"hierarchical"`:
+        `"down"` (the first layer at the top, the default), `"up"`,
+        `"right"` (the first layer at the left), or `"left"`.
+        @type {"down" | "up" | "right" | "left"}
+    */
+    {key: "layoutDirection", default: "down"},
+    /**
+        How links are drawn when `layout` is `"hierarchical"`. `"spline"`
+        (the default) draws each link as one smooth curve that leaves its
+        source and meets its target square to the layers, an S-curve
+        between neighboring layers, and a long link sweeps past the layers
+        between, bending only to steer around a node. `"orthogonal"` routes them like a
+        flowchart's: straight out of the source, across in the gaps
+        between layers on rounded corners, and straight into the target,
+        links out of one node sharing a stem that splits in the gap and
+        links into one node joining one stem with one arrowhead; hovering
+        a shared stretch lights every link on it, and its tooltip lists
+        them. `"step"` routes them the same way on square corners, its
+        tracks packed closer. `"straight"` draws straight lines, bending only in the layers a
+        link passes. The other layouts ignore it.
+        @type {"spline" | "orthogonal" | "step" | "straight"}
+    */
+    {key: "linkStyle", default: "spline"},
     /**
         How far links bow in toward the center when `layout` is
         `"circle"`, from `0` (straight lines) to `1` (each link curves
@@ -545,7 +639,11 @@ export const networkDef: ChartDefinition = {
     {
       key: "tooltipConfig",
       merge: true,
-      factory: (viz: VizInstance) => linkTooltipConfig(viz),
+      factory: (viz: VizInstance) =>
+        collapsedTooltipConfig(
+          stemTooltipConfig(linkTooltipConfig(viz), viz),
+          viz,
+        ),
     },
     {key: "nodes", default: []},
     /**

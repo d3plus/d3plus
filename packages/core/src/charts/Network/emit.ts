@@ -21,15 +21,7 @@ import type {
   CircleLabelItem,
   CircleLabelLayout,
 } from "../features/circleLabels.js";
-import {
-  edgeArrowTrims,
-  emphasizedArrowEdge,
-  scaledArrowSize,
-  scaledStrokeWidth,
-  straightEdgeArrows,
-  straightEdgeD,
-} from "../features/edgeArrows.js";
-import type {ArrowEdge, ArrowValue} from "../features/edgeArrows.js";
+import {emphasizedArrowEdge} from "../features/edgeArrows.js";
 import {
   drawNodeLabel,
   paintFromShapeConfig,
@@ -47,21 +39,25 @@ import type {LinkDatum} from "../features/linkInteraction.js";
 import {linkColorResolver} from "../features/linkColor.js";
 import type {LinkEnds} from "../features/linkColor.js";
 import {segmentMidpoint} from "../features/linkLabelGeometry.js";
-import {selfLoopArrows, selfLoopD} from "../features/selfLoops.js";
+import type {LinkAnchor} from "../features/linkLabelGeometry.js";
 import type {SelfLoopGeometry} from "../features/selfLoops.js";
 import {emitLinkLabels} from "../features/linkLabels.js";
 import {curvePoints} from "../features/linkLabelPath.js";
 import {networkClusterLabels} from "./clusterLabels.js";
 import type {ChartEmit} from "../definition/ChartDefinition.js";
-import {bundledLinkAnchor, bundledLinkEdge, bundledLinkPath} from "./bundle.js";
+import {bundledLinkAnchor, bundledLinkPath} from "./bundle.js";
 import type {CircleNetwork} from "./circleLayout.js";
-import {pointLabelSettings} from "../features/circleLabels.js";
-import {emitSpokeLabels} from "../features/spokeLabels.js";
+import {circleNodeLabels} from "./circleNodeLabels.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {pairLabels} from "../features/labelLayering.js";
 import {polylineSegments} from "../features/labelSlots.js";
 import type {LabelSegment, LabelSlot} from "../features/labelSlots.js";
 import {networkLive} from "./liveForce.js";
+import {collapsedAriaLabel} from "./clusterCollapseEvents.js";
+import {clickableClusterNames, openClusterHulls} from "./clusterHulls.js";
+import {mergeStemArrows, sharedStems, stemArrowSizes} from "./stemArrows.js";
+import {networkStemHits} from "./stemHover.js";
+import {networkLinkEdge} from "./linkEdge.js";
 import {markInk} from "../../utils/markInk.js";
 
 export interface NetworkLink {
@@ -71,6 +67,10 @@ export interface NetworkLink {
   datum?: LinkDatum;
   loop?: SelfLoopGeometry;
   points?: [number, number][];
+  /** Where a routed link's label goes (see `routeHierarchicalLinks`). */
+  labelAt?: LinkAnchor;
+  /** The stems a routed link shares with others. */
+  stems?: {source: string; target: string};
 }
 type NetworkNode = DataPoint & {
   __d3plus__?: true;
@@ -95,71 +95,35 @@ interface NetworkCtx {
 }
 
 /**
-    A link's visible stroke and arrowheads (straight, center-to-center,
-    along its loop, or along its bundle), drawn `scale` times as wide (see
-    `emphasizedArrowEdge`): cut short at each node's outline, or at its
-    arrowheads' bases (see `edgeArrowTrims`), so the line doesn't overlap
-    them.
-*/
-function networkLinkEdge(
-  viz: VizInstance,
-  link: NetworkLink,
-  datum: DataPoint,
-  i: number,
-  paint: Paint,
-  keyPrefix: string,
-  scale: number,
-): ArrowEdge {
-  const common = {
-    arrows: viz.schema.arrows as ArrowValue,
-    arrowSize: scaledArrowSize(viz.schema.arrowSize, scale),
-    strokeWidth: scaledStrokeWidth(
-      typeof paint.strokeWidth === "number" ? paint.strokeWidth : undefined,
-      scale,
-    ),
-    datum,
-    i,
-    keyPrefix,
-    fill: typeof paint.stroke === "string" ? paint.stroke : undefined,
-  };
-  const trims = edgeArrowTrims(common);
-  if (link.loop)
-    return {
-      d: selfLoopD(link.loop, trims),
-      arrows: selfLoopArrows({...common, loop: link.loop}),
-    };
-  if (link.points)
-    return bundledLinkEdge(viz, {...link, points: link.points}, common);
-  const ends = {
-    source: link.source as NetworkNode,
-    target: link.target as NetworkNode,
-  };
-  return {
-    d: straightEdgeD(ends.source, ends.target, trims),
-    arrows: straightEdgeArrows({...common, ...ends}),
-  };
-}
-
-/**
     Link Paths, one per resolved `c.links` entry, each followed by a wider
-    transparent hit path over it and its arrowheads.
+    transparent hit path over it and its arrowheads. Arrowheads on a stem
+    routed links share are drawn once, after every link (see
+    `mergeStemArrows`), then the hit paths over the stretches they share
+    (see `networkStemHits`).
 */
 function emitNetworkLinks(viz: VizInstance, c: NetworkCtx): SceneNode[] {
-  const out: SceneNode[] = [];
   const linkColor = linkColorResolver(viz);
-  for (const link of c.links) {
+  const drawn = c.links.flatMap(link => {
     const datum = link.datum;
-    if (!datum) continue;
+    if (!datum) return [];
     const i = linkMeta(datum)!.index;
     const paint = paintFromShapeConfig(c.linkConfig, datum, i);
     // Link's strokeWidth comes from the layout-injected `d.size`.
     if (typeof link.size === "number") paint.strokeWidth = link.size;
     const stroke = linkColor(datum, link as unknown as LinkEnds);
     if (stroke) paint.stroke = stroke;
+    const strokeWidth =
+      typeof paint.strokeWidth === "number" ? paint.strokeWidth : undefined;
+    return [{link, datum, index: i, paint, stems: link.stems, strokeWidth}];
+  });
+  const stems = sharedStems(viz, drawn);
+  const sizes = stemArrowSizes(viz, drawn, stems);
+  const paths: SceneNode[][] = [];
+  const arrows: SceneNode[][] = [];
+  drawn.forEach(({link, datum, index: i, paint}, k) => {
     const srcId = (link.source as DataPoint).id ?? "";
     const tgtId = (link.target as DataPoint).id ?? "";
     const key = networkLinkKey(link, i);
-    const d = c.linkD(link);
     // Optional directional arrowheads at the node boundary.
     const edge = emphasizedArrowEdge(scale =>
       networkLinkEdge(
@@ -170,22 +134,31 @@ function emitNetworkLinks(viz: VizInstance, c: NetworkCtx): SceneNode[] {
         paint,
         `network-arrow-${srcId}-${tgtId}-${i}`,
         scale,
+        sizes[k],
       ),
     );
-    out.push({
-      type: "path",
-      key,
-      d: edge.d,
-      ...(edge.emphasis ? {emphasis: edge.emphasis} : {}),
-      datum,
-      index: i,
-      paint,
-      aria: {label: linkAriaLabel(viz, datum)},
-    } as SceneNode);
-    out.push(linkHitPath(key, d, datum, paint.strokeWidth) as SceneNode);
-    out.push(...edge.arrows);
-  }
-  return out;
+    paths.push([
+      {
+        type: "path",
+        key,
+        d: edge.d,
+        ...(edge.emphasis ? {emphasis: edge.emphasis} : {}),
+        datum,
+        index: i,
+        paint,
+        aria: {label: linkAriaLabel(viz, datum)},
+      } as SceneNode,
+      linkHitPath(key, c.linkD(link), datum, paint.strokeWidth) as SceneNode,
+    ]);
+    arrows.push(edge.arrows);
+  });
+  const shared = mergeStemArrows(drawn, stems, arrows, (k, end) => {
+    const node = drawn[k].link[end];
+    return [node.x, node.y];
+  });
+  // Shared stretches answer the pointer over the links' own hit paths.
+  const hits = networkStemHits(viz);
+  return [...paths.flatMap((p, k) => [...p, ...arrows[k]]), ...shared, ...hits];
 }
 
 /** A link's scene key. */
@@ -220,19 +193,21 @@ function networkLinkLabels(
           i,
           anchor: link.loop
             ? link.loop.apex
-            : link.points
-              ? bundledLinkAnchor({...link, points: link.points})
-              : link.source && link.target
-                ? segmentMidpoint(
-                    [link.source.x, link.source.y],
-                    [link.target.x, link.target.y],
-                    (link.source as NetworkNode).r ?? 0,
-                    (link.target as NetworkNode).r ?? 0,
-                  )
-                : null,
+            : link.labelAt
+              ? link.labelAt
+              : link.points
+                ? bundledLinkAnchor({...link, points: link.points})
+                : link.source && link.target
+                  ? segmentMidpoint(
+                      [link.source.x, link.source.y],
+                      [link.target.x, link.target.y],
+                      (link.source as NetworkNode).r ?? 0,
+                      (link.target as NetworkNode).r ?? 0,
+                    )
+                  : null,
           path: link.loop
             ? curvePoints(link.loop.d)
-            : link.points
+            : link.points && !link.labelAt
               ? bundledLinkPath({...link, points: link.points})
               : null,
           priority: link.size,
@@ -474,36 +449,6 @@ function networkNodeLabels(
   return [...labelNodes, ...emitOutsideLabels(viz, beside)];
 }
 
-/**
-    Under `layout: "circle"`, the labels the layout placed along each node's
-    spoke (see `layoutCircleNetwork`), for the nodes whose label shows.
-*/
-function circleNodeLabels(
-  viz: VizInstance,
-  circle: CircleNetwork,
-  values: NetworkNode[],
-  labelFn: (d: NetworkNode, i: number) => unknown,
-): SceneNode[] {
-  const settings = pointLabelSettings(viz);
-  const labels = values.flatMap((d, i) => {
-    const label = circle.labels.get(d.id);
-    if (!label || !labelFn(d, i)) return [];
-    return [
-      {
-        ...label.place,
-        id: `network-label-${d.id}`,
-        text: label.text,
-        datum: (d.data ?? d) as DataPoint,
-        fontSize: label.fontSize,
-      },
-    ];
-  });
-  return emitSpokeLabels(viz, labels, {
-    fontSize: settings.fontSize,
-    text: settings.text,
-  });
-}
-
 export const networkEmit: ChartEmit = pairLabels(({viz}) => {
   const c = viz.ctx.networkCtx as NetworkCtx | undefined;
   if (!c) return [];
@@ -513,13 +458,11 @@ export const networkEmit: ChartEmit = pairLabels(({viz}) => {
     c.nodeGroups?.length && !c.circle
       ? placeNetworkLabels(viz, c)
       : new Map<NetworkNode, CircleLabelLayout>();
+  const drawn = (c.nodeGroups ?? []).flatMap(([, values]) => values);
+  out.push(...openClusterHulls(viz, drawn));
   if (c.links && c.links.length) out.push(...emitNetworkLinks(viz, c));
-  const clusters = networkClusterLabels(
-    viz,
-    (c.nodeGroups ?? []).flatMap(([, values]) => values),
-    placed,
-  );
-  out.push(...clusters.scene);
+  const clusters = networkClusterLabels(viz, drawn, placed);
+  out.push(...clickableClusterNames(viz, clusters.scene));
   out.push(...networkLinkLabels(viz, c, placed, clusters.boxes));
 
   if (c.nodeGroups && c.nodeGroups.length) {
@@ -541,7 +484,11 @@ export const networkEmit: ChartEmit = pairLabels(({viz}) => {
         const sizeFn = viz._size as
           ((d: DataPoint, i: number) => unknown) | undefined;
         const validSize = sizeFn ? `, ${sizeFn(datum, d.i ?? i)}` : "";
-        const aria = {label: `${drawNodeLabel(viz, d, i)}${validSize}.`};
+        const aria = {
+          label:
+            collapsedAriaLabel(viz, datum) ??
+            `${drawNodeLabel(viz, d, i)}${validSize}.`,
+        };
         const node = networkNode(
           shapeKind,
           d,

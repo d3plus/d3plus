@@ -6,6 +6,7 @@
 
 import type {ControlsHistoryEntry} from "../drawSteps/controlsTypes.js";
 import type {
+  ChartHistoryEntry,
   DrillDownHistoryEntry,
   HistoryEntry,
   LegendHistoryEntry,
@@ -25,6 +26,17 @@ export function isControlsEntry(
   entry: HistoryEntry,
 ): entry is ControlsHistoryEntry {
   return entry.kind === "controls";
+}
+
+/** Whether a Back history entry records a chart's own step (see `ChartHistoryEntry`). */
+export function isChartEntry(entry: HistoryEntry): entry is ChartHistoryEntry {
+  return entry.kind === "chart";
+}
+
+/** Drops a chart's own steps named `key` from its Back history. */
+export function dropChartEntries(viz: VizInstance, key: string): void {
+  if (!viz._history) return;
+  viz._history = viz._history.filter(e => !(isChartEntry(e) && e.key === key));
 }
 
 /** Whether a Back history entry records a drill-down. */

@@ -46,7 +46,7 @@ import type {GraphLink, GraphNode} from "./graph.js";
 type Point = [number, number];
 
 /** How Network places its nodes. */
-export type NetworkLayout = "force" | "circle";
+export type NetworkLayout = "force" | "circle" | "hierarchical";
 
 /**
     How far a circle layout's links bow toward the center by default (see

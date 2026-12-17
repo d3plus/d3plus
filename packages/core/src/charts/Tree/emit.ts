@@ -24,6 +24,8 @@ import {nodeLabel} from "./nodeLabel.js";
 import {emitRadialTreeLabels} from "./radialLabels.js";
 import type {RadialLabels} from "./radialLabels.js";
 import {pairLabels} from "../features/labelLayering.js";
+import {textHalo} from "../features/textHalo.js";
+import {chartBackground} from "../viz/backgroundInk.js";
 
 interface ShapeGroup {
   key: string;
@@ -100,6 +102,8 @@ type TreeLinkNode = DataPoint & {
   row?: number;
   depth?: number;
   parent?: TreeLinkNode;
+  /** Set on each link to a node with more than one parent. */
+  linkKey?: string;
 };
 
 /**
@@ -168,7 +172,7 @@ function treeLinkNodes(
     const ty = d.y ?? 0;
     out.push({
       type: "path",
-      key: `tree-link-${id}`,
+      key: `tree-link-${d.linkKey ?? id}`,
       d: linkD(d, {
         child: reach(d, linkDirections(viz, d).child),
         parent: reach(d.parent, linkDirections(viz, d).parent),
@@ -260,7 +264,14 @@ export const treeEmit: ChartEmit = pairLabels(({viz}) => {
         ...chartShapeConfig.labelConfig,
       },
     });
-    out.push(...labelNodes);
+    // Routed links run through and under labels, which draw over a halo.
+    out.push(
+      ...(viz.ctx.treeLabelHalo
+        ? textHalo(labelNodes, chartBackground(viz), text =>
+            Math.max(2, Math.round((text.font.size ?? 10) / 4)),
+          )
+        : labelNodes),
+    );
   }
 
   // A radial tree's labels, along their spokes.

@@ -125,12 +125,38 @@ export function publishLinkGraph(
   links: LinkDatum[],
   nodes: LinkEnd[],
 ): LinkGraph {
+  const graph = buildLinkGraph(viz, links, nodes);
+  viz.ctx.linkGraph = graph;
+  scheduleNodeStats(
+    viz,
+    graph,
+    () => statLinks(graph),
+    () => refreshNodeTooltip(viz),
+  );
+  return graph;
+}
+
+/**
+    Indexes links by node. Each of `recognized` (by default every node) is
+    known by its datum from then on, so its tooltip reads its connections
+    from this graph, and so are the links, unless `claimLinks` is false: a
+    graph the chart doesn't draw (such as one with an open cluster
+    collapsed) claims only the nodes it adds. Its measures are worked out
+    when a tooltip first asks for them.
+*/
+export function buildLinkGraph(
+  viz: VizInstance,
+  links: LinkDatum[],
+  nodes: LinkEnd[],
+  recognized: readonly LinkEnd[] = nodes,
+  claimLinks = true,
+): LinkGraph {
   const values = new Set(links.map(l => linkMeta(l)?.value));
   const byNode = new Map<string, LinkDatum[]>(nodes.map(n => [n.id, []]));
   const graph: LinkGraph = {links, sized: values.size > 1, byNode};
   for (const link of links) {
     const meta = linkMeta(link)!;
-    meta.graph = graph;
+    if (claimLinks) meta.graph = graph;
     const ids = new Set([meta.source.id, meta.target.id]);
     for (const id of ids) {
       if (!byNode.has(id)) byNode.set(id, []);
@@ -139,16 +165,9 @@ export function publishLinkGraph(
   }
   let entries = nodeEntries.get(viz);
   if (!entries) nodeEntries.set(viz, (entries = new WeakMap()));
-  for (const n of nodes)
+  for (const n of recognized)
     if (n.data && typeof n.data === "object")
       entries.set(n.data, {id: n.id, graph});
-  viz.ctx.linkGraph = graph;
-  scheduleNodeStats(
-    viz,
-    graph,
-    () => statLinks(graph),
-    () => refreshNodeTooltip(viz),
-  );
   return graph;
 }
 

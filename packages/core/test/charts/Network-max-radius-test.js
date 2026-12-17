@@ -11,6 +11,10 @@ it("layoutMaxRadius: half the closest two nodes' distance", () => {
   assert.strictEqual(layoutMaxRadius(20, 800, 500), 10);
 });
 
+it("layoutMaxRadius: a share of the distance in place of half", () => {
+  assert.strictEqual(layoutMaxRadius(20, 800, 500, 0.3), 6);
+});
+
 it("layoutMaxRadius: no more than a twelfth of the chart's smaller side", () => {
   assert.strictEqual(layoutMaxRadius(400, 800, 480), 40);
   assert.strictEqual(layoutMaxRadius(400, 360, 900), 30);

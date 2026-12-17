@@ -117,6 +117,9 @@ export function resolveDrillMorph(viz: Viz): void {
 
   const reunion = viz._pendingExitReunion;
   viz._pendingExitReunion = undefined;
+  // Without a reunion, the node exiting nodes shrink into (see `_pendingExitInto`).
+  const into = viz._pendingExitInto;
+  viz._pendingExitInto = undefined;
   if (reunion && viz._chartScene) {
     const accessor = viz.schema.groupBy?.[reunion.groupDepth];
     const match = accessor
@@ -149,7 +152,11 @@ export function resolveDrillMorph(viz: Viz): void {
     viz._resolvedReunionEnterFrom = match ? reunion.body : undefined;
     viz._resolvedInstantExitAll = Boolean(match);
   } else {
-    viz._resolvedExitTo = undefined;
+    const target =
+      into && viz._chartScene
+        ? findReunionNode(viz._chartScene, into)
+        : undefined;
+    viz._resolvedExitTo = target ? (nodeRect(target) ?? undefined) : undefined;
     viz._resolvedExitToBody = undefined;
     viz._resolvedReunionEnterKey = undefined;
     viz._resolvedReunionEnterFrom = undefined;

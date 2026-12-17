@@ -21,6 +21,15 @@ import type {TransformStage} from "../pipeline/stages.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 
 import {nameLevel, noKey, nodeId} from "./keys.js";
+import {
+  hasSharedNodes,
+  layoutSharedNodes,
+  mergeSharedNodes,
+  routeSharedLinks,
+  sharedLinkD,
+} from "./dag.js";
+import type {DagLink} from "./dag.js";
+import {isRoutedStyle, linkStyleOf} from "../features/layeredLinkStyles.js";
 import {nodeHeights, rootDistances} from "./nodeHeight.js";
 import type {NodeHeightInfo} from "./nodeHeight.js";
 import {nodeLabel} from "./nodeLabel.js";
@@ -37,6 +46,10 @@ type TreeNode = DataPoint & {
   i?: number;
   /** The position of the row a leaf wraps in the drawn data (see `rowIndex`). */
   row?: number;
+  /** The data rows under the node. */
+  rows?: DataPoint[];
+  /** A link's scene key part, when its child has more than one parent. */
+  linkKey?: string;
   x?: number;
   y?: number;
   theta?: number;
@@ -150,6 +163,7 @@ function buildTreeData(
       rows.length === 1
         ? rowIndex(viz._filteredData, rows[0])
         : AGGREGATE_INDEX;
+    d.rows = rows;
     d.data = row;
     d.__d3plus__ = true;
     d.i = i;
@@ -313,26 +327,104 @@ function buildTreeShapeConfig(
 }
 
 /**
+    How far a node reaches from its center toward its links, its radius
+    from `shapeConfig.r`, and `label` more when its label sits between it
+    and its parents (a node drawn with children).
+*/
+function linkReach(viz: VizInstance, d: TreeNode, label: number): number {
+  const r = (viz.schema.shapeConfig as Record<string, unknown>).r;
+  const radius = Number(
+    typeof r === "function" ? r(d.data, d.row ?? AGGREGATE_INDEX) : r,
+  );
+  const labelled = d.children && d.depth !== viz._drawDepth + 1;
+  return (Number.isFinite(radius) ? radius : 0) + (labelled ? label : 0);
+}
+
+/** The key a strict tree's link is routed by: its child's place in the drawn nodes. */
+const strictLinkKey = (d: TreeNode): string => `\u0000${d.i ?? 0}`;
+
+/**
+    A straight link from a node to its parent, relative to the node's
+    center, aimed at the parent's center and cut back `reach.child` and
+    `reach.parent` pixels from each end.
+*/
+export function straightTreeLinkD(
+  d: {x?: number; y?: number; parent?: {x?: number; y?: number}},
+  reach: {child: number; parent: number},
+): string {
+  const dx = (d.parent?.x ?? 0) - (d.x ?? 0);
+  const dy = (d.parent?.y ?? 0) - (d.y ?? 0);
+  const length = Math.hypot(dx, dy) || 1;
+  const [ux, uy] = [dx / length, dy / length];
+  const round = (n: number) => Math.round(n * 100) / 100;
+  return `M${round(ux * reach.child)},${round(uy * reach.child)}L${round(
+    dx - ux * reach.parent,
+  )},${round(dy - uy * reach.parent)}`;
+}
+
+/**
+    Routes the links when `linkStyle` is `"orthogonal"` or `"step"` (see
+    `routeSharedLinks`), by link key: `shared`'s when a node has several
+    parents, else each node's link to its parent.
+*/
+function routeTreeLinks(
+  viz: VizInstance,
+  treeData: TreeNode[],
+  labelHeight: number,
+  isVertical: boolean,
+  shared?: DagLink<TreeNode>[],
+): Map<string, [number, number][]> | undefined {
+  const style = linkStyleOf(viz.schema.linkStyle);
+  if (!isRoutedStyle(style)) return undefined;
+  const links =
+    shared ??
+    treeData
+      .filter(d => (d.depth ?? 0) > 1 && d.parent)
+      .map(d => ({parent: d.parent!, child: d, key: strictLinkKey(d)}));
+  return routeSharedLinks(
+    viz,
+    links,
+    isVertical,
+    (d, end) => linkReach(viz, d, end === "child" ? labelHeight : 0),
+    {
+      square: style === "step",
+      nodeKey: shared ? undefined : d => `${d.i ?? 0}`,
+    },
+  );
+}
+
+/**
     Build link descriptors + per-shape groupings and stash
     `linksData`/`linkD`/`shapeGroups`/`shapeConfig`/`previousShapes` on `viz.ctx`.
+    `shared` lists every parent-child link when a node has several parents.
+    Each link is drawn as `linkStyle` sets: an S-curve, a straight line,
+    or routed through the levels (see `routeTreeLinks`).
 */
 function publishTreeCtx(
   viz: VizInstance,
   treeData: TreeNode[],
   labelHeight: number,
   labelWidths: number[],
-  isVertical: boolean,
-  isHorizontal: boolean,
+  orient: {isVertical: boolean; isHorizontal: boolean},
+  shared?: DagLink<TreeNode>[],
 ): void {
+  const {isVertical, isHorizontal} = orient;
   // Link descriptors. `linkD` is invoked at emit time, with how far out
   // from the child's and the parent's centers the link starts and ends.
-  const linksData = treeData
-    .filter(d => (d.depth ?? 0) > 1)
-    .map(d => assign({}, d) as TreeNode);
+  const linksData = shared
+    ? shared.map(l => ({...l.child, parent: l.parent, linkKey: l.key}))
+    : treeData
+        .filter(d => (d.depth ?? 0) > 1)
+        .map(d => assign({}, d) as TreeNode);
+  const routes = routeTreeLinks(viz, treeData, labelHeight, isVertical, shared);
+  const straight = linkStyleOf(viz.schema.linkStyle) === "straight";
   const linkD = (
     d: TreeNode,
     reach: {child: number; parent: number},
   ): string => {
+    const route = routes?.get(d.linkKey ?? strictLinkKey(d));
+    if (route) return sharedLinkD(route, [d.x ?? 0, d.y ?? 0], reach);
+    if (straight) return straightTreeLinkD(d, reach);
     const px =
       (d.parent!.x ?? 0) - (d.x ?? 0) + (isVertical ? 0 : reach.parent);
     const py =
@@ -354,6 +446,8 @@ function publishTreeCtx(
 
   viz.ctx.linksData = linksData;
   viz.ctx.linkD = linkD;
+  // Routed links run straight through the labels on their stems.
+  viz.ctx.treeLabelHalo = !!routes;
   publishShapeGroups(viz, treeData, shapeConfig);
 }
 
@@ -457,6 +551,7 @@ function applyRadialTreeLayout(viz: VizInstance): TreeNode[] {
   viz.ctx.labelWidths = [];
   viz.ctx.linksData = linksData;
   viz.ctx.linkD = linkD;
+  viz.ctx.treeLabelHalo = false;
   viz.ctx.radialLabels = labels;
   publishShapeGroups(viz, treeData, shapeConfig);
   return treeData;
@@ -493,7 +588,21 @@ export const applyTreeLayout: TransformStage = ({viz}) => {
     ? viz.schema.height - viz._margin.top - viz._margin.bottom
     : chartWidth(viz) - viz._margin.left - viz._margin.right;
 
-  const treeData = buildTreeData(viz, width, height);
+  let treeData = buildTreeData(viz, width, height);
+  // With multiParent, a node under more than one parent is drawn once,
+  // in layers.
+  const shared =
+    viz.schema.multiParent === true && hasSharedNodes(viz, treeData)
+      ? mergeSharedNodes(viz, treeData)
+      : undefined;
+  if (shared)
+    treeData = layoutSharedNodes(
+      viz,
+      shared.nodes,
+      shared.links,
+      width,
+      height,
+    );
   applyNodeHeights(viz, treeData, height);
 
   const {labelHeight, labelWidths} = measureTreeLabels(
@@ -510,8 +619,8 @@ export const applyTreeLayout: TransformStage = ({viz}) => {
     treeData,
     labelHeight,
     labelWidths,
-    isVertical,
-    isHorizontal,
+    {isVertical, isHorizontal},
+    shared?.links,
   );
 
   return {shapeData: treeData as DataPoint[]};

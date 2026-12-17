@@ -11,6 +11,7 @@ import {
   circleAngles,
   circleLinkPoints,
   circleNodeGroup,
+  circleNodeLabels,
   curveCircleLinks,
   fitCircle,
   layoutCircleNetwork,
@@ -286,6 +287,19 @@ it("placeCircleNetworkLabels: labels start past loops, along the spoke", () => {
   );
   for (const label of circle.labels.values())
     assert.ok(dist(label) + label.place.box.width <= circle.outer + 1e-6);
+});
+
+it("circleNodeLabels: a label along each shown node's spoke", () => {
+  const {chart, byId} = layout();
+  const {circle} = chart.ctx.networkCtx;
+  const values = Object.values(byId);
+  const all = circleNodeLabels(chart, circle, values, () => true);
+  const texts = all.flatMap(n => (n.type === "text" ? [n] : []));
+  assert.strictEqual(texts.length, values.length);
+  assert.ok(texts.every(n => /^network-label-/.test(`${n.key}`)));
+  // Only the nodes whose label shows.
+  const some = circleNodeLabels(chart, circle, values, d => d.id === "a");
+  assert.strictEqual(some.filter(n => n.type === "text").length, 1);
 });
 
 it("layout: force keeps the force layout, without a circle", () => {

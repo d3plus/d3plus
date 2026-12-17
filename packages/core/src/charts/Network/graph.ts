@@ -15,6 +15,7 @@ import type {VizInstance} from "../viz/vizTypes.js";
 import {computeTimeFilter, timelessPass} from "../pipeline/preDrawData.js";
 import {makeLinkDatum, setLinkValue} from "../features/linkInteraction.js";
 import type {LinkDatum, LinkEnd} from "../features/linkInteraction.js";
+import type {LinkAnchor} from "../features/linkLabelGeometry.js";
 import type {SelfLoopGeometry} from "../features/selfLoops.js";
 
 /** One resolved node: its merged row, its `nodes` entry, and its sizing inputs. */
@@ -44,8 +45,16 @@ export interface GraphLink {
   datum?: LinkDatum;
   /** The loop a link from a node to itself draws as, once laid out. */
   loop?: SelfLoopGeometry;
-  /** The link's bundled path, from its source to its target (see `linkBundle`). */
+  /**
+      The link's path, from its source to its target: bundled (see
+      `linkBundle`), or routed through the layers of `layout:
+      "hierarchical"` (see `routeHierarchicalLinks`).
+  */
   points?: [number, number][];
+  /** Where a routed link's label goes. */
+  labelAt?: LinkAnchor;
+  /** The stems a routed link shares with others (see `RoutedEdge`). */
+  stems?: {source: string; target: string};
 }
 
 /** A node record as a link end. */

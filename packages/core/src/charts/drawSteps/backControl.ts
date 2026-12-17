@@ -21,6 +21,7 @@
     @module
 */
 import {
+  isChartEntry,
   isControlsEntry,
   isLegendEntry,
   restoreLegendEntry,
@@ -53,7 +54,8 @@ export function paintBackButton(viz: Viz, btn: HTMLElement): void {
 const BACK_ICON = `<svg ${ICON_ATTRS}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`;
 
 /**
-    Pops the Back history and re-renders: a legend entry puts back the
+    Pops the Back history and re-renders: a chart's own entry runs its
+    `undo`, a legend entry puts back the
     legend's hide/solo state (mirrored to linked charts), a controls entry
     the control's earlier value, a drill-down entry the view (and any
     legend state the drill cleared) before it. With no entry left, steps up
@@ -61,7 +63,8 @@ const BACK_ICON = `<svg ${ICON_ATTRS}><line x1="19" y1="12" x2="5" y2="12"/><pol
 */
 export function goBack(viz: Viz): void {
   const entry = viz._history.pop();
-  if (entry && isControlsEntry(entry))
+  if (entry && isChartEntry(entry)) entry.undo();
+  else if (entry && isControlsEntry(entry))
     setControlValue(
       viz as unknown as VizInstance,
       entry.index,

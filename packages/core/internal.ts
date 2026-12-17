@@ -229,6 +229,7 @@ export {
   nodeConnections,
   nodeHighlight,
   nodeTooltipLinkLimit,
+  buildLinkGraph,
   publishLinkGraph,
   rtlLocale,
   setLinkValue,
@@ -427,7 +428,10 @@ export {
   applySunburstLayout,
   sunburstFocus,
 } from "./src/charts/Sunburst/applyLayout.js";
-export {applyTreeLayout} from "./src/charts/Tree/applyLayout.js";
+export {
+  applyTreeLayout,
+  straightTreeLinkD,
+} from "./src/charts/Tree/applyLayout.js";
 export {nodeHeights, rootDistances} from "./src/charts/Tree/nodeHeight.js";
 export type {HeightNode, NodeHeightInfo} from "./src/charts/Tree/nodeHeight.js";
 export {
@@ -3057,7 +3061,9 @@ export {
 } from "./src/charts/Plot/zoomWindow.js";
 export type {ZoomWindow, ZoomWindows} from "./src/charts/Plot/zoomWindow.js";
 export {
+  dropChartEntries,
   dropLegendHistory,
+  isChartEntry,
   isLegendEntry,
   latestDrillEntry,
   legendSnapshot,
@@ -3068,6 +3074,7 @@ export {
   takeLegendState,
 } from "./src/charts/viz/history.js";
 export type {
+  ChartHistoryEntry,
   DrillDownHistoryEntry,
   HistoryEntry,
   LegendHistoryEntry,
@@ -4123,6 +4130,7 @@ export {
   clusterHubs,
   clusterLegendRows,
   clusterLegendSort,
+  mergeClusterRows,
   clusterName,
   clusterOf,
   clustersMeaningful,
@@ -4155,6 +4163,171 @@ export type {
   ClusterConfig,
   ClusterLabelConfig,
 } from "./src/utils/D3plusConfig.js";
+export {
+  assignLayers,
+  breakCycles,
+  splitLongEdges,
+} from "./src/charts/features/layeredGraph.js";
+export type {
+  LayeredEdge,
+  LayeredGraph,
+} from "./src/charts/features/layeredGraph.js";
+export {
+  barycenterOrder,
+  countCrossings,
+  orderLayers,
+  transposeLayers,
+} from "./src/charts/features/layeredOrder.js";
+export {
+  layerCoordinates,
+  layerGap,
+  packInOrder,
+  segmentWeight,
+} from "./src/charts/features/layeredCoords.js";
+export {
+  LAYER_DIRECTIONS,
+  layeredLayout,
+  orientLayerPoint,
+  weakComponents,
+} from "./src/charts/features/layeredLayout.js";
+export type {
+  LayerDirection,
+  LayeredLayout,
+  LayerPoint,
+} from "./src/charts/features/layeredLayout.js";
+export {
+  HIERARCHICAL_GAP_MAX,
+  HIERARCHICAL_NODE_SHARE,
+  hierarchicalLayerGap,
+  layoutDirectionOf,
+  layoutHierarchicalNetwork,
+  routeHierarchicalLinks,
+} from "./src/charts/Network/hierarchicalLayout.js";
+export {
+  dropStraightPoints,
+  freeStretch,
+  groupRadius,
+  layerStep,
+  ROUTE_CORNER_MAX,
+  ROUTE_CORNER_SHARE,
+  ROUTE_STEP_MAX,
+  roundCorners,
+  routeLayeredEdges,
+  STEP_TRACK_CLEARANCE,
+  STEP_TRACK_PITCH,
+  straightenColumns,
+  straightenSteps,
+  straightRuns,
+} from "./src/charts/features/orthogonalRoutes.js";
+export type {
+  RouteEdge,
+  RoutedEdge,
+  StraightRun,
+} from "./src/charts/features/orthogonalRoutes.js";
+export {
+  isRoutedStyle,
+  layerSplinePoints,
+  layerSplineSegments,
+  LINK_STYLES,
+  linkStyleOf,
+  SPLINE_CLEARANCE,
+  splineBends,
+  straightLinkPoints,
+} from "./src/charts/features/layeredLinkStyles.js";
+export type {
+  CubicSegment,
+  LinkStyle,
+  SplineObstacle,
+} from "./src/charts/features/layeredLinkStyles.js";
+export {
+  assignTracks,
+  JOG_MIN,
+  jogsOverlap,
+  trackCost,
+  trackGroups,
+  trackPositions,
+} from "./src/charts/features/orthogonalTracks.js";
+export type {
+  GapEnd,
+  GapPiece,
+  TrackGroup,
+} from "./src/charts/features/orthogonalTracks.js";
+export {
+  networkLoops,
+  placeNetworkLoops,
+} from "./src/charts/Network/networkLoops.js";
+export {
+  mergeStemArrows,
+  sharedStems,
+  stemArrowSizes,
+} from "./src/charts/Network/stemArrows.js";
+export type {StemLink} from "./src/charts/Network/stemArrows.js";
+export {
+  focusStem,
+  makeStemDatum,
+  networkStemHits,
+  sharedStretches,
+  stemFocusId,
+  stemHighlight,
+  stemHitPaths,
+  stemLinks,
+  stemTooltip,
+  stemTooltipConfig,
+  trimPieces,
+} from "./src/charts/Network/stemHover.js";
+export type {
+  HalfBox,
+  NetworkStem,
+  SharedStretch,
+  StemHit,
+} from "./src/charts/Network/stemHover.js";
+export {
+  alongLayer,
+  layerAxis,
+  placeLayeredNodes,
+} from "./src/charts/Network/hierarchicalDrag.js";
+export {
+  collapseClusters,
+  collapsedCluster,
+  openClusterNode,
+  collapsedRadius,
+  collapsesClusters,
+  openClusters,
+} from "./src/charts/Network/clusterCollapse.js";
+export type {CollapsedCluster} from "./src/charts/Network/clusterCollapse.js";
+export {
+  closeClusters,
+  closeOnZoom,
+  COLLAPSE_MEMBER_LIMIT,
+  COLLAPSE_ZOOM,
+  collapsedAriaLabel,
+  collapsedHover,
+  collapsedTooltipConfig,
+  collapsedTooltipRows,
+  collapseThreshold,
+  legendCollapsed,
+  openCluster,
+} from "./src/charts/Network/clusterCollapseEvents.js";
+export {circleNodeLabels} from "./src/charts/Network/circleNodeLabels.js";
+export {
+  clickableClusterNames,
+  HULL_PADDING,
+  hullClick,
+  hullCluster,
+  hullHighlight,
+  hullHover,
+  hullPath,
+  openClusterHulls,
+} from "./src/charts/Network/clusterHulls.js";
+export {
+  dagKey,
+  hasSharedNodes,
+  layoutSharedNodes,
+  mergeSharedNodes,
+  routeSharedLinks,
+  sharedLinkD,
+} from "./src/charts/Tree/dag.js";
+export type {DagLink, DagNode} from "./src/charts/Tree/dag.js";
 export {CanvasRenderer, SvgRenderer} from "@d3plus/render";
 
 // ── Pie and donut glyphs ─────────────────────────────────────────────────────
