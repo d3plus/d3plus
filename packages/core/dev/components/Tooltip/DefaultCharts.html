@@ -67,6 +67,10 @@
         <div class="viz" id="legend"></div>
       </div>
       <div>
+        <h3>Hexbin with a timeline: a bin's count in every year</h3>
+        <div class="viz" id="hexbin"></div>
+      </div>
+      <div>
         <h3>LinePlot over time: time is on the axis, so no chart</h3>
         <div class="viz" id="line"></div>
       </div>
@@ -206,6 +210,31 @@
       .data(data)
       .groupBy(["region", "country"])
       .sum("value")
+      .time("year")
+      .render();
+
+    // Observations drifting up and to the right, year by year.
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const observations = years.flatMap((year, t) =>
+      Array.from({length: 160}, (_, k) => {
+        const r = Math.sqrt(-2 * Math.log(random() || 1e-9));
+        const a = 2 * Math.PI * random();
+        return {
+          id: `${year}-${k}`,
+          year,
+          x: 50 + t * 3 + r * Math.cos(a) * 9,
+          y: 40 + t * 2 + r * Math.sin(a) * 7,
+        };
+      }),
+    );
+
+    new d3plus.Hexbin()
+      .select("#hexbin")
+      .data(observations)
+      .x("x")
+      .y("y")
+      .binSize(14)
       .time("year")
       .render();
 
