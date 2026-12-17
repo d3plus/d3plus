@@ -20,19 +20,20 @@ useJsdom();
 // Points at (x, y) per year: two in the cell [10, 20) x [10, 20) in 2020,
 // none in 2021, three in 2022 (the shown year).
 const rows = [
-  {year: 2020, x: 12, y: 12},
-  {year: 2020, x: 18, y: 15},
-  {year: 2020, x: 35, y: 5},
-  {year: 2021, x: 45, y: 45},
-  {year: 2022, x: 11, y: 19},
-  {year: 2022, x: 15, y: 15},
-  {year: 2022, x: 19, y: 11},
-  {year: 2022, x: 25, y: 15},
+  {year: 2020, x: 12, y: 12, w: 1},
+  {year: 2020, x: 18, y: 15, w: 3},
+  {year: 2020, x: 35, y: 5, w: 9},
+  {year: 2021, x: 45, y: 45, w: 9},
+  {year: 2022, x: 11, y: 19, w: 4},
+  {year: 2022, x: 15, y: 15, w: 5},
+  {year: 2022, x: 19, y: 11, w: 6},
+  {year: 2022, x: 25, y: 15, w: 9},
 ];
 
 /** A Hexbin over `rows`, prepared, with a square grid of 10-pixel cells at the origin as its last paint's. */
-function hexbin(shape = "square") {
+function hexbin(shape = "square", binValue = "count") {
   const viz = new Hexbin()
+    .binValue(binValue)
     .data(rows)
     .x("x")
     .y("y")
@@ -57,11 +58,11 @@ it("binHistory counts the hovered cell's rows in every period", () => {
   const bin = hexbinRow("bin-s1_1", {kind: "bin", count: 3, value: 3});
   const history = binHistory(viz, bin, years, periodOf(viz));
   assert.deepStrictEqual(
-    history.map(p => [new Date(p.period).getFullYear(), p.count]),
+    history.map(p => [new Date(p.period).getFullYear(), p.count, p.value]),
     [
-      [2020, 2],
-      [2021, 0],
-      [2022, 3],
+      [2020, 2, 2],
+      [2021, 0, 0],
+      [2022, 3, 3],
     ],
   );
   assert.deepStrictEqual(
@@ -74,6 +75,21 @@ it("binHistory counts the hovered cell's rows in every period", () => {
       .count,
     3,
   );
+});
+
+it("binHistory measures each period's cell as binValue does", () => {
+  const bin = hexbinRow("bin-s1_1", {kind: "bin", count: 3, value: 15});
+  const sum = hexbin("square", {value: "w"});
+  assert.deepStrictEqual(
+    binHistory(sum, bin, years, periodOf(sum)).map(p => p.value),
+    [4, 0, 15],
+    "a sum of no rows is 0",
+  );
+  const mean = hexbin("square", {value: "w", agg: "mean"});
+  const values = binHistory(mean, bin, years, periodOf(mean)).map(p => p.value);
+  assert.strictEqual(values[0], 2);
+  assert.ok(Number.isNaN(values[1]), "a mean of no rows has no value");
+  assert.strictEqual(values[2], 5);
 });
 
 it("binHistory finds a hexagon by its key on the same grid", () => {
@@ -120,4 +136,14 @@ it("markHistory draws a bin's count in every period, the shown one current", () 
     ],
   );
   assert.strictEqual(spark.rows.length, 5, "the rows it counted");
+
+  // A mean leaves a gap where the cell is empty.
+  const mean = hexbin("square", {value: "w", agg: "mean"});
+  const gappy = markHistory(mean, bin, 0, chartMeasure(mean));
+  assert.strictEqual(gappy.points[0].value, 2);
+  assert.ok(Number.isNaN(gappy.points[1].value));
+  assert.strictEqual(gappy.points[2].value, 5);
+  // Fewer than two periods with a value draw none.
+  const lone = hexbinRow("bin-s4_0", {kind: "bin", count: 1, value: 9});
+  assert.strictEqual(markHistory(mean, lone, 0, chartMeasure(mean)), undefined);
 });

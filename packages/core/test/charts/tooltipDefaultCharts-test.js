@@ -38,7 +38,7 @@ it("sparklineDraw: a line of each period over a light fill, the shown one dotted
   assert.strictEqual(drawn.type, "LinePlot");
   assert.strictEqual(drawn.height, SPARKLINE_HEIGHT);
   const line = drawn.data.filter(d => d.id === "history");
-  const fill = drawn.data.filter(d => d.id === "fill");
+  const fill = drawn.data.filter(d => d.id === "fill-0");
   assert.deepStrictEqual(
     line.map(d => [d.value, d.current]),
     [
@@ -78,6 +78,33 @@ it("sparklineDraw: a line of each period over a light fill, the shown one dotted
   );
   assert.deepStrictEqual(flat.config.yConfig.labels, [5]);
   assert.ok(flat.config.yConfig.domain[0] < 5);
+  assert.strictEqual(flat.config.connectGaps, undefined);
+});
+
+it("sparklineDraw breaks its line and fill where a period has no value", () => {
+  const gappy = [4, NaN, 6, 7, NaN, 3].map((value, k) => ({
+    period: new Date(2018 + k, 0, 1),
+    value,
+    current: k === 5,
+  }));
+  const {config, data} = sparklineDraw(gappy, format);
+  assert.strictEqual(config.connectGaps, false);
+  assert.deepStrictEqual(
+    data.filter(d => d.id === "history").map(d => d.value),
+    [4, null, 6, 7, null, 3],
+  );
+  assert.deepStrictEqual(
+    data.filter(d => d.id !== "history").map(d => [d.id, d.value]),
+    [
+      ["fill-0", 4],
+      ["fill-1", 6],
+      ["fill-1", 7],
+      ["fill-2", 3],
+    ],
+    "one fill per run",
+  );
+  assert.strictEqual(config.shape(data[0]), "Area");
+  assert.deepStrictEqual(config.yConfig.labels, [3, 7], "from the values");
 });
 
 it("barsDraw: a bar per member, largest on top, each named with its value", () => {

@@ -46,15 +46,29 @@ it("measureRows: a group's merged row's measure, or the measure's own", () => {
   assert.strictEqual(measureRows(viz, count, rows), 9);
 });
 
-it("chartMeasure: a Hexbin measures each bin's count", () => {
+it("chartMeasure: a Hexbin measures what its bins' colors show", () => {
   const measure = chartMeasure(new Hexbin());
-  assert.strictEqual(measure.field, "count");
+  assert.strictEqual(measure.field, "bin");
   const bin = hexbinRow("bin-1", {kind: "bin", count: 7, value: 40});
-  assert.strictEqual(measure.value(bin, 0), 7);
+  assert.strictEqual(measure.value(bin, 0), 40, "the bin's value");
   const contour = hexbinRow("c-1", {kind: "contour", level: 3});
   assert.ok(Number.isNaN(measure.value(contour, 0)));
-  assert.strictEqual(measure.rows([{}, {}, {}]), 3);
+  assert.strictEqual(measure.rows([{}, {}, {}]), 3, "a count by default");
+  assert.strictEqual(measure.rows([]), 0);
   assert.strictEqual(measure.format(1200), "1.2k");
+
+  // A sum or mean of binValue's value; a mean of no rows has none.
+  const mean = chartMeasure(new Hexbin().binValue({value: "w", agg: "mean"}));
+  assert.strictEqual(mean.rows([{w: 2}, {w: 4}]), 3);
+  assert.ok(Number.isNaN(mean.rows([])));
+  const sum = chartMeasure(new Hexbin().binValue({value: "w"}));
+  assert.strictEqual(sum.rows([{w: 2}, {w: 4}]), 6);
+  assert.strictEqual(sum.rows([]), 0);
+
+  // In the colorScale's format.
+  const pct = new Hexbin();
+  pct._colorScaleClass.config({axisConfig: {tickFormat: d => `${d}%`}});
+  assert.strictEqual(chartMeasure(pct).format(4), "4%");
 });
 
 it("legendHistory: an entry's rows summed per period, beside a one-period timeline", () => {

@@ -190,7 +190,7 @@ for (const renderer of ["svg", "canvas"]) {
         "its value in each year, the shown one current",
       );
       assert.strictEqual(
-        out.rows.filter(d => d.id === "fill").length,
+        out.rows.filter(d => d.id.startsWith("fill")).length,
         4,
         "over a fill",
       );
@@ -305,59 +305,90 @@ for (const renderer of ["svg", "canvas"]) {
     });
   });
 
-  it(`a Hexbin bin beside a one-period timeline draws its cell's count in every period (${renderer})`, async () => {
-    // Points drifting right year by year, on square cells.
+  it(`a Hexbin bin beside a one-period timeline draws its cell's binValue in every period (${renderer})`, async () => {
+    // Points drifting right year by year, on square cells; 2021's sit
+    // higher, so the fullest cell holds none of them.
     let seed = 3;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const points = [2020, 2021, 2022, 2023].flatMap((year, t) =>
       Array.from({length: 120}, () => ({
         year,
-        x: 20 + t * 4 + random() * 30,
-        y: 20 + random() * 30,
+        x: 20 + t + random() * 10,
+        y: (year === 2021 ? 40 : 20) + random() * 10,
+        w: Math.round(random() * 100) / 10,
       })),
     );
-    await withPage('<div id="viz"></div>', async page => {
-      await page.evaluate(setUp, {
-        type: "Hexbin",
-        renderer,
-        rows: points,
-        config: {x: "x", y: "y", time: "year", binShape: "square"},
+    const mean = list =>
+      list.length ? list.reduce((t, d) => t + d.w, 0) / list.length : null;
+    for (const [binValue, measure] of [
+      ["count", list => list.length],
+      [{value: "w", agg: "mean"}, mean],
+    ])
+      await withPage('<div id="viz"></div>', async page => {
+        await page.evaluate(setUp, {
+          type: "Hexbin",
+          renderer,
+          rows: points,
+          config: {
+            x: "x",
+            y: "y",
+            time: "year",
+            binShape: "square",
+            binSize: 80,
+            binValue,
+          },
+        });
+        // The fullest bin.
+        const bin = await page.evaluate(() => {
+          const viz = window.__viz;
+          const walk = n => [n, ...(n.children || []).flatMap(walk)];
+          let best;
+          for (const n of viz._chartScene.flatMap(walk)) {
+            let d = n.datum;
+            while (d && d.__d3plus__ && d.data) d = d.data;
+            const meta = d && d.__d3plusHexbin;
+            if (
+              meta &&
+              meta.kind === "bin" &&
+              (!best || meta.count > best.count)
+            )
+              best = {id: d.id, ...meta, rows: undefined, path: undefined};
+          }
+          return best;
+        });
+        const out = await hover(page, "id", bin.id);
+        assert.ok(
+          out.shown,
+          `the bin's tooltip holds a chart (${JSON.stringify(binValue)}): ${out.text}`,
+        );
+        assert.strictEqual(out.type, "LinePlot");
+        assert.strictEqual(out.canvas, renderer === "canvas");
+        const inCell = d =>
+          d.x >= bin.x0 && d.x < bin.x1 && d.y >= bin.y0 && d.y < bin.y1;
+        const expected = [2020, 2021, 2022, 2023].map(year =>
+          measure(points.filter(d => d.year === year && inCell(d))),
+        );
+        const line = out.rows.filter(d => d.id === "history");
+        const close = (a, b) =>
+          a === b || (a !== null && b !== null && Math.abs(a - b) < 1e-9);
+        assert.ok(
+          line.every((d, k) => close(d.value, expected[k])),
+          `the cell's ${measure === mean ? "mean" : "count"} in each year: ${JSON.stringify(line.map(d => d.value))} vs ${JSON.stringify(expected)}`,
+        );
+        assert.ok(close(line[3].value, bin.value), "the shown year's value");
+        assert.deepStrictEqual(
+          line.map(d => d.current),
+          [false, false, false, true],
+        );
+        if (measure === mean) {
+          assert.strictEqual(line[1].value, null, "a mean of none is a gap");
+          const config = await page.evaluate(
+            () =>
+              window.__viz._tooltipClass._chartSlot.chart.schema.connectGaps,
+          );
+          assert.strictEqual(config, false);
+        } else assert.strictEqual(line[1].value, 0, "a count of none is 0");
       });
-      // The fullest bin.
-      const bin = await page.evaluate(() => {
-        const viz = window.__viz;
-        const walk = n => [n, ...(n.children || []).flatMap(walk)];
-        let best;
-        for (const n of viz._chartScene.flatMap(walk)) {
-          let d = n.datum;
-          while (d && d.__d3plus__ && d.data) d = d.data;
-          const meta = d && d.__d3plusHexbin;
-          if (meta && meta.kind === "bin" && (!best || meta.count > best.count))
-            best = {id: d.id, ...meta, rows: undefined, path: undefined};
-        }
-        return best;
-      });
-      const out = await hover(page, "id", bin.id);
-      assert.ok(out.shown, "the bin's tooltip holds a chart");
-      assert.strictEqual(out.type, "LinePlot");
-      assert.strictEqual(out.canvas, renderer === "canvas");
-      const inCell = d =>
-        d.x >= bin.x0 && d.x < bin.x1 && d.y >= bin.y0 && d.y < bin.y1;
-      const expected = [2020, 2021, 2022, 2023].map(
-        year => points.filter(d => d.year === year && inCell(d)).length,
-      );
-      const line = out.rows.filter(d => d.id === "history");
-      assert.deepStrictEqual(
-        line.map(d => d.value),
-        expected,
-        "the cell's count in each year",
-      );
-      assert.strictEqual(line[3].value, bin.count, "the shown year's count");
-      assert.deepStrictEqual(
-        line.map(d => d.current),
-        [false, false, false, true],
-      );
-    });
   });
 
   it(`a LinePlot over time, and chart: false, draw none (${renderer})`, async () => {
