@@ -43,6 +43,17 @@ const emulateColorScheme: BrowserCommand<
   await ctx.page.emulateMedia({colorScheme});
 };
 
+/** The media features `emulateMedia` sets (`null` stops emulating one). */
+type MediaFeatures = {
+  forcedColors?: "active" | "none" | null;
+  contrast?: "more" | "no-preference" | null;
+};
+
+/** Emulates the system's `forced-colors` and `prefers-contrast` media features. */
+const emulateMedia: BrowserCommand<[MediaFeatures]> = async (ctx, features) => {
+  await ctx.page.emulateMedia(features);
+};
+
 /** The DevTools session holding each page's time zone override, which ends with it. */
 const timezoneSessions = new WeakMap<object, {detach(): Promise<void>}>();
 
@@ -86,7 +97,8 @@ const collectGarbage: BrowserCommand<[]> = async ctx => {
 /**
  * Server commands that drive Playwright's mouse at test-page coordinates
  * (`getBoundingClientRect` values), for tests that need real pointer events,
- * and emulate the system color scheme and time zone.
+ * and emulate the system color scheme, forced colors, contrast, and time
+ * zone.
  */
 export const commands = {
   mouseMove,
@@ -94,6 +106,7 @@ export const commands = {
   mouseDown,
   mouseUp,
   emulateColorScheme,
+  emulateMedia,
   emulateTimezone,
   collectGarbage,
 };
@@ -107,6 +120,7 @@ declare module "vitest/browser" {
     emulateColorScheme: (
       colorScheme: "light" | "dark" | "no-preference" | null,
     ) => Promise<void>;
+    emulateMedia: (features: MediaFeatures) => Promise<void>;
     emulateTimezone: (timezoneId: string | null) => Promise<void>;
     collectGarbage: () => Promise<void>;
   }

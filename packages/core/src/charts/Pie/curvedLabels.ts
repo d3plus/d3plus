@@ -33,6 +33,7 @@ import type {
   RingLabelFitOptions,
 } from "../features/ringLabels.js";
 import type {VizInstance} from "../viz/vizTypes.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** A laid-out slice, as `pieEmit` sees it. */
 export interface PieLabelSlice {
@@ -178,7 +179,7 @@ export function pieSliceLabels<S extends PieLabelSlice>(
         ? userColor
         : colorContrast(
             typeof fill === "string" ? fill : "rgb(255, 255, 255)",
-            viz.schema.colorDefaults,
+            markInk(viz),
           );
     const share = shareOf(slice);
     const pair = fit.truncated

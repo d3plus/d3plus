@@ -25,6 +25,7 @@ import {applyResponsive} from "./responsive.js";
 import {chartWidth, letterboxOffset, placeMessage} from "./letterbox.js";
 import {applySizeRatio} from "./sizeRatio.js";
 import {syncControls} from "../drawSteps/controlsState.js";
+import {chartDesc} from "../describe/chartDesc.js";
 
 /**
     Whether the chart counts as on-screen for this render. `_forceVisible` is set
@@ -179,7 +180,7 @@ function applyRootAttributes(
     .enter()
     .append("desc")
     .attr("id", `${viz._uuid}-desc`);
-  svgDesc.merge(svgDescEnter).text(viz.schema.svgDesc);
+  svgDesc.merge(svgDescEnter).text(chartDesc(viz as unknown as VizInstance));
 }
 
 /**

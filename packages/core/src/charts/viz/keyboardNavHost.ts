@@ -9,6 +9,7 @@
 
 import type {VizInstance} from "./vizTypes.js";
 import {chartWidth} from "./letterbox.js";
+import {chartDesc} from "../describe/chartDesc.js";
 
 /** The host's elements. */
 export interface KeyboardNavHost {
@@ -123,9 +124,7 @@ export function updateKeyboardNavHost(
   const t = (s: string): string => viz.schema.translate(s);
   host.setAttribute("aria-label", chartName(viz));
   host.setAttribute("aria-roledescription", t("interactive chart"));
-  const describedBy = viz.schema.svgDesc
-    ? `${viz._uuid}-desc ${desc.id}`
-    : desc.id;
+  const describedBy = chartDesc(viz) ? `${viz._uuid}-desc ${desc.id}` : desc.id;
   host.setAttribute("aria-describedby", describedBy);
   const own = viz._keyboardGesture?.keys() ?? null;
   const instructions = t(KEYBOARD_NAV_INSTRUCTIONS);

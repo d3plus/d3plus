@@ -72,12 +72,13 @@ export function computeLegendLineData(
       id: legend.schema.id(d, i),
       shape,
       shapeR: r,
-      // A Line swatch fills a square, like a Rect's, so swatches line up.
+      // A Line swatch fills a square, like a Rect's, so swatches line up,
+      // unless the legend asks for a wider one.
       shapeWidth:
         shape === "Circle"
           ? r * 2
           : shape === "Line"
-            ? height
+            ? Math.max(height, legend._lineSwatchWidth ?? 0)
             : legend._fetchConfig("width", d, i),
       shapeHeight: shape === "Circle" ? r * 2 : height,
       y: 0,

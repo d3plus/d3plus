@@ -29,6 +29,7 @@ import {icicleLabelBox} from "./labelFit.js";
 import type {IcicleLabelBox} from "./labelFit.js";
 import type {IcicleNode} from "./layout.js";
 import {pairLabels} from "../features/labelLayering.js";
+import {markInk} from "../../utils/markInk.js";
 
 type EmitViz = Parameters<ChartEmit>[0]["viz"];
 
@@ -195,10 +196,7 @@ export const icicleEmit: ChartEmit = pairLabels(({viz, shapeData}) => {
       fontColor: (d: DataPoint) => {
         const node = lookup.get(rowOf(d));
         const fill = node ? fillOf(node) : undefined;
-        return colorContrast(
-          fill ?? "rgb(255, 255, 255)",
-          viz.schema.colorDefaults,
-        );
+        return colorContrast(fill ?? "rgb(255, 255, 255)", markInk(viz));
       },
       ...labelConfig,
     },

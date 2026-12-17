@@ -199,6 +199,49 @@ export interface TranslationStrings {
   "{0} shown": string;
   "{0} checked": string;
   "{0} unchecked": string;
+  "Bar chart": string;
+  "Line chart": string;
+  "Area chart": string;
+  "Stacked area chart": string;
+  "Scatter plot": string;
+  "Bubble chart": string;
+  "Box plot": string;
+  "Bump chart": string;
+  Treemap: string;
+  "Circle packing chart": string;
+  "Sunburst chart": string;
+  "Icicle chart": string;
+  "Waffle chart": string;
+  "Pie chart": string;
+  "Donut chart": string;
+  "Funnel chart": string;
+  "Tree diagram": string;
+  "Network diagram": string;
+  "Rings diagram": string;
+  "Sankey diagram": string;
+  "Chord diagram": string;
+  "Arc diagram": string;
+  Map: string;
+  "Radar chart": string;
+  "{0} of {1} by {2}, with {3} series.": string;
+  "{0} of {1} by {2}, with {3} items.": string;
+  "{0} of {1} by {2}.": string;
+  "{0} of {1}, with {2} items.": string;
+  "{0} of {1}.": string;
+  "{0}.": string;
+  "{0} with {1} series.": string;
+  "{0} with {1} items.": string;
+  "{0} with {1} nodes and {2} links.": string;
+  "Values range from {0} ({1}) to {2} ({3}).": string;
+  "The largest is {0} at {1} ({2} of the total), and the smallest is {3} at {4}.": string;
+  "The highest is {0} at {1}, and the lowest is {2} at {3}.": string;
+  "The most connected is {0}, with {1} links.": string;
+  "{0} rose from {1} in {2} to {3} in {4}.": string;
+  "{0} fell from {1} in {2} to {3} in {4}.": string;
+  "{0} held steady at about {1} from {2} to {3}.": string;
+  "The total": string;
+  value: string;
+  "No data to display.": string;
 }
 
 /**
@@ -475,6 +518,71 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} checked": "\u062a\u0645 \u062a\u062d\u062f\u064a\u062f {0}",
     "{0} unchecked":
       "\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u062a\u062d\u062f\u064a\u062f {0}",
+    "Bar chart": "\u0645\u062e\u0637\u0637 \u0634\u0631\u064a\u0637\u064a",
+    "Line chart": "\u0645\u062e\u0637\u0637 \u062e\u0637\u064a",
+    "Area chart": "\u0645\u062e\u0637\u0637 \u0645\u0633\u0627\u062d\u064a",
+    "Stacked area chart":
+      "\u0645\u062e\u0637\u0637 \u0645\u0633\u0627\u062d\u064a \u0645\u062a\u0631\u0627\u0643\u0645",
+    "Scatter plot": "\u0645\u062e\u0637\u0637 \u0645\u0628\u0639\u062b\u0631",
+    "Bubble chart": "\u0645\u062e\u0637\u0637 \u0641\u0642\u0627\u0639\u064a",
+    "Box plot": "\u0645\u062e\u0637\u0637 \u0635\u0646\u062f\u0648\u0642\u064a",
+    "Bump chart":
+      "\u0645\u062e\u0637\u0637 \u0627\u0644\u062a\u0631\u062a\u064a\u0628",
+    Treemap: "\u062e\u0631\u064a\u0637\u0629 \u0634\u062c\u0631\u064a\u0629",
+    "Circle packing chart":
+      "\u0645\u062e\u0637\u0637 \u0627\u0644\u062f\u0648\u0627\u0626\u0631 \u0627\u0644\u0645\u062a\u062f\u0627\u062e\u0644\u0629",
+    "Sunburst chart": "\u0645\u062e\u0637\u0637 \u0634\u0645\u0633\u064a",
+    "Icicle chart": "\u0645\u062e\u0637\u0637 \u062c\u0644\u064a\u062f\u064a",
+    "Waffle chart":
+      "\u0645\u062e\u0637\u0637 \u0627\u0644\u0648\u0627\u0641\u0644",
+    "Pie chart": "\u0645\u062e\u0637\u0637 \u062f\u0627\u0626\u0631\u064a",
+    "Donut chart": "\u0645\u062e\u0637\u0637 \u062d\u0644\u0642\u064a",
+    "Funnel chart": "\u0645\u062e\u0637\u0637 \u0642\u0645\u0639\u064a",
+    "Tree diagram": "\u0645\u062e\u0637\u0637 \u0634\u062c\u0631\u064a",
+    "Network diagram": "\u0645\u062e\u0637\u0637 \u0634\u0628\u0643\u064a",
+    "Rings diagram":
+      "\u0645\u062e\u0637\u0637 \u0627\u0644\u062d\u0644\u0642\u0627\u062a",
+    "Sankey diagram": "\u0645\u062e\u0637\u0637 \u0633\u0627\u0646\u0643\u064a",
+    "Chord diagram":
+      "\u0645\u062e\u0637\u0637 \u0627\u0644\u0623\u0648\u062a\u0627\u0631",
+    "Arc diagram":
+      "\u0645\u062e\u0637\u0637 \u0627\u0644\u0623\u0642\u0648\u0627\u0633",
+    Map: "\u062e\u0631\u064a\u0637\u0629",
+    "Radar chart":
+      "\u0645\u062e\u0637\u0637 \u0631\u0627\u062f\u0627\u0631\u064a",
+    "{0} of {1} by {2}, with {3} series.":
+      "{0} \u0644\u0640{1} \u062d\u0633\u0628 {2}\u060c \u0645\u0639 {3} \u0633\u0644\u0627\u0633\u0644.",
+    "{0} of {1} by {2}, with {3} items.":
+      "{0} \u0644\u0640{1} \u062d\u0633\u0628 {2}\u060c \u0645\u0639 {3} \u0639\u0646\u0627\u0635\u0631.",
+    "{0} of {1} by {2}.": "{0} \u0644\u0640{1} \u062d\u0633\u0628 {2}.",
+    "{0} of {1}, with {2} items.":
+      "{0} \u0644\u0640{1}\u060c \u0645\u0639 {2} \u0639\u0646\u0627\u0635\u0631.",
+    "{0} of {1}.": "{0} \u0644\u0640{1}.",
+    "{0}.": "{0}.",
+    "{0} with {1} series.":
+      "{0} \u0645\u0639 {1} \u0633\u0644\u0627\u0633\u0644.",
+    "{0} with {1} items.":
+      "{0} \u0645\u0639 {1} \u0639\u0646\u0627\u0635\u0631.",
+    "{0} with {1} nodes and {2} links.":
+      "{0} \u0645\u0639 {1} \u0639\u0642\u062f \u0648{2} \u0631\u0648\u0627\u0628\u0637.",
+    "Values range from {0} ({1}) to {2} ({3}).":
+      "\u062a\u062a\u0631\u0627\u0648\u062d \u0627\u0644\u0642\u064a\u0645 \u0645\u0646 {0} ({1}) \u0625\u0644\u0649 {2} ({3}).",
+    "The largest is {0} at {1} ({2} of the total), and the smallest is {3} at {4}.":
+      "\u0627\u0644\u0623\u0643\u0628\u0631 \u0647\u0648 {0} \u0628\u0642\u064a\u0645\u0629 {1} ({2} \u0645\u0646 \u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a)\u060c \u0648\u0627\u0644\u0623\u0635\u063a\u0631 \u0647\u0648 {3} \u0628\u0642\u064a\u0645\u0629 {4}.",
+    "The highest is {0} at {1}, and the lowest is {2} at {3}.":
+      "\u0627\u0644\u0623\u0639\u0644\u0649 \u0647\u0648 {0} \u0628\u0642\u064a\u0645\u0629 {1}\u060c \u0648\u0627\u0644\u0623\u062f\u0646\u0649 \u0647\u0648 {2} \u0628\u0642\u064a\u0645\u0629 {3}.",
+    "The most connected is {0}, with {1} links.":
+      "\u0627\u0644\u0623\u0643\u062b\u0631 \u0627\u062a\u0635\u0627\u0644\u0627\u064b \u0647\u0648 {0}\u060c \u0645\u0639 {1} \u0631\u0648\u0627\u0628\u0637.",
+    "{0} rose from {1} in {2} to {3} in {4}.":
+      "\u0627\u0631\u062a\u0641\u0639 {0} \u0645\u0646 {1} \u0641\u064a {2} \u0625\u0644\u0649 {3} \u0641\u064a {4}.",
+    "{0} fell from {1} in {2} to {3} in {4}.":
+      "\u0627\u0646\u062e\u0641\u0636 {0} \u0645\u0646 {1} \u0641\u064a {2} \u0625\u0644\u0649 {3} \u0641\u064a {4}.",
+    "{0} held steady at about {1} from {2} to {3}.":
+      "\u0638\u0644 {0} \u0645\u0633\u062a\u0642\u0631\u064b\u0627 \u0639\u0646\u062f \u062d\u0648\u0627\u0644\u064a {1} \u0645\u0646 {2} \u0625\u0644\u0649 {3}.",
+    "The total": "\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a",
+    value: "\u0642\u064a\u0645",
+    "No data to display.":
+      "\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u064a\u0627\u0646\u0627\u062a \u0644\u0639\u0631\u0636\u0647\u0627.",
   },
   "es-ES": {
     "% of First Stage": "% de la Primera Etapa",
@@ -683,6 +791,58 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} shown": "{0} mostrado",
     "{0} checked": "{0} marcado",
     "{0} unchecked": "{0} desmarcado",
+    "Bar chart": "Gr\u00e1fico de barras",
+    "Line chart": "Gr\u00e1fico de l\u00edneas",
+    "Area chart": "Gr\u00e1fico de \u00e1reas",
+    "Stacked area chart": "Gr\u00e1fico de \u00e1reas apiladas",
+    "Scatter plot": "Gr\u00e1fico de dispersi\u00f3n",
+    "Bubble chart": "Gr\u00e1fico de burbujas",
+    "Box plot": "Diagrama de caja",
+    "Bump chart": "Gr\u00e1fico de clasificaci\u00f3n",
+    Treemap: "Mapa de \u00e1rbol",
+    "Circle packing chart": "Gr\u00e1fico de c\u00edrculos empaquetados",
+    "Sunburst chart": "Gr\u00e1fico de rayos de sol",
+    "Icicle chart": "Gr\u00e1fico de car\u00e1mbanos",
+    "Waffle chart": "Gr\u00e1fico de gofre",
+    "Pie chart": "Gr\u00e1fico circular",
+    "Donut chart": "Gr\u00e1fico de anillo",
+    "Funnel chart": "Gr\u00e1fico de embudo",
+    "Tree diagram": "Diagrama de \u00e1rbol",
+    "Network diagram": "Diagrama de red",
+    "Rings diagram": "Diagrama de anillos",
+    "Sankey diagram": "Diagrama de Sankey",
+    "Chord diagram": "Diagrama de cuerdas",
+    "Arc diagram": "Diagrama de arcos",
+    Map: "Mapa",
+    "Radar chart": "Gr\u00e1fico de radar",
+    "{0} of {1} by {2}, with {3} series.":
+      "{0} de {1} por {2}, con {3} series.",
+    "{0} of {1} by {2}, with {3} items.":
+      "{0} de {1} por {2}, con {3} elementos.",
+    "{0} of {1} by {2}.": "{0} de {1} por {2}.",
+    "{0} of {1}, with {2} items.": "{0} de {1}, con {2} elementos.",
+    "{0} of {1}.": "{0} de {1}.",
+    "{0}.": "{0}.",
+    "{0} with {1} series.": "{0} con {1} series.",
+    "{0} with {1} items.": "{0} con {1} elementos.",
+    "{0} with {1} nodes and {2} links.": "{0} con {1} nodos y {2} enlaces.",
+    "Values range from {0} ({1}) to {2} ({3}).":
+      "Los valores van de {0} ({1}) a {2} ({3}).",
+    "The largest is {0} at {1} ({2} of the total), and the smallest is {3} at {4}.":
+      "El mayor es {0} con {1} ({2} del total), y el menor es {3} con {4}.",
+    "The highest is {0} at {1}, and the lowest is {2} at {3}.":
+      "El m\u00e1s alto es {0} con {1}, y el m\u00e1s bajo es {2} con {3}.",
+    "The most connected is {0}, with {1} links.":
+      "El m\u00e1s conectado es {0}, con {1} enlaces.",
+    "{0} rose from {1} in {2} to {3} in {4}.":
+      "{0} subi\u00f3 de {1} en {2} a {3} en {4}.",
+    "{0} fell from {1} in {2} to {3} in {4}.":
+      "{0} baj\u00f3 de {1} en {2} a {3} en {4}.",
+    "{0} held steady at about {1} from {2} to {3}.":
+      "{0} se mantuvo estable en torno a {1} de {2} a {3}.",
+    "The total": "El total",
+    value: "valores",
+    "No data to display.": "No hay datos para mostrar.",
   },
   "pt-BR": {
     "% of First Stage": "% da Primeira Etapa",
@@ -891,6 +1051,58 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} shown": "{0} exibido",
     "{0} checked": "{0} marcado",
     "{0} unchecked": "{0} desmarcado",
+    "Bar chart": "Gr\u00e1fico de barras",
+    "Line chart": "Gr\u00e1fico de linhas",
+    "Area chart": "Gr\u00e1fico de \u00e1rea",
+    "Stacked area chart": "Gr\u00e1fico de \u00e1rea empilhada",
+    "Scatter plot": "Gr\u00e1fico de dispers\u00e3o",
+    "Bubble chart": "Gr\u00e1fico de bolhas",
+    "Box plot": "Diagrama de caixa",
+    "Bump chart": "Gr\u00e1fico de classifica\u00e7\u00e3o",
+    Treemap: "Mapa de \u00e1rvore",
+    "Circle packing chart": "Gr\u00e1fico de c\u00edrculos agrupados",
+    "Sunburst chart": "Gr\u00e1fico de explos\u00e3o solar",
+    "Icicle chart": "Gr\u00e1fico de pingentes",
+    "Waffle chart": "Gr\u00e1fico de waffle",
+    "Pie chart": "Gr\u00e1fico de pizza",
+    "Donut chart": "Gr\u00e1fico de rosca",
+    "Funnel chart": "Gr\u00e1fico de funil",
+    "Tree diagram": "Diagrama de \u00e1rvore",
+    "Network diagram": "Diagrama de rede",
+    "Rings diagram": "Diagrama de an\u00e9is",
+    "Sankey diagram": "Diagrama de Sankey",
+    "Chord diagram": "Diagrama de cordas",
+    "Arc diagram": "Diagrama de arcos",
+    Map: "Mapa",
+    "Radar chart": "Gr\u00e1fico de radar",
+    "{0} of {1} by {2}, with {3} series.":
+      "{0} de {1} por {2}, com {3} s\u00e9ries.",
+    "{0} of {1} by {2}, with {3} items.": "{0} de {1} por {2}, com {3} itens.",
+    "{0} of {1} by {2}.": "{0} de {1} por {2}.",
+    "{0} of {1}, with {2} items.": "{0} de {1}, com {2} itens.",
+    "{0} of {1}.": "{0} de {1}.",
+    "{0}.": "{0}.",
+    "{0} with {1} series.": "{0} com {1} s\u00e9ries.",
+    "{0} with {1} items.": "{0} com {1} itens.",
+    "{0} with {1} nodes and {2} links.":
+      "{0} com {1} n\u00f3s e {2} liga\u00e7\u00f5es.",
+    "Values range from {0} ({1}) to {2} ({3}).":
+      "Os valores v\u00e3o de {0} ({1}) a {2} ({3}).",
+    "The largest is {0} at {1} ({2} of the total), and the smallest is {3} at {4}.":
+      "O maior \u00e9 {0} com {1} ({2} do total), e o menor \u00e9 {3} com {4}.",
+    "The highest is {0} at {1}, and the lowest is {2} at {3}.":
+      "O mais alto \u00e9 {0} com {1}, e o mais baixo \u00e9 {2} com {3}.",
+    "The most connected is {0}, with {1} links.":
+      "O mais conectado \u00e9 {0}, com {1} liga\u00e7\u00f5es.",
+    "{0} rose from {1} in {2} to {3} in {4}.":
+      "{0} subiu de {1} em {2} para {3} em {4}.",
+    "{0} fell from {1} in {2} to {3} in {4}.":
+      "{0} caiu de {1} em {2} para {3} em {4}.",
+    "{0} held steady at about {1} from {2} to {3}.":
+      "{0} manteve-se est\u00e1vel em cerca de {1} de {2} a {3}.",
+    "The total": "O total",
+    value: "valores",
+    "No data to display.": "N\u00e3o h\u00e1 dados para exibir.",
   },
   "zh-CN": {
     "% of First Stage":
@@ -1102,6 +1314,61 @@ const translateLocale: Record<string, TranslationStrings> = {
     "{0} shown": "\u5df2\u663e\u793a{0}",
     "{0} checked": "\u5df2\u9009\u4e2d {0}",
     "{0} unchecked": "\u5df2\u53d6\u6d88\u9009\u4e2d {0}",
+    "Bar chart": "\u6761\u5f62\u56fe",
+    "Line chart": "\u6298\u7ebf\u56fe",
+    "Area chart": "\u9762\u79ef\u56fe",
+    "Stacked area chart": "\u5806\u53e0\u9762\u79ef\u56fe",
+    "Scatter plot": "\u6563\u70b9\u56fe",
+    "Bubble chart": "\u6c14\u6ce1\u56fe",
+    "Box plot": "\u7bb1\u7ebf\u56fe",
+    "Bump chart": "\u51f9\u51f8\u56fe",
+    Treemap: "\u77e9\u5f62\u6811\u56fe",
+    "Circle packing chart": "\u5706\u5f62\u6253\u5305\u56fe",
+    "Sunburst chart": "\u65ed\u65e5\u56fe",
+    "Icicle chart": "\u51b0\u67f1\u56fe",
+    "Waffle chart": "\u534e\u592b\u997c\u56fe",
+    "Pie chart": "\u997c\u56fe",
+    "Donut chart": "\u73af\u5f62\u56fe",
+    "Funnel chart": "\u6f0f\u6597\u56fe",
+    "Tree diagram": "\u6811\u72b6\u56fe",
+    "Network diagram": "\u7f51\u7edc\u56fe",
+    "Rings diagram": "\u73af\u72b6\u56fe",
+    "Sankey diagram": "\u6851\u57fa\u56fe",
+    "Chord diagram": "\u5f26\u56fe",
+    "Arc diagram": "\u5f27\u7ebf\u56fe",
+    Map: "\u5730\u56fe",
+    "Radar chart": "\u96f7\u8fbe\u56fe",
+    "{0} of {1} by {2}, with {3} series.":
+      "\u6309{2}\u663e\u793a{1}\u7684{0}\uff0c\u5171{3}\u4e2a\u7cfb\u5217\u3002",
+    "{0} of {1} by {2}, with {3} items.":
+      "\u6309{2}\u663e\u793a{1}\u7684{0}\uff0c\u5171{3}\u9879\u3002",
+    "{0} of {1} by {2}.": "\u6309{2}\u663e\u793a{1}\u7684{0}\u3002",
+    "{0} of {1}, with {2} items.":
+      "\u663e\u793a{1}\u7684{0}\uff0c\u5171{2}\u9879\u3002",
+    "{0} of {1}.": "\u663e\u793a{1}\u7684{0}\u3002",
+    "{0}.": "{0}\u3002",
+    "{0} with {1} series.": "{0}\uff0c\u5171{1}\u4e2a\u7cfb\u5217\u3002",
+    "{0} with {1} items.": "{0}\uff0c\u5171{1}\u9879\u3002",
+    "{0} with {1} nodes and {2} links.":
+      "{0}\uff0c\u5171{1}\u4e2a\u8282\u70b9\u548c{2}\u6761\u8fde\u63a5\u3002",
+    "Values range from {0} ({1}) to {2} ({3}).":
+      "\u6570\u503c\u8303\u56f4\u4ece{0}\uff08{1}\uff09\u5230{2}\uff08{3}\uff09\u3002",
+    "The largest is {0} at {1} ({2} of the total), and the smallest is {3} at {4}.":
+      "\u6700\u5927\u7684\u662f{0}\uff0c\u4e3a{1}\uff08\u5360\u603b\u6570\u7684{2}\uff09\uff0c\u6700\u5c0f\u7684\u662f{3}\uff0c\u4e3a{4}\u3002",
+    "The highest is {0} at {1}, and the lowest is {2} at {3}.":
+      "\u6700\u9ad8\u7684\u662f{0}\uff0c\u4e3a{1}\uff0c\u6700\u4f4e\u7684\u662f{2}\uff0c\u4e3a{3}\u3002",
+    "The most connected is {0}, with {1} links.":
+      "\u8fde\u63a5\u6700\u591a\u7684\u662f{0}\uff0c\u5171{1}\u6761\u8fde\u63a5\u3002",
+    "{0} rose from {1} in {2} to {3} in {4}.":
+      "{0}\u4ece{2}\u7684{1}\u4e0a\u5347\u5230{4}\u7684{3}\u3002",
+    "{0} fell from {1} in {2} to {3} in {4}.":
+      "{0}\u4ece{2}\u7684{1}\u4e0b\u964d\u5230{4}\u7684{3}\u3002",
+    "{0} held steady at about {1} from {2} to {3}.":
+      "{0}\u4ece{2}\u5230{3}\u4fdd\u6301\u5728\u7ea6{1}\u3002",
+    "The total": "\u603b\u8ba1",
+    value: "\u6570\u503c",
+    "No data to display.":
+      "\u6ca1\u6709\u53ef\u663e\u793a\u7684\u6570\u636e\u3002",
   },
 };
 

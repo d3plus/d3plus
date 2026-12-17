@@ -18,6 +18,7 @@ import {neutralFill} from "../viz/backgroundInk.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 
 import type {GroupLabelStyle, TreemapGroupHeader} from "./groupHeaders.js";
+import {markInk} from "../../utils/markInk.js";
 
 /**
     A header strip's default fill: a darker shade of its group's color, or,
@@ -96,7 +97,7 @@ export function groupHeaderNodes(
         const h = byRow.get(d.data as DataPoint) ?? headers[0];
         return (
           resolveAccessor<string>(style.fontColor, h.data, 0) ??
-          colorContrast(fillOf(h), viz.schema.colorDefaults)
+          colorContrast(fillOf(h), markInk(viz))
         );
       },
       ...(style.fontFamily ? {fontFamily: style.fontFamily} : {}),

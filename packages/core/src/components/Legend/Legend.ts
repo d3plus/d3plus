@@ -58,6 +58,8 @@ export default class Legend extends BaseClass {
   _titleClass: TextBox;
   _data: DataPoint[];
   _lineData: Record<string, unknown>[];
+  /** The least width a "Line" entry's swatch takes (forced colors widen it to show its dash). */
+  _lineSwatchWidth?: number;
   _outerBounds: Record<string, number>;
   _select!: D3Selection;
   _shapes: unknown[];

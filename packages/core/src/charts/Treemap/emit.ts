@@ -25,6 +25,7 @@ import type {TreemapShapeNode} from "./applyLayout.js";
 import {groupHeaderNodes} from "./emitGroupHeaders.js";
 import {collectGroupHeaders, groupLabelStyle} from "./groupHeaders.js";
 import {pairLabels} from "../features/labelLayering.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** A resolved stroke as the scene takes it: a color string, or none. */
 const strokeText = (stroke: unknown): string | null | undefined =>
@@ -114,7 +115,7 @@ export const treemapEmit: ChartEmit = pairLabels(({viz, shapeData}) => {
         const src = (d && d.data ? d.data : d) as DataPoint & {i?: number};
         const fillVal = resolveAccessor<string>(sc.fill, src, src.i);
         return typeof fillVal === "string"
-          ? colorContrast(fillVal, viz.schema.colorDefaults)
+          ? colorContrast(fillVal, markInk(viz))
           : undefined;
       },
       ...userLabelConfig(viz, "Rect"),

@@ -7,6 +7,7 @@ import {nearestHoverSurface} from "./nearestHoverSurface.js";
 import type Viz from "./Viz.js";
 import {stopDataPolling} from "./vizDataPolling.js";
 import {unwatchPageTheme} from "./vizTheme.js";
+import {unwatchForcedColors} from "./forcedColors.js";
 import type {VizInstance} from "./vizTypes.js";
 import {releaseScene, stopVisibilityWatch} from "./vizVisibility.js";
 import {releaseLegendTarget} from "../features/legendTarget.js";
@@ -24,6 +25,7 @@ export function vizDestroy(viz: Viz): void {
   nearestHoverSurface(instance, true);
   syncSelectSurface(instance, true);
   unwatchPageTheme(instance);
+  unwatchForcedColors(instance);
   stopDataPolling(viz);
   viz._resizeObserver?.disconnect();
   viz._fontsUnsubscribe?.();
