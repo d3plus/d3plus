@@ -75,7 +75,7 @@ Clusters apply only while the chart's color is its default. Setting `color`, `co
 
 <Playground chart="Network" code={clusters} controls={["cluster","linkSize"]} />
 
-`clusterConfig.label` names each cluster: it receives the row of the cluster's most-connected node, the cluster's index (0 is the largest), and every member's row. `clusterConfig.labelConfig` styles the names written on the chart (`fontMax`, `fontMin`, `padding`, and TextBox settings such as `fontColor` or `fontWeight`), or `false` leaves them to the legend. A name fades with its cluster: when a node is hovered, clicked or highlighted, or a legend entry is hovered, the names of the clusters with no lit node fade to a light, still legible gray, the same whichever way the nodes dim, while the lit clusters' names stay as they are.
+`clusterConfig.label` names each cluster: it receives the row of the cluster's most-connected node, the cluster's index (0 is the largest), and every member's row. `clusterConfig.labelConfig` styles the names written on the chart (`fontMax`, `fontMin`, `padding`, `fadeOpacity`, and TextBox settings such as `fontColor` or `fontWeight`), or `false` leaves them to the legend. A name fades with its cluster: when a node is hovered, clicked or highlighted, or a legend entry is hovered, the names of the clusters with no lit node fade to `clusterConfig.labelConfig.fadeOpacity` (`0.35` by default), the same whichever way the nodes dim, while the lit clusters' names stay as they are.
 
 <Playground chart="Network" code={clusterNames} controls={["clusterConfig"]} />
 

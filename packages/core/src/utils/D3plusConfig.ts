@@ -980,6 +980,8 @@ export interface LinkBundleConfig {
 
 /** The `clusterConfig.labelConfig` options. */
 export interface ClusterLabelConfig {
+  /** The opacity a cluster's name fades to while nodes are hovered, clicked or highlighted (or a legend entry is hovered) and none of its own stays lit, the same under each. Defaults to `0.35`. */
+  fadeOpacity?: number;
   /** The largest font size a cluster name takes, in pixels. Defaults to `16`. */
   fontMax?: number;
   /** The smallest font size a cluster name may shrink to before it is left off, in pixels. Defaults to `10`. */
@@ -1690,7 +1692,9 @@ export interface D3plusConfig {
       member's row. `max` is the most clusters to keep (default `12`): while
       there are more, the smallest joins the cluster it shares the most link
       weight with, or the largest when it has none. `labelConfig` styles the
-      names a Network draws inside its clusters, or `false` draws none.
+      names a Network draws inside its clusters (`fadeOpacity` sets how far
+      a name fades while none of its nodes is lit, default `0.35`), or
+      `false` draws none.
   */
   clusterConfig?: ClusterConfig;
   /**
