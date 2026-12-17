@@ -141,8 +141,8 @@ function historyOf(
 /**
     The hovered mark's measure in every period, when the chart has `time`,
     shows one period, doesn't plot time on an axis, and the mark has rows in
-    two periods or more (a Hexbin bin: its cell's count in every period, see
-    `binHistory`). Undefined otherwise.
+    two periods or more (a Hexbin bin: its cell's `binValue` in every
+    period, `NaN` where it has none, see `binHistory`). Undefined otherwise.
     @param viz The chart.
     @param d The hovered row.
     @param i Its index.
@@ -165,11 +165,12 @@ export function markHistory(
       chartPeriods(viz)!.all,
       periodOf(viz)!,
     );
-    if (!periods || periods.length < 2) return;
+    if (!periods || periods.filter(p => Number.isFinite(p.value)).length < 2)
+      return;
     return {
       points: periods.map(p => ({
         period: new Date(p.period),
-        value: p.count,
+        value: p.value,
         current: p.period === shown,
       })),
       rows: periods.flatMap(p => p.rows),

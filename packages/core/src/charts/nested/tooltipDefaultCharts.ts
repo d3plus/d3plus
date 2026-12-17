@@ -67,15 +67,35 @@ export function shortLabel(text: string): string {
 }
 
 /**
+    The fill under a sparkline's `line`: one area per run of periods with a
+    value (`fill-0`, `fill-1`, …), so a gap breaks the fill as it does the
+    line.
+*/
+function fillRuns(line: DataPoint[]): DataPoint[] {
+  let run = 0;
+  const fill: DataPoint[] = [];
+  line.forEach((d, k) => {
+    if (d.value === null) {
+      if (k && line[k - 1].value !== null) run++;
+      return;
+    }
+    fill.push({...d, id: `fill-${run}`});
+  });
+  return fill;
+}
+
+/**
     The sparkline of `points`: a line in the mark's color over a light fill
     of it, with a dot at the shown period, its first and last periods below
-    it, and its least and greatest values beside it.
+    it, and its least and greatest values beside it. A period without a
+    value (`NaN`) is a gap in the line.
 */
 export function sparklineDraw(
   points: HistoryPoint[],
   format: (v: number) => string,
 ): Omit<DefaultChartDraw, "key"> {
-  const values = points.map(p => p.value);
+  const values = points.map(p => p.value).filter(Number.isFinite);
+  const gaps = values.length < points.length;
   const lo = Math.min(...values),
     hi = Math.max(...values);
   // Room below the least value and above the greatest keeps their labels
@@ -87,20 +107,21 @@ export function sparklineDraw(
       ({
         id: "history",
         period: p.period,
-        value: p.value,
+        value: Number.isFinite(p.value) ? p.value : null,
         current: p.current,
       }) as unknown as DataPoint,
   );
   return {
     type: "LinePlot",
     height: SPARKLINE_HEIGHT,
-    data: [...line.map(d => ({...d, id: "fill"})), ...line],
+    data: [...fillRuns(line), ...line],
     config: {
       ...smallPlot,
       groupBy: "id",
       x: "period",
       y: "value",
-      shape: (d: DataPoint) => (d.id === "fill" ? "Area" : "Line"),
+      shape: (d: DataPoint) => (d.id === "history" ? "Line" : "Area"),
+      ...(gaps ? {connectGaps: false} : {}),
       lineMarkers: true,
       lineMarkerConfig: {r: (d: DataPoint) => (d.current ? 3.5 : 0)},
       shapeConfig: {

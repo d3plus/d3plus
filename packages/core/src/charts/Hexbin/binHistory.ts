@@ -1,8 +1,8 @@
 /**
-    A Hexbin bin's count in every period, for its default tooltip chart:
+    A Hexbin bin's value in every period, for its default tooltip chart:
     each period's rows binned again on the grid the chart last painted (its
-    scales, origin, shape, and size), counting those that fall in the
-    hovered bin's hexagon (or square).
+    scales, origin, shape, and size), and those that fall in the hovered
+    bin's hexagon (or square) measured as the bins are (`binValue`).
 
     The grid is anchored at the smallest observation the chart draws, which
     is the shown period's, so every period is binned on the shown period's
@@ -16,19 +16,21 @@ import type {DataPoint} from "@d3plus/data";
 import {facetActive} from "../facet/facetConfig.js";
 import {dataFilter} from "../pipeline/preDrawData.js";
 import type {VizInstance} from "../viz/vizTypes.js";
-import {binPoints} from "./binning.js";
+import {binMeasure, binPoints} from "./binning.js";
 import {hexbinState} from "./layers.js";
-import {hexbinMeta, unwrapHexbinRow} from "./settings.js";
+import {hexbinMeta, hexbinSettings, unwrapHexbinRow} from "./settings.js";
 
-/** One period of a bin's history: the period (ms), its count there, and the rows counted. */
+/** One period of a bin's history: the period (ms), the cell's rows there, how many, and their measure. */
 export interface BinPeriod {
   period: number;
   count: number;
+  /** The cell's `binValue` there: `NaN` for a mean of no rows. */
+  value: number;
   rows: DataPoint[];
 }
 
 /**
-    The hovered bin's count in each of `periods` (milliseconds, in order),
+    The hovered bin's value in each of `periods` (milliseconds, in order),
     or undefined for a row that isn't a bin, before a paint has binned, or
     with small multiples (each panel bins on its own grid).
     @param viz The chart.
@@ -46,6 +48,7 @@ export function binHistory(
   const grid = hexbinState(viz)?.grid;
   if (!grid || facetActive(viz)) return undefined;
   const key = String(unwrapHexbinRow(d).id).replace(/^bin-/, "");
+  const {agg, weight} = hexbinSettings(viz);
   const filter = dataFilter(viz);
   const byPeriod = new Map<number, DataPoint[]>();
   (viz._data ?? []).forEach((r, i) => {
@@ -61,13 +64,19 @@ export function binHistory(
       x: grid.x(viz._x!(row, i)),
       y: grid.y(viz._y!(row, i)),
       row,
+      weight: weight ? Number(weight(row, i)) : undefined,
     }));
     const cell = binPoints(points, {
       shape: grid.shape,
       size: grid.size,
       origin: grid.origin,
     }).find(b => b.key === key);
-    const held = cell ? cell.points.map(p => p.row) : [];
-    return {period, count: held.length, rows: held};
+    const held = cell ? cell.points : [];
+    return {
+      period,
+      count: held.length,
+      value: binMeasure(held, agg),
+      rows: held.map(p => p.row),
+    };
   });
 }
