@@ -138,14 +138,15 @@ it("sceneAnnotationLayers: callouts and enclosures in front, anchored on the mar
   const layers = sceneAnnotationLayers(viz, chartViews(viz));
   const back = flat(layers.back);
   const front = flat(layers.front);
+  const cards = flat(layers.cards);
   assert.deepStrictEqual(back, [], "nothing behind the marks by default");
   const outline = front.find(n => String(n.key).endsWith("-enclosure"));
   assert.ok(outline, "the enclosure in front");
   assert.strictEqual(outline.paint.fill, "none", "with no fill");
-  const label = front.find(
+  const label = cards.find(
     n => n.type === "text" && n.lines[0].text === "Node A",
   );
-  assert.ok(label, "the callout's text");
+  assert.ok(label, "the callout's text, on its card");
   const connector = front.find(n => String(n.key).endsWith("-connector"));
   // The anchor: node a at (100, 100) in chart space, moved by the chart
   // transform, the arrow's tip at its edge, 10px above.
@@ -157,11 +158,11 @@ it("sceneAnnotationLayers: callouts and enclosures in front, anchored on the mar
   const marker = front.find(n => String(n.key).endsWith("-marker"));
   assert.ok(marker.d.startsWith("M120,100"), marker.d);
   assert.ok(
-    !front.some(n => n.type === "text" && n.lines[0].text === "Gone"),
+    !cards.some(n => n.type === "text" && n.lines[0].text === "Gone"),
     "a missing id draws nothing",
   );
   assert.ok(
-    [...back, ...front].every(
+    [...back, ...front, ...cards].every(
       n => n.interactive === false || n.type === "group",
     ),
   );
@@ -197,19 +198,20 @@ it("sceneAnnotationLayers: nothing without annotations", () => {
   assert.deepStrictEqual(sceneAnnotationLayers(viz, chartViews(viz)), {
     back: [],
     front: [],
+    cards: [],
   });
 });
 
 it("chartOverlayLayers: reused while the scene and view hold, redone when the view moves", () => {
   const viz = chart([{shape: "Callout", data: [{id: "a", label: "A"}]}]);
   const first = chartOverlayLayers(viz);
-  assert.ok(flat(first.front).some(n => n.type === "text"));
+  assert.ok(flat(first.cards).some(n => n.type === "text"));
   assert.strictEqual(chartOverlayLayers(viz), first, "reused");
   viz._zoomTransform = {x: 0, y: 0, scale: 2};
   const zoomed = chartOverlayLayers(viz);
   assert.notStrictEqual(zoomed, first, "laid out again on zoom");
   const label = layers =>
-    flat(layers.front).find(n => n.type === "text").transform;
+    flat(layers.cards).find(n => n.type === "text").transform;
   assert.notDeepStrictEqual(label(zoomed), label(first));
 });
 
@@ -219,7 +221,11 @@ it("chartOverlayLayers: a Plot draws its own annotations", () => {
   ]);
   viz._chartScene = [];
   viz._margin = {top: 0, right: 0, bottom: 0, left: 0};
-  assert.deepStrictEqual(chartOverlayLayers(viz), {back: [], front: []});
+  assert.deepStrictEqual(chartOverlayLayers(viz), {
+    back: [],
+    front: [],
+    cards: [],
+  });
 });
 
 it("chartCellsNode: the layers around the zoom group, under the clip", () => {
@@ -234,7 +240,12 @@ it("chartCellsNode: the layers around the zoom group, under the clip", () => {
   assert.strictEqual(node.clip, clip);
   assert.deepStrictEqual(
     node.children.map(n => n.key),
-    ["viz-annotations-back", "viz-zoom", "viz-annotations-front"],
+    [
+      "viz-annotations-back",
+      "viz-zoom",
+      "viz-annotations-front",
+      "viz-annotations-cards",
+    ],
   );
   const bare = chartCellsNode(chart(), body, undefined);
   assert.deepStrictEqual(

@@ -23,6 +23,7 @@ import {
   droplineNodes,
   type CalloutRowLayout,
 } from "./calloutScene.js";
+import {liftCards} from "./calloutCards.js";
 import {placeCallouts, type CalloutRequest} from "./calloutPlacement.js";
 import {ENCLOSE, encloseNodes} from "./encloseAnnotation.js";
 import type {EmittedAnnotations} from "./plotAnnotations.js";
@@ -317,6 +318,20 @@ export function finishAnnotations(
     frame,
   });
   return [...front, ...annotations.deferredFront];
+}
+
+/**
+    Takes the callouts' cards out of the annotation groups among `nodes`
+    (see `liftCards`), then drops the groups left empty. Returns the cards,
+    for the chart to draw on top of everything.
+    @param nodes A Plot's scene nodes.
+*/
+export function settleAnnotations(nodes: SceneNode[]): SceneNode[] {
+  const cards = liftCards(
+    nodes.filter(n => String(n.key).startsWith("annotation-")),
+  );
+  dropEmptyGroups(nodes);
+  return cards;
 }
 
 /** Removes the empty annotation groups from `nodes`: deferred annotations that drew nothing. */

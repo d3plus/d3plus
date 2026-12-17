@@ -411,6 +411,10 @@ it("calloutRowLayout: the anchor, text, and box size; null off the plot or unlab
   );
 });
 
+/** Every node of a list and the groups inside it. */
+const flat = nodes =>
+  nodes.flatMap(n => (n.type === "group" ? [n, ...flat(n.children)] : [n]));
+
 it("calloutRowScene: a straight connector, or a curved one, from the box to the anchor", () => {
   const viz = new LinePlot();
   const row = {d: {x: 50, y: 50, label: "Hi"}, i: 0, key: "k"};
@@ -418,19 +422,19 @@ it("calloutRowScene: a straight connector, or a curved one, from the box to the 
   const box = {x: 300, y: 20, width: 40, height: 20};
   const straight = calloutRowScene(viz, layout, frame().plot, box);
   assert.deepStrictEqual(
-    straight.map(n => n.key),
-    ["k-connector", "k-marker", "k-box", "k-label"],
+    flat(straight).map(n => n.key),
+    ["k-connector", "k-marker", "k-callout-card", "k-box", "k-label"],
   );
   const curved = calloutRowScene(viz, layout, frame().plot, box, true);
   assert.deepStrictEqual(
-    curved.map(n => n.key),
-    ["k-connector-curve", "k-marker", "k-box", "k-label"],
+    flat(curved).map(n => n.key),
+    ["k-connector-curve", "k-marker", "k-callout-card", "k-box", "k-label"],
   );
   assert.strictEqual(curved[0].type, "path");
   assert.ok(curved[0].d.includes("C"), "a cubic curve");
   // A fixed callout sits at its dx/dy offset, as before.
   const fixed = calloutRowNodes(viz, {shape: "Callout", dy: -40}, frame(), row);
-  const rect = fixed.find(n => n.key === "k-box");
+  const rect = flat(fixed).find(n => n.key === "k-box");
   assert.strictEqual(rect.y + rect.height / 2, 110);
 });
 
@@ -517,10 +521,10 @@ it("layoutDeferredAnnotations: fills each callout's group, placed clear of the m
     chrome: [],
     frame: frame(),
   });
-  const keys = job.body.children.map(n => n.key);
+  const keys = flat(job.body.children).map(n => n.key);
   assert.ok(keys.includes("annotation-front-0-0-box"));
   assert.ok(keys.includes("annotation-front-0-1-box"));
-  const placed = job.body.children.find(
+  const placed = flat(job.body.children).find(
     n => n.key === "annotation-front-0-0-box",
   );
   const shared =
@@ -536,11 +540,11 @@ it("layoutDeferredAnnotations: fills each callout's group, placed clear of the m
     shared < (placed.width * placed.height) / 4,
     "mostly clear of the mark above its anchor",
   );
-  const fixed = job.body.children.find(
+  const fixed = flat(job.body.children).find(
     n => n.key === "annotation-front-0-1-box",
   );
   assert.strictEqual(fixed.x + fixed.width / 2, 110, "dx keeps its spot");
-  assert.ok(job.body.children.every(n => n.interactive === false));
+  assert.ok(flat(job.body.children).every(n => n.interactive === false));
   // Drawn again, it keeps the same spot.
   const again = {...job, body: placeholderGroup("annotation-front-0")};
   layoutDeferredAnnotations(viz, [again], {
@@ -548,7 +552,7 @@ it("layoutDeferredAnnotations: fills each callout's group, placed clear of the m
     chrome: [],
     frame: frame(),
   });
-  const same = again.body.children.find(
+  const same = flat(again.body.children).find(
     n => n.key === "annotation-front-0-0-box",
   );
   assert.deepStrictEqual([same.x, same.y], [placed.x, placed.y]);
@@ -576,7 +580,7 @@ it("finishAnnotations: the front annotations, then the deferred ones placed clea
     {marks: [], frame: frame()},
   );
   assert.deepStrictEqual(out, [chrome, job.body]);
-  const placed = job.body.children.find(
+  const placed = flat(job.body.children).find(
     n => n.key === "annotation-front-0-0-box",
   );
   assert.ok(placed, "the callout is drawn");

@@ -68,15 +68,16 @@ function viewSignature(viz: VizInstance): string {
 
 /**
     The nodes drawn over the chart's marks: behind them (`back`), the
-    annotations drawn behind the marks, and in front (`front`), the chart's
-    overlay, then the annotations drawn over the marks. Reused while the
-    scene and view stay the same.
+    annotations drawn behind the marks, in front (`front`), the chart's
+    overlay, then the annotations drawn over the marks, and over all of
+    them (`cards`), the callouts' cards. Reused while the scene and view
+    stay the same.
     @param viz The chart.
 */
 export function chartOverlayLayers(viz: VizInstance): AnnotationLayers {
   const def = definitionOf(viz);
   const annotations = !viz._ownAnnotations && viz._annotations?.length;
-  if (!def?.overlay && !annotations) return {back: [], front: []};
+  if (!def?.overlay && !annotations) return {back: [], front: [], cards: []};
   const scene = viz._facetPanels ?? viz._chartScene;
   const view = viewSignature(viz);
   const last = laidOut.get(viz);
@@ -85,10 +86,11 @@ export function chartOverlayLayers(viz: VizInstance): AnnotationLayers {
   const overlay = def?.overlay ? def.overlay(viz, views) : [];
   const drawn = annotations
     ? sceneAnnotationLayers(viz, views, overlay)
-    : {back: [], front: []};
+    : {back: [], front: [], cards: []};
   const layers: AnnotationLayers = {
     back: drawn.back,
     front: [...overlay, ...drawn.front],
+    cards: drawn.cards,
   };
   laidOut.set(viz, {scene, view, layers});
   return layers;
@@ -96,8 +98,8 @@ export function chartOverlayLayers(viz: VizInstance): AnnotationLayers {
 
 /**
     The chart cells group of `Viz.toScene`: the zoomed chart body between
-    the layers drawn behind and in front of its marks (see
-    `chartOverlayLayers`), under the chart's clip. The nodes in front that
+    the layers drawn behind and in front of its marks, with the callout
+    cards on top (see `chartOverlayLayers`), under the chart's clip. The nodes in front that
     carry a mark's datum (Geomap's region labels) fade with their mark on
     hover, as `applyInteractionOpacity` fades the marks, and annotations
     fade with the marks they are about (see `annotationTies`).
@@ -113,6 +115,7 @@ export function chartCellsNode(
   const layers = chartOverlayLayers(viz);
   const back = applyInteractionOpacity(layers.back, viz);
   const front = applyInteractionOpacity(layers.front, viz);
+  const cards = applyInteractionOpacity(layers.cards, viz);
   const layer = (key: string, children: SceneNode[]): SceneNode[] =>
     children.length ? [{type: "group", key, interactive: false, children}] : [];
   return {
@@ -123,6 +126,7 @@ export function chartCellsNode(
       ...layer("viz-annotations-back", back),
       ...body,
       ...layer("viz-annotations-front", front),
+      ...layer("viz-annotations-cards", cards),
     ],
   };
 }

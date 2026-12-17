@@ -18,6 +18,7 @@ import {
   type DeferredAnnotation,
 } from "./annotationDeferred.js";
 import type {Annotation} from "./annotationTypes.js";
+import {liftCards} from "./calloutCards.js";
 import {ENCLOSE} from "./encloseAnnotation.js";
 
 /** The annotation kinds a chart without axes draws. */
@@ -38,10 +39,11 @@ export interface ChartView {
   area: {x: number; y: number; width: number; height: number};
 }
 
-/** Annotation groups behind the marks and in front of them. */
+/** Annotation groups behind the marks and in front of them, and the callout cards over both (see `calloutCards.ts`). */
 export interface AnnotationLayers {
   back: SceneNode[];
   front: SceneNode[];
+  cards: SceneNode[];
 }
 
 /**
@@ -103,8 +105,9 @@ export function sceneAnnotationDefaults(annotation: Annotation): Annotation {
 
 /**
     The annotation groups laid out over each view: in front of the marks
-    unless `layer: "back"`, with every label in front. Callouts keep clear of the
-    marks, of `chrome` (an overlay's labels), and of each other.
+    unless `layer: "back"`, with every label in front, and every callout's
+    card over them all. Callouts keep clear of the marks, of `chrome` (an
+    overlay's labels), and of each other.
     @param viz The chart.
     @param views The chart's views.
     @param chrome Nodes already drawn over the marks.
@@ -115,7 +118,7 @@ export function sceneAnnotationLayers(
   chrome: SceneNode[] = [],
 ): AnnotationLayers {
   const list = sceneAnnotationList(viz);
-  const out: AnnotationLayers = {back: [], front: []};
+  const out: AnnotationLayers = {back: [], front: [], cards: []};
   if (!list.length) return out;
   for (const view of views) {
     const jobs: DeferredAnnotation[] = list.map((annotation, i) => {
@@ -138,6 +141,7 @@ export function sceneAnnotationLayers(
     });
     out.front.push(...jobs.map(job => job.labels));
   }
+  out.cards = [...liftCards(out.back), ...liftCards(out.front)];
   dropEmptyGroups(out.back);
   dropEmptyGroups(out.front);
   return out;
