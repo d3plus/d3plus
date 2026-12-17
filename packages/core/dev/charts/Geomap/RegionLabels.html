@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Region Labels</title>
+    <meta
+      name="description"
+      content="regionLabels: country and state names inside their regions, along the centerline of long, thin ones, refitting on zoom."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+      }
+
+      .viz {
+        height: 500px;
+        margin: 20px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="viz" id="world"></div>
+    <div class="viz" id="states"></div>
+  </body>
+
+  <script>
+    new d3plus.Geomap()
+      .config({
+        select: "#world",
+        title: "Population by Country (millions)",
+        data: "./country-population.json",
+        groupBy: "id",
+        label: d => d.Country,
+        colorScale: "Population",
+        colorScaleConfig: {scale: "log"},
+        topojson: "./countries-110m.json",
+        tiles: false,
+        regionLabels: true,
+      })
+      .render();
+
+    new d3plus.Geomap()
+      .config({
+        select: "#states",
+        title: "Diabetes Prevalence by State",
+        data: "./diabetes.json",
+        groupBy: "State ID",
+        label: d => d.State,
+        colorScale: "Diabetes Prevalence",
+        projection: "geoAlbersUsa",
+        topojson: "./State.json",
+        tiles: false,
+        regionLabels: true,
+        regionLabelConfig: {fontSize: 10},
+      })
+      .render();
+  </script>
+</html>

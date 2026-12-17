@@ -7,7 +7,7 @@
     cross-feature publishing channel.
 
     The first pass lays out everything positioned top or bottom (title /
-    subtitle / total, timeline, the bottom-right corner panel, a top/bottom
+    subtitle / note / total, the footer at the very bottom, timeline, the bottom-right corner panel, a top/bottom
     legend or colorScale). The second lays out a left/right legend or
     colorScale in the vertical band left between those claims, each starting
     below the corner control panel on its side (see `sideControlsDrop`).
@@ -32,6 +32,7 @@ import {
   totalFeature,
 } from "../features/features.js";
 import type {FeatureModule} from "../features/features.js";
+import {footerFeature, noteFeature} from "../features/textBlockFeatures.js";
 import {reserveBottomRight} from "../drawSteps/bottomRightControls.js";
 import {
   bottomRightControlsRightShortfall,
@@ -56,8 +57,9 @@ export interface VizDrawResult {
 type MarginSides = VizDrawResult["marginDelta"];
 
 /**
-    Lay out one margin-claiming feature against the `running` margin, and add
-    its claim on `sides` to both the draw's `delta` and `running`.
+    Lay out one margin-claiming feature against the `running` margin, add
+    its claim on `sides` to both the draw's `delta` and `running`, and keep
+    any panel it draws.
 */
 function claimSides(
   viz: Viz,
@@ -67,6 +69,7 @@ function claimSides(
   sides: (keyof MarginSides)[],
 ): void {
   const claim = runLayout({viz}, [feature], running);
+  viz._featurePanels!.push(...claim.panels);
   for (const side of sides) {
     delta[side] += claim.margin[side];
     running[side] += claim.margin[side];
@@ -129,16 +132,16 @@ export function vizDraw(viz: Viz): VizDrawResult {
   // the same way zoom's buttons float rather than claim margin.
   const topBlocks = runLayout(
     {viz},
-    [titleFeature, subtitleFeature, totalFeature],
+    [titleFeature, subtitleFeature, noteFeature, totalFeature],
     running,
   );
   viz._featurePanels.push(...topBlocks.panels);
   out.marginDelta.top += topBlocks.margin.top;
   running.top += topBlocks.margin.top;
 
-  const timelineClaim = runLayout({viz}, [timelineFeature], running);
-  out.marginDelta.bottom += timelineClaim.margin.bottom;
-  running.bottom += timelineClaim.margin.bottom;
+  claimSides(viz, footerFeature, running, out.marginDelta, ["bottom"]);
+
+  claimSides(viz, timelineFeature, running, out.marginDelta, ["bottom"]);
 
   // The bottom-right corner panel (the size legend) measures next, above the
   // timeline and against the area left so far, so the legend/colorScale

@@ -12,6 +12,7 @@ import {
   renderPlotAnnotation,
 } from "../features/plotAnnotations.js";
 import {PLOT_ZOOM_CONTENT_KEY, type PlotAxisFn} from "../features/plotPaint.js";
+import {belowCards, CARDS_KEY} from "../features/calloutCards.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {hasSharedMarks, type ShapeNode} from "./sharedHover.js";
 import type {AxisHoverState} from "./axisHover.js";
@@ -158,21 +159,20 @@ function behindMarks(
 /**
     Places the guides (the crosshair and any axis-hover guides) behind the
     first data mark ("back") or after every mark ("front"), then the markers
-    on top. Returns a fresh array — `nodes` may be `_chartScene` itself, which
-    must not accumulate per-paint nodes.
+    on top, below the callout cards (the layer keyed `cardsKey`). Returns a
+    fresh array — `nodes` may be `_chartScene` itself, which must not
+    accumulate per-paint nodes.
 */
 function layer(
   nodes: SceneNode[],
-  guides: SceneNode[],
-  markers: SceneNode[],
-  side: "back" | "front",
+  hover: {guides: SceneNode[]; markers: SceneNode[]; side: "back" | "front"},
+  cardsKey: string,
 ): SceneNode[] {
+  const {guides, markers, side} = hover;
   const back =
     guides.length && side === "back" ? behindMarks(nodes, guides) : null;
-  const out = back ?? [...nodes];
-  if (guides.length && !back) out.push(...guides);
-  out.push(...markers);
-  return out;
+  const front = guides.length && !back ? guides : [];
+  return belowCards(back ?? nodes, [...front, ...markers], cardsKey);
 }
 
 /**
@@ -223,7 +223,9 @@ function decorateBody(
     key,
   );
   if (guides.length || markers.length) {
-    const side = state ? state.layer : "back";
+    const side: "back" | "front" = state ? state.layer : "back";
+    const added = {guides, markers, side};
+    const cardsKey = key(CARDS_KEY);
     const content = children.findIndex(
       n => n.key === key(PLOT_ZOOM_CONTENT_KEY),
     );
@@ -232,9 +234,9 @@ function decorateBody(
       children = [...children];
       children[content] = {
         ...group,
-        children: layer(group.children || [], guides, markers, side),
+        children: layer(group.children || [], added, cardsKey),
       } as SceneNode;
-    } else children = layer(children, guides, markers, side);
+    } else children = layer(children, added, cardsKey);
   }
   const badges = axisNodes ? prefixKeys(axisNodes.badges, key) : [];
   // Tick labels under a badge hide while it shows.

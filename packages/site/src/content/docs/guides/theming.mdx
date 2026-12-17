@@ -51,8 +51,8 @@ the chart (minimap, search count, attribution).
 | Token | Colors |
 | --- | --- |
 | `background` | Behind the chart (painted for every theme but `"auto"`) |
-| `text` | Title, subtitle, total, legend, and timeline labels |
-| `textMuted` | The table view's empty state, the crosshair, and axis hover marks |
+| `text` | Title, subtitle, total, note, legend, and timeline labels |
+| `textMuted` | The footer, the table view's empty state, the crosshair, and axis hover marks |
 | `axis` | Axis lines, ticks, and tick labels |
 | `gridline` | Gridlines |
 | `accent` | The timeline's selection and handle |
@@ -229,5 +229,19 @@ Add framing text around any chart with `title`, `subtitle`, and `total`:
   title: "Sales by Product",
   subtitle: "Fiscal Year 2024",
   total: true
+}} />
+```
+
+A `note` adds a units line under the subtitle, above the total, and a
+`footer` adds a source line at the very bottom. Each takes a string or a
+function of the chart's rows, with its own `noteConfig` or `footerConfig`;
+both are kept when the chart is saved as an image.
+
+```jsx
+<BarChart config={{
+  data, groupBy: "region", x: "quarter", y: "revenue",
+  title: "Revenue by Region",
+  note: "Millions of dollars",
+  footer: rows => `Source: Finance team, ${rows.length} entries`
 }} />
 ```

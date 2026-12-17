@@ -1,7 +1,9 @@
 /**
     The scene of a callout annotation: per row, any droplines from the
     anchor to its axes, a connector from the box to the anchor, an arrowhead
-    or dot at the anchor, the box, and its wrapped text, all inert.
+    or dot at the anchor, and its card: the box and its wrapped text, in a
+    group the chart lifts above every other annotation unless the callout
+    is behind the data (see `calloutCards.ts`). All inert.
 */
 import type {
   CircleNode,
@@ -38,6 +40,7 @@ import {
   type Box,
   type Point,
 } from "./calloutLayout.js";
+import {cardGroup} from "./calloutCards.js";
 import {connectorCurve, curvedConnector} from "./calloutCurve.js";
 
 type Row = Record<string, unknown>;
@@ -357,8 +360,8 @@ export function calloutAutoPlaced(annotation: Annotation, d: Row): boolean {
 
 /**
     The scene nodes of a measured callout row with its box at `box`: any
-    droplines, the connector (curved, with `curve`) and its marker, the
-    box, and its text.
+    droplines, the connector (curved, with `curve`) and its marker, and
+    the card group of the box and its text.
     @param viz The chart.
     @param layout The measured row.
     @param plot The plot area.
@@ -388,15 +391,13 @@ export function calloutRowScene(
       : connectorNodes(pick, box, anchor, row.key, ink)),
   );
   const rect = boxNode(viz, pick, box, `${row.key}-box`, ink);
-  if (rect) out.push(rect);
-  out.push(
-    annotationTextNode(block, style, {
-      key: `${row.key}-label`,
-      x: textX,
-      y: box.y + padding,
-      align,
-    }),
-  );
+  const text = annotationTextNode(block, style, {
+    key: `${row.key}-label`,
+    x: textX,
+    y: box.y + padding,
+    align,
+  });
+  out.push(cardGroup(row.key, rect ? [rect, text] : [text]));
   return out;
 }
 

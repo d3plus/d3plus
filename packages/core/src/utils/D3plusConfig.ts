@@ -980,6 +980,8 @@ export interface LinkBundleConfig {
 
 /** The `clusterConfig.labelConfig` options. */
 export interface ClusterLabelConfig {
+  /** The opacity a cluster's name fades to while nodes are hovered, clicked or highlighted (or a legend entry is hovered) and none of its own stays lit, the same under each. Defaults to `0.35`. */
+  fadeOpacity?: number;
   /** The largest font size a cluster name takes, in pixels. Defaults to `16`. */
   fontMax?: number;
   /** The smallest font size a cluster name may shrink to before it is left off, in pixels. Defaults to `10`. */
@@ -1251,6 +1253,39 @@ export interface OutlierConfig {
   labelConfig?: Record<string, unknown>;
   /** Notes "Outlier" in the tooltip and the mark's aria label (default `true`). */
   tooltip?: boolean;
+}
+
+/**
+    How Geomap's `regionLabels` look (see `regionLabels`).
+*/
+export interface RegionLabelConfig {
+  /**
+      Whether a name that does not fit straight inside its region may follow
+      the region's centerline instead, curving along a long, thin region.
+      Defaults to `true`.
+  */
+  curved?: boolean;
+  /** Text color: a color or a `(d, i)` accessor. Defaults to the color that reads on each region's fill. */
+  fontColor?: string | ((d: DataPoint, i: number) => string);
+  /** Font family. Defaults to the chart's `fontFamily`. */
+  fontFamily?: string | string[];
+  /** Font size, in pixels. Defaults to `11`. */
+  fontSize?: number;
+  /** Font weight. Defaults to `600`. */
+  fontWeight?: number | string;
+  /**
+      Each region's name, as a `(d, i)` accessor. A region with data passes
+      its row; a shape without data passes `{id, feature, properties}` (its
+      topojson id, feature, and the feature's properties), with no row. A
+      name that is empty, or an accessor that throws, leaves the region
+      unnamed. Defaults to the chart's label for a region with data, and to
+      the feature's `name` (or `NAME`, `Name`) property for one without.
+  */
+  label?: (d: DataPoint, i: number) => string | false;
+  /** Line height of a name wrapped onto two lines, in pixels. Defaults to 1.3 times `fontSize`. */
+  lineHeight?: number;
+  /** Room kept between a name and its region's edge, in pixels. Defaults to `2`. */
+  padding?: number;
 }
 
 /**
@@ -1657,7 +1692,9 @@ export interface D3plusConfig {
       member's row. `max` is the most clusters to keep (default `12`): while
       there are more, the smallest joins the cluster it shares the most link
       weight with, or the largest when it has none. `labelConfig` styles the
-      names a Network draws inside its clusters, or `false` draws none.
+      names a Network draws inside its clusters (`fadeOpacity` sets how far
+      a name fades while none of its nodes is lit, default `0.35`), or
+      `false` draws none.
   */
   clusterConfig?: ClusterConfig;
   /**
@@ -2198,6 +2235,25 @@ export interface D3plusConfig {
   fontScale?: "sqrt" | "linear" | "log";
   /** WordCloud: the words' font weight (default `600`), or an accessor `(d, i) => weight` per word. */
   fontWeight?: number | string | ((d: DataPoint, i: number) => number | string);
+  /**
+      A source line under the chart, below the timeline and legend: a string
+      or a function of the chart's data (`"Source: Statistics Canada"`). It
+      claims room the way the title does and is kept in PNG and SVG saves.
+      Small multiples and a Dashboard draw it once, under the whole figure.
+  */
+  footer?: string | ((data: DataPoint[]) => string);
+  /**
+      Styles the `footer`: TextBox config (`fontColor`, `fontSize`,
+      `textAnchor`, `padding`, …). Defaults to 10px muted text, centered
+      (`textAnchor: "middle"`) as the title is.
+  */
+  footerConfig?: Record<string, unknown>;
+  /**
+      Whether the `footer` lines up with the chart's internal padding (as
+      `titlePadding` does for the title). By default, applied on screens
+      wider than 600 pixels.
+  */
+  footerPadding?: boolean | ((viz: VizBase) => boolean);
   /**
       Whether the chart paints in the system's forced colors. `"auto"` (the
       default) follows the `(forced-colors: active)` media query, on when
@@ -2959,6 +3015,26 @@ export interface D3plusConfig {
   */
   nodeTooltipStatsConfig?: {weighted?: boolean};
   /**
+      A units line above the chart body, under the title and subtitle and
+      above the total: a string or a function of the chart's data (`"Millions of
+      dollars"`). It claims room the way the subtitle does and is kept in
+      PNG and SVG saves. Small multiples and a Dashboard draw it once, above
+      the whole figure.
+  */
+  note?: string | ((data: DataPoint[]) => string);
+  /**
+      Styles the `note`: TextBox config (`fontColor`, `fontSize`,
+      `textAnchor`, `padding`, …). Defaults to 11px text in the chart's
+      text color, centered (`textAnchor: "middle"`) as the title is.
+  */
+  noteConfig?: Record<string, unknown>;
+  /**
+      Whether the `note` lines up with the chart's internal padding (as
+      `titlePadding` does for the title), so on a Plot it starts above the
+      plot area. By default, applied on screens wider than 600 pixels.
+  */
+  notePadding?: boolean | ((viz: VizBase) => boolean);
+  /**
       Ocean color for geomaps (any CSS value including 'transparent'), or a
       `{light, dark}` pair chosen by the chart's `theme` (the page behind it
       in `"auto"` mode). Defaults to the default basemap's own water colors.
@@ -3277,6 +3353,21 @@ export interface D3plusConfig {
       }
   */
   responsive?: ResponsiveBreakpoint[];
+  /**
+      Geomap: writes each region's name on the map. A name sits straight
+      inside the largest rectangle its region holds when it fits there; a
+      long, thin region's name (Chile, Florida) that does not fits along the
+      region's centerline instead; a name that fits neither way is hidden.
+      Names keep their size as the map zooms, so zooming in reveals smaller
+      regions' names. A region with data takes the chart's label; a
+      feature without data takes its `name` (or `NAME`, `Name`) property. A
+      name that would sit under an inset legend or colorScale hides, and
+      names fade with their regions on hover. Off (`false`) by default;
+      `regionLabelConfig` styles them.
+  */
+  regionLabels?: boolean;
+  /** Geomap: how the `regionLabels` look (see `RegionLabelConfig`). */
+  regionLabelConfig?: RegionLabelConfig;
   /**
       WordCloud: the angle, in degrees clockwise, each word is drawn at: a
       number for every word, an array of angles (each word takes one,

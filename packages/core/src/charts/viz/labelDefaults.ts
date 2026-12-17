@@ -2,7 +2,7 @@ import {formatAbbreviate} from "@d3plus/format";
 
 import {TextBox, Timeline, Tooltip} from "../../components/index.js";
 import {constant} from "../../utils/index.js";
-import {backgroundInk} from "./backgroundInk.js";
+import {backgroundInk, mutedInk} from "./backgroundInk.js";
 import type Viz from "./Viz.js";
 
 /**
@@ -14,7 +14,8 @@ export function defaultPadding(): boolean {
 }
 
 /**
-    Subtitle, title, timeline, threshold, tooltip, and total label defaults.
+    Subtitle, note, footer, title, timeline, threshold, tooltip, and total label
+    defaults.
     @private
 */
 export function initLabelDefaults(viz: Viz): void {
@@ -27,6 +28,25 @@ export function initLabelDefaults(viz: Viz): void {
     textAnchor: "middle",
   };
   viz.schema.subtitlePadding = defaultPadding;
+
+  viz._noteClass = new TextBox();
+  viz.schema.noteConfig = {
+    ariaHidden: true,
+    fontColor: () => backgroundInk(viz),
+    fontSize: 11,
+    padding: 5,
+    textAnchor: "middle",
+  };
+  viz.schema.notePadding = defaultPadding;
+
+  viz._footerClass = new TextBox();
+  viz.schema.footerConfig = {
+    fontColor: () => mutedInk(viz),
+    fontSize: 10,
+    padding: 5,
+    textAnchor: "middle",
+  };
+  viz.schema.footerPadding = defaultPadding;
 
   viz.schema.svgDesc = "";
   viz.schema.svgTitle = "";

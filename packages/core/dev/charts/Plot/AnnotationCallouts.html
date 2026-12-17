@@ -5,7 +5,7 @@
     <title>Annotation Callouts · Plot</title>
     <meta
       name="description"
-      content="Callout annotations, referenceLines, and referenceBands on line, bar, area, and scatter plots: linear, category, and time axes, y2, plot-fraction positions, zoom, overrides, and a dark theme."
+      content="Callout annotations, referenceLines, and referenceBands on line, bar, area, and scatter plots: linear, category, and time axes, y2, plot-fraction positions, zoom, overrides, a dark theme, and callout cards drawn over every other annotation."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -71,6 +71,21 @@
       <div>
         <h3>Clamping: callouts near every edge stay inside the plot</h3>
         <div class="viz" id="clamp"></div>
+      </div>
+      <div>
+        <h3>
+          By id and by filter: an id names a series' last point; a filter calls
+          a series out once, at the last point it keeps
+        </h3>
+        <div class="viz" id="by-id"></div>
+      </div>
+      <div>
+        <h3>
+          Cards on top: an enclosure and a reference band cross callout cards,
+          which draw over them; a callout with layer "back" stays behind the
+          data
+        </h3>
+        <div class="viz" id="cards"></div>
       </div>
     </div>
 
@@ -271,6 +286,60 @@
               {x: 100, y: 80, label: "Top right", dx: 80, dy: -80},
               {x: 50, y: 35, label: "Pushed down", dy: 200},
             ],
+          },
+        ])
+        .render();
+
+      new d3plus.LinePlot()
+        .select("#by-id")
+        .data(series)
+        .groupBy("id")
+        .annotations([
+          {shape: "Callout", data: [{id: "Revenue", label: "Revenue, latest"}]},
+          {
+            shape: "Callout",
+            filter: d => d.id === "Cost" && d.y > 40,
+            label: "Cost, last above 40",
+          },
+        ])
+        .render();
+
+      new d3plus.LinePlot()
+        .select("#cards")
+        .data(series)
+        .groupBy("id")
+        .referenceBands([{x: [55, 70], label: "Review"}])
+        .annotations([
+          {
+            shape: "Callout",
+            data: [{x: 62, y: 50, label: "A card over the band", dx: 0, dy: 0}],
+          },
+          {
+            shape: "Callout",
+            layer: "back",
+            data: [
+              {
+                x: 15,
+                y: 47,
+                label: "layer: back, behind the line",
+                dx: 0,
+                dy: 0,
+              },
+            ],
+          },
+          {
+            shape: "Callout",
+            data: [
+              {x: 45, y: 25, label: "On the enclosure's edge", dx: 0, dy: 0},
+            ],
+          },
+          {
+            shape: "Enclose",
+            filter: d => d.x >= 25 && d.x <= 45,
+            type: "rect",
+            label: "Middle stretch",
+            strokeWidth: 2,
+            strokeDasharray: "6 3",
           },
         ])
         .render();

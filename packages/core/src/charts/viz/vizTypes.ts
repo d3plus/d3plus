@@ -647,6 +647,8 @@ export interface VizInstance extends VizLinkState, VizA11yState {
   _lineMarkers?: boolean;
   _groupPadding?: number;
   _annotations?: Record<string, unknown>[];
+  /** Whether the chart draws its `annotations` itself (the Plot family), rather than over its view (see `chartOverlay.ts`). */
+  _ownAnnotations?: boolean;
   /**
       Reference lines a chart draws on a Plot of its own, after the user's
       `referenceLines` (e.g. Pareto's 80% line), as `referenceLines` entries.
@@ -781,6 +783,8 @@ export interface VizInstance extends VizLinkState, VizA11yState {
   _timelineClass?: Timeline;
   _titleClass?: TextBox;
   _subtitleClass?: TextBox;
+  _noteClass?: TextBox;
+  _footerClass?: TextBox;
   _messageClass?: Message;
   _tooltipClass?: Tooltip;
   _legendDepth?: number;

@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Annotations</title>
+    <meta
+      name="description"
+      content="Callouts and an enclosure anchored on map regions by id, following the map as it zooms and pans."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+      }
+
+      .viz {
+        height: 560px;
+        margin: 20px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="viz" id="viz"></div>
+  </body>
+
+  <script>
+    new d3plus.Geomap()
+      .config({
+        select: "#viz",
+        title: "Population by Country (millions)",
+        data: "./country-population.json",
+        groupBy: "id",
+        label: d => d.Country,
+        colorScale: "Population",
+        colorScaleConfig: {scale: "log"},
+        topojson: "./countries-110m.json",
+        tiles: false,
+        annotations: [
+          {
+            shape: "Callout",
+            data: [
+              {id: 152, label: "Chile runs 4,300 km north to south"},
+              {id: 392, label: "Japan: 125 million on four main islands"},
+            ],
+          },
+          {
+            shape: "Callout",
+            filter: d => d.Population > 1000,
+            label: d => d.data.Country + " passes a billion",
+            priority: 1,
+          },
+          {
+            shape: "Enclose",
+            ids: [208, 246, 352, 578, 752],
+            label: "Nordic countries",
+            strokeWidth: 2,
+          },
+        ],
+      })
+      .render();
+  </script>
+</html>

@@ -41,6 +41,7 @@ import referenceLinesAndBands from "~/examples/core/charts/bar-chart/reference-l
 import outliers from "~/examples/core/charts/bar-chart/outliers.js?raw";
 import draggableTarget from "~/examples/core/charts/bar-chart/draggable-target.js?raw";
 import draggableCategoryLine from "~/examples/core/charts/bar-chart/draggable-category-line.js?raw";
+import noteAndFooter from "~/examples/core/charts/bar-chart/note-and-footer.js?raw";
 
 Creates a bar chart based on an array of data. When stacked, each bar's
 fraction of its stack total is available to tooltip accessors as `share`
@@ -259,5 +260,11 @@ Side-by-side bars answer the pointer anywhere in their slot, from one edge of th
 An axis config's `labelRotation` takes a number of degrees as well as `true` (-90) or `false`. At `-45` each long category name rises to the right and ends at its bar's tick; a positive angle falls to the right from its tick instead. The axis claims the room the slanted labels need, and thins them when their text would touch.
 
 <Playground chart="BarChart" code={angledAxisLabels} controls={["xConfig"]} />
+
+## Note and footer
+
+`note` is a short line above the chart, under the title and subtitle (and above the total), for its units; `footer` is a line at the very bottom, under the timeline and legend, for its source. Each takes a string or a function of the chart's rows, claims its own room like the title, follows the theme (the footer in its muted text color), and is kept when the chart is saved as an image. Both are centered, as the title is; `noteConfig` and `footerConfig` style them (`textAnchor: "start"` or `"end"` lines one up with a side), and `notePadding` and `footerPadding` set whether they line up with the chart's inner padding, as `titlePadding` does. Every chart takes them; small multiples and a [Dashboard](/core/charts/dashboard/) draw them once for the whole figure.
+
+<Playground chart="BarChart" code={noteAndFooter} controls={["note","footer","footerConfig","noteConfig"]} />
 
 <ApiReference name="BarChart" pkg="core" />

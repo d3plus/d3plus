@@ -266,9 +266,12 @@ it("calloutPicker: an accessor, else the row's value, else the annotation's", ()
   assert.strictEqual(pick("stroke"), undefined);
 });
 
-const byKey = (nodes, suffix) => nodes.find(n => n.key.endsWith(suffix));
+/** Every node of a list and the groups inside it. */
+const flat = nodes =>
+  nodes.flatMap(n => (n.type === "group" ? [n, ...flat(n.children)] : [n]));
+const byKey = (nodes, suffix) => flat(nodes).find(n => n.key.endsWith(suffix));
 
-it("calloutRowNodes: connector, arrowhead, box, and text, all inert", () => {
+it("calloutRowNodes: connector, arrowhead, and a card of the box and text, all inert", () => {
   const viz = new LinePlot();
   const nodes = calloutRowNodes(viz, {shape: "Callout"}, frame, {
     d: {x: 50, y: 25, label: "Note"},
@@ -277,9 +280,13 @@ it("calloutRowNodes: connector, arrowhead, box, and text, all inert", () => {
   });
   assert.deepStrictEqual(
     nodes.map(n => n.key),
-    ["c-connector", "c-marker", "c-box", "c-label"],
+    ["c-connector", "c-marker", "c-callout-card"],
   );
-  assert.ok(nodes.every(n => n.interactive === false));
+  assert.deepStrictEqual(
+    nodes[2].children.map(n => n.key),
+    ["c-box", "c-label"],
+  );
+  assert.ok(flat(nodes).every(n => n.interactive === false));
   const box = byKey(nodes, "box");
   // Centered 40px above the anchor at (240, 160).
   assert.strictEqual(box.x + box.width / 2, 240);
@@ -337,8 +344,8 @@ it("calloutRowNodes: overrides win; no box, dot marker, no connector", () => {
     row,
   );
   assert.deepStrictEqual(
-    bare.map(n => n.key),
-    ["c-label"],
+    flat(bare).map(n => n.key),
+    ["c-callout-card", "c-label"],
   );
 });
 

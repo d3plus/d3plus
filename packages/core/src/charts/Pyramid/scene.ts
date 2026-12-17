@@ -9,6 +9,7 @@ import {clamp} from "@d3plus/math";
 import {inertAxis} from "../../components/Axis/axisTooltipTargets.js";
 import TextBox from "../../components/TextBox.js";
 import {PLOT_ZOOM_CONTENT_KEY} from "../features/plotPaint.js";
+import {belowCards} from "../features/calloutCards.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {finite, sideSign, type RowAccessor} from "./pyramidData.js";
 
@@ -202,7 +203,7 @@ export function sideTitleNodes(
 /**
     Returns a copy of a chart body's `children` with `outlines` added above
     the bars (inside the zoom content group, when there is one) and `titles`
-    on top.
+    on top, below any callout cards.
 */
 export function withPyramidChildren(
   children: SceneNode[],
@@ -215,9 +216,9 @@ export function withPyramidChildren(
     const group = next[content];
     if (group.type === "group")
       next[content] = {...group, children: [...group.children, ...outlines]};
-  } else next.push(...outlines);
-  next.push(...titles);
-  return next;
+    return belowCards(next, titles);
+  }
+  return belowCards(next, [...outlines, ...titles]);
 }
 
 /** Returns `scene` with `outlines` added above the bars and `titles` on top of its chart body. */

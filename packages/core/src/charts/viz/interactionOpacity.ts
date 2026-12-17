@@ -117,7 +117,7 @@ function bandsIn(viz: VizInstance): (node: SceneNode) => SceneNode {
     `highlight`. `hover`/`active` dim non-matching marks by opacity; `highlight`
     grays them (the emphasis form), signalled by `gray`.
 */
-function dimSettings(viz: VizInstance): {
+export function dimSettings(viz: VizInstance): {
   predicate: Predicate;
   dimOpacity: number;
   gray: boolean;
@@ -232,12 +232,36 @@ export function applyColorScaleBucketOpacity(
 }
 
 /**
+    A node left out of the interaction: grayed for a highlight (`gray`), so
+    the highlighted series keeps the only color on the chart, else dimmed
+    to `dimOpacity`.
+*/
+export function fadedNode(
+  node: SceneNode,
+  gray: boolean,
+  dimOpacity: number,
+): SceneNode {
+  const paint = (node.paint ?? {}) as Record<string, unknown>;
+  if (gray) {
+    const next: Record<string, unknown> = {...paint};
+    if (typeof paint.fill === "string") next.fill = grayPaint(paint.fill);
+    // A text halo's stroke is the chart's background, not the mark's color.
+    const halo = node.type === "text" && node.halo;
+    if (typeof paint.stroke === "string" && !halo)
+      next.stroke = grayPaint(paint.stroke);
+    return {...node, paint: next} as SceneNode;
+  }
+  const base = typeof paint.opacity === "number" ? paint.opacity : 1;
+  return {...node, paint: {...paint, opacity: base * dimOpacity}};
+}
+
+/**
     Whether `predicate` matches `row` or any row it wraps. A mark's datum
     unwraps to its source row in one step, but its data label is wrapped once
     more (label → mark datum → row), so a label is only recognized as its
     mark's by following the `__d3plus__` chain down to the row.
 */
-function matchesChain(
+export function matchesChain(
   predicate: Predicate,
   row: DataPoint,
   i: number,
@@ -455,23 +479,8 @@ export function applyInteractionOpacity(
       ? focusValues(focus.rows, fields)
       : matchedValues(nodes, predicate, fields);
 
-  /** A node left out of the interaction: grayed for highlight, else dimmed. */
-  const fade = (node: SceneNode): SceneNode => {
-    const paint = (node.paint ?? {}) as Record<string, unknown>;
-    if (gray) {
-      // highlight: recolor the mark to the de-emphasis gray so the
-      // highlighted series keeps the only color on the chart.
-      const next2: Record<string, unknown> = {...paint};
-      if (typeof paint.fill === "string") next2.fill = grayPaint(paint.fill);
-      // A text halo's stroke is the chart's background, not the mark's color.
-      const halo = node.type === "text" && node.halo;
-      if (typeof paint.stroke === "string" && !halo)
-        next2.stroke = grayPaint(paint.stroke);
-      return {...node, paint: next2} as SceneNode;
-    }
-    const base = typeof paint.opacity === "number" ? paint.opacity : 1;
-    return {...node, paint: {...paint, opacity: base * dimOpacity}};
-  };
+  const fade = (node: SceneNode): SceneNode =>
+    fadedNode(node, gray, dimOpacity);
 
   /** A `hoverMatch` label: kept when a matched mark holds its value, else faded. */
   const label = (node: SceneNode): SceneNode => {
@@ -499,6 +508,13 @@ export function applyInteractionOpacity(
     if (group === "axis" || group === "timeline") return chrome(node);
     if (node.hoverMatch) return label(node);
     if (node.hoverPaint) return band(node);
+    // An annotation fades with the marks it is about (see `annotationTies`).
+    if (node.fadeWith)
+      return node.fadeWith.some(({row, i}) => matchesChain(predicate, row, i))
+        ? node
+        : node.fadeOpacity === undefined
+          ? fade(node)
+          : fadedNode(node, false, node.fadeOpacity);
     let next = node;
     const matched = nodeMatches(node, predicate);
     if (matched !== null) {

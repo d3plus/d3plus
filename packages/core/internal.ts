@@ -824,11 +824,49 @@ export type {SceneObstacles} from "./src/charts/features/annotationObstacles.js"
 export {
   dropEmptyGroups,
   finishAnnotations,
+  anchorJobs,
   isDeferred,
   layoutDeferredAnnotations,
   placeholderGroup,
 } from "./src/charts/features/annotationDeferred.js";
 export type {DeferredAnnotation} from "./src/charts/features/annotationDeferred.js";
+export {
+  filterAnchorRows,
+  idAnchored,
+  interiorPoint,
+  lastMark,
+  markAnchor,
+  markAnchorIndex,
+  markIds,
+  markRow,
+  pickedMark,
+  subpathRings,
+  withRowChanges,
+  xRank,
+} from "./src/charts/features/markAnchors.js";
+export type {MarkAnchor} from "./src/charts/features/markAnchors.js";
+export {
+  SCENE_ANNOTATION_KINDS,
+  sceneAnnotationDefaults,
+  sceneAnnotationLayers,
+  sceneAnnotationList,
+  viewFrame,
+  viewMarks,
+} from "./src/charts/features/sceneAnnotations.js";
+export type {
+  AnnotationLayers,
+  ChartView,
+} from "./src/charts/features/sceneAnnotations.js";
+export {
+  annotationTies,
+  stampAnnotationTies,
+} from "./src/charts/features/annotationTies.js";
+export type {AnnotationTie} from "./src/charts/features/annotationTies.js";
+export {
+  chartCellsNode,
+  chartOverlayLayers,
+  chartViews,
+} from "./src/charts/viz/chartOverlay.js";
 export {
   clipPolygon,
   ellipseAround,
@@ -2820,10 +2858,16 @@ export {
   runLayout,
   sideControlsDrop,
   subtitleFeature,
+  textBlockLayout,
   timelineFeature,
   titleFeature,
   totalFeature,
 } from "./src/charts/features/features.js";
+export {
+  footerFeature,
+  noteFeature,
+  textBlockText,
+} from "./src/charts/features/textBlockFeatures.js";
 export {legendLabelsWhole} from "./src/charts/features/featuresLegend.js";
 export {
   getTopLeftContributions,
@@ -3575,6 +3619,25 @@ export {
 export type {Edge, EdgeStep} from "./src/charts/Sankey/ribbons.js";
 
 export {geomapPointLabels} from "./src/charts/Geomap/pointLabels.js";
+export {
+  centerlineFit,
+  FEATURE_NAME_KEYS,
+  geomapRegionLabels,
+  REGION_LABEL_DEFAULTS,
+  regionLabelObstacles,
+  regionName,
+  regionTextShapes,
+} from "./src/charts/Geomap/regionLabels.js";
+export {
+  densifyRing,
+  mainRing,
+  ringCenterline,
+  ringLabelRect,
+} from "./src/charts/Geomap/regionLabelGeometry.js";
+export type {
+  CenterRect,
+  Centerline,
+} from "./src/charts/Geomap/regionLabelGeometry.js";
 export type {GeomapPoints} from "./src/charts/Geomap/pointLabels.js";
 export type {
   PointVoronoi,

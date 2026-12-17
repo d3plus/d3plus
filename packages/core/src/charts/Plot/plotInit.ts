@@ -105,6 +105,7 @@ export function initPlotDefaults(viz: Plot): void {
   const defaults = plotDef.defaults!;
   viz._axisPersist = defaults.axisPersist as boolean;
   viz._annotations = defaults.annotations as unknown[];
+  viz._ownAnnotations = true;
   viz._backgroundConfig = {
     duration: 0,
     fill: "transparent",

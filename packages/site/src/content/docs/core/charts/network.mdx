@@ -25,6 +25,7 @@ import circleNodeSort from "~/examples/core/charts/network/circle-node-sort.js?r
 import circleLinkBow from "~/examples/core/charts/network/circle-link-bow.js?raw";
 import liveLayout from "~/examples/core/charts/network/live-layout.js?raw";
 import overTime from "~/examples/core/charts/network/over-time.js?raw";
+import annotations from "~/examples/core/charts/network/annotations.js?raw";
 
 Creates a network visualization based on a defined set of nodes and edges.
 
@@ -74,7 +75,7 @@ Clusters apply only while the chart's color is its default. Setting `color`, `co
 
 <Playground chart="Network" code={clusters} controls={["cluster","linkSize"]} />
 
-`clusterConfig.label` names each cluster: it receives the row of the cluster's most-connected node, the cluster's index (0 is the largest), and every member's row. `clusterConfig.labelConfig` styles the names written on the chart (`fontMax`, `fontMin`, `padding`, and TextBox settings such as `fontColor` or `fontWeight`), or `false` leaves them to the legend.
+`clusterConfig.label` names each cluster: it receives the row of the cluster's most-connected node, the cluster's index (0 is the largest), and every member's row. `clusterConfig.labelConfig` styles the names written on the chart (`fontMax`, `fontMin`, `padding`, `fadeOpacity`, and TextBox settings such as `fontColor` or `fontWeight`), or `false` leaves them to the legend. A name fades with its cluster: when a node is hovered, clicked or highlighted, or a legend entry is hovered, the names of the clusters with no lit node fade to `clusterConfig.labelConfig.fadeOpacity` (`0.35` by default), the same whichever way the nodes dim, while the lit clusters' names stay as they are.
 
 <Playground chart="Network" code={clusterNames} controls={["clusterConfig"]} />
 
@@ -152,5 +153,11 @@ A link whose `source` and `target` are the same node draws as a loop outside the
 `linkBundle` pulls links that run the same way near each other into shared curves that fan out at their ends, so the main flows between groups read through the clutter of a dense network. Two links bundle when they are close to parallel, of similar length, near each other, and alongside each other (force-directed edge bundling, after Holten and van Wijk). `linkBundleConfig.strength` sets how closely each link keeps to its bundle, from `0` (straight) to `1`; `compatibility` sets how alike two links must be to bundle (lower bundles more); and `cycles`, `iterations`, and `smoothing` tune the simulation and the curve. Arrowheads, labels, tooltips, and click focus follow each curve, and a link from a node to itself keeps its loop. The bundling is worked out once per layout and reused while the chart zooms, pans, or is hovered.
 
 <Playground chart="Network" code={edgeBundling} controls={["linkBundle","linkBundleConfig","arrows"]} height={500} />
+
+## Annotations
+
+`annotations` work on every chart. Off the Plot family, a `"Callout"` row names its mark by `id` instead of x/y (its arrow stops at a node's edge), or a callout's `filter` picks marks with a function; an `"Enclose"` annotation outlines the nodes in its `ids`. Off the Plot family an enclosure draws over the marks with no fill, so it shows on any chart; `layer: "back"` and a `fill` set it behind them, shaded. A callout's box and text draw over everything else, enclosures included, unless `layer: "back"` keeps the whole callout behind the nodes. They follow the network as it zooms and pans, and fade with their nodes: a callout dims with the node it names when another is hovered or clicked, and an enclosure once none of its nodes is lit. Kinds that need axes, such as `"Bracket"`, are skipped with a console warning.
+
+<Playground chart="Network" code={annotations} controls={["annotations","renderer"]} />
 
 <ApiReference name="Network" pkg="core" />

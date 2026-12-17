@@ -253,6 +253,30 @@ it("encloseLabelBox: the open spot inside nearest the target, else outside", () 
   assert.ok(outside.y + outside.height <= 60, "just above the outline");
 });
 
+it("encloseLabelBox: inside over the marks, clear of the text, when marks fill the plot", () => {
+  const shape = enclosure([{x: 100, y: 100, r: 40}], "hull", 0);
+  const size = {width: 30, height: 12};
+  const text = {x: 85, y: 94, width: 30, height: 12};
+  const filled = {
+    ...none,
+    hard: [{x: 0, y: 0, width: 400, height: 300}],
+    labels: [text],
+  };
+  const box = encloseLabelBox(shape, size, [100, 100], {
+    obstacles: filled,
+    plot,
+  });
+  const cx = box.x + box.width / 2,
+    cy = box.y + box.height / 2;
+  assert.ok(Math.hypot(cx - 100, cy - 100) < 40, `inside: ${cx},${cy}`);
+  const clear =
+    box.x >= text.x + text.width ||
+    text.x >= box.x + box.width ||
+    box.y >= text.y + text.height ||
+    text.y >= box.y + box.height;
+  assert.ok(clear, "clear of the other text");
+});
+
 it("encloseNodes: the outline, its styles, and a haloed label", () => {
   const viz = chart();
   const marks = [

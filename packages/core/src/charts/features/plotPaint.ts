@@ -26,7 +26,8 @@ import {collectComputed, makeShape} from "./emitHelpers.js";
 import {discreteAxis, tagHoverTicks} from "./hoverTicks.js";
 import {emitLineLabelConnectors} from "./lineLabels.js";
 import {emitAnnotations} from "./plotAnnotations.js";
-import {dropEmptyGroups, finishAnnotations} from "./annotationDeferred.js";
+import {finishAnnotations, settleAnnotations} from "./annotationDeferred.js";
+import {cardsLayer} from "./calloutCards.js";
 import {plotAnnotationFrame} from "./annotationFrame.js";
 import {emitShape, type ShapeEmitContext} from "./shapeEmit.js";
 import {barHitsFirst} from "../Plot/barHitArea.js";
@@ -538,8 +539,7 @@ export function plotEmit(
 ): SceneNode[] {
   const out: SceneNode[] = [];
 
-  const {shapeData, domains} = pCtx;
-  const {labelWidths} = pCtx;
+  const {shapeData, domains, labelWidths} = pCtx;
   const {x, y, xRange, yRange, yOffset, axisSceneQueue} = mCtx;
 
   const axisScenes = collectAxisScenes(viz, axisSceneQueue);
@@ -631,7 +631,7 @@ export function plotEmit(
 
   // Front annotations go AFTER the shape loop so they render above shapes.
   out.push(...finishAnnotations(viz, annotations, {marks, frame}));
-  dropEmptyGroups(out);
+  const cards = settleAnnotations(out);
 
   // A zoomable plot keeps everything but the axes in one stably-keyed group
   // that clips to the plot rect while zoomed (see `Plot/plotZoom.ts`), so
@@ -658,7 +658,7 @@ export function plotEmit(
   const endLabels = emitEndLabels(viz._xAxis!, mCtx.xEndLabels ?? []);
   if (endLabels) tagAxisGroup(endLabels);
 
-  // Ticks, tick labels, domain bar, title, and end labels render on top of the shapes.
+  // Axes and end labels render on top of the shapes; callout cards on top of all.
   return [
     ...content,
     // The marginal strips and brackets sit outside the plot area, clear of its clips.
@@ -670,6 +670,7 @@ export function plotEmit(
     ...shapeAxes,
     ...axisScenes.rest,
     ...(endLabels ? [endLabels] : []),
+    ...cardsLayer(cards, viz.schema.zoom && clip ? {clip} : {}),
   ];
 }
 

@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Footer and Note</title>
+    <meta
+      name="description"
+      content="footer and note: a source line under the chart and a units line above the plot, on a chart, small multiples, a dark theme and a Dashboard."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+      }
+
+      .viz {
+        height: 420px;
+        margin: 20px;
+      }
+
+      .dark {
+        background: #1d1f23;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="viz" id="bar"></div>
+    <div class="viz" id="facets"></div>
+    <div class="viz dark" id="dark"></div>
+    <div class="viz" id="dashboard"></div>
+  </body>
+
+  <script>
+    var data = [];
+    ["Housing", "Food", "Transport"].forEach(function (category, c) {
+      [2021, 2022, 2023, 2024].forEach(function (year, y) {
+        data.push({
+          category: category,
+          year: year,
+          spending: 120 + c * 60 + y * (12 + c * 5),
+        });
+      });
+    });
+
+    new d3plus.BarChart()
+      .config({
+        select: "#bar",
+        title: "Household Spending",
+        subtitle: "Average per month",
+        note: "Dollars, adjusted for inflation",
+        total: d => d.spending,
+        footer: rows => `Source: Household Survey, ${rows.length} rows`,
+        attribution: "Data &copy; Example Agency",
+        data: data,
+        groupBy: "category",
+        x: "year",
+        y: "spending",
+        stacked: true,
+        time: "year",
+      })
+      .render();
+
+    new d3plus.BarChart()
+      .config({
+        select: "#facets",
+        title: "Household Spending by Category",
+        note: "Dollars per month",
+        footer: "Source: Household Survey",
+        data: data,
+        groupBy: "category",
+        facet: "category",
+        x: "year",
+        y: "spending",
+        legend: false,
+      })
+      .render();
+
+    new d3plus.Pie()
+      .config({
+        select: "#dark",
+        theme: "dark",
+        title: "Spending Share, 2024",
+        note: "Share of monthly spending",
+        footer: "Source: Household Survey",
+        footerConfig: {textAnchor: "end"},
+        data: data.filter(d => d.year === 2024),
+        groupBy: "category",
+        value: "spending",
+      })
+      .render();
+
+    new d3plus.Dashboard()
+      .select("#dashboard")
+      .title("Household Spending Overview")
+      .note("Dollars per month")
+      .footer("Source: Household Survey")
+      .layoutConfig({columns: [1, 1]})
+      .charts([
+        {
+          chart: "BarChart",
+          config: {
+            data: data,
+            groupBy: "category",
+            x: "year",
+            y: "spending",
+            title: "By year",
+          },
+        },
+        {
+          chart: "Donut",
+          config: {
+            data: data.filter(d => d.year === 2024),
+            groupBy: "category",
+            value: "spending",
+            title: "Share, 2024",
+          },
+        },
+      ])
+      .render();
+  </script>
+</html>

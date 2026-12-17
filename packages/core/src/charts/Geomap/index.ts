@@ -76,6 +76,7 @@ import {geomapLinkFields} from "./flowFields.js";
 import {sceneInsetRegion} from "../pipeline/insetPlacement.js";
 import {effectiveDuration} from "../viz/reducedMotion.js";
 import {isPointRow} from "./pointRows.js";
+import {geomapRegionLabels} from "./regionLabels.js";
 
 type GeomapFluent = {
   fitFilter: (_?: unknown) => unknown;
@@ -464,6 +465,8 @@ export const geomapDef: ChartDefinition = {
   // features outside the fitted extent. The clip lives on the untransformed
   // chart-cells group, so it stays fixed while pan/zoom moves the map beneath it.
   chartClip: chartAreaRect,
+  // Region names, laid out over the map's view so they fit again on zoom.
+  overlay: geomapRegionLabels,
 
   setup: (viz: VizInstance) => {
     const v = viz as VizInstance & GeomapFluent;
@@ -530,6 +533,26 @@ export const geomapDef: ChartDefinition = {
     */
     {key: "pointSizeScale", default: "linear"},
     {key: "projection", default: geoMercator()},
+    /**
+        Writes each region's name on the map: straight inside the largest
+        rectangle its region holds when it fits there, else along a long,
+        thin region's centerline, else hidden. Names keep their size as the
+        map zooms. A region with data takes the chart's label; one without
+        takes its feature's `name` (or `NAME`, `Name`) property. A name
+        under an inset legend or colorScale hides, and names fade with
+        their regions on hover.
+        @type {boolean}
+    */
+    {key: "regionLabels", default: false},
+    /**
+        How the `regionLabels` look: `fontSize`, `fontWeight`, `fontFamily`,
+        `fontColor` (defaults to the color that reads on each region's
+        fill), `padding`, `label` (a `(d, i)` accessor for each name: a
+        shape without data passes `{id, feature, properties}`), and
+        `curved` (`false` keeps every name straight).
+        @type {RegionLabelConfig}
+    */
+    {key: "regionLabelConfig", merge: true, default: {}},
     {key: "projectionPadding", default: parseSides(20)},
     {key: "shape", default: constant("Circle"), coerce: "const"},
     {key: "topojson", default: false},

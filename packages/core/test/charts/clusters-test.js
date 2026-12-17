@@ -28,6 +28,7 @@ import {
   prepareClusters,
 } from "../../internal.ts";
 import {backgroundInk} from "../../src/charts/viz/backgroundInk.ts";
+import {applyInteractionOpacity} from "../../src/charts/viz/interactionOpacity.ts";
 import {translateLocale} from "@d3plus/locales";
 
 useJsdom();
@@ -476,6 +477,7 @@ it("clusterLabelSettings — the defaults, overrides, `false`, and the rest as T
     labelConfig: {fontMax: 12, fontMin: 20, padding: -1, fontWeight: 400},
   });
   assert.deepStrictEqual(clusterLabelSettings(viz), {
+    fadeOpacity: CLUSTER_LABEL_DEFAULTS.fadeOpacity,
     fontMax: 12,
     fontMin: 12,
     padding: CLUSTER_LABEL_DEFAULTS.padding,
@@ -696,4 +698,95 @@ it("emitClusterLabels / networkClusterLabels — inert text in the chart's ink o
     assert.strictEqual(t.font.size, CLUSTER_LABEL_DEFAULTS.fontMax);
   }
   assert.deepStrictEqual(emitClusterLabels(viz, []), []);
+});
+
+it("emitClusterLabels — a name fades once none of its cluster's nodes stays lit", () => {
+  const viz = clustered();
+  const nodes = laidOut().map((n, i) => ({...n, data: {id: n.id}, i}));
+  const labels = layoutClusterLabels(viz, nodes, []);
+  assert.deepStrictEqual(
+    labels[0].rows.map(r => r.row.id),
+    ["a0", "a1", "a2", "a3", "a4"],
+    "each name holds its cluster's rows",
+  );
+  const scene = emitClusterLabels(viz, labels);
+  assert.deepStrictEqual(
+    scene
+      .find(n => n.type === "text" && n.lines[0].text === "Beta cluster")
+      .fadeWith.map(r => r.row.id),
+    ["b0", "b1", "b2", "b3", "b4"],
+  );
+  // A node of each cluster, drawn with the names.
+  const mark = (n, i) => ({
+    type: "circle",
+    key: n.id,
+    cx: n.x,
+    cy: n.y,
+    r: n.r,
+    datum: {__d3plus__: true, data: n.data, i},
+    paint: {fill: "#4c6ef5"},
+  });
+  const drawn = [...scene, mark(nodes[0], 0), mark(nodes[5], 5)];
+  /** Each name's paint and each node's, under `config`. */
+  const paints = config => {
+    const out = applyInteractionOpacity(drawn, Object.assign(viz, config));
+    const text = name =>
+      out.find(n => n.type === "text" && n.lines[0].text === name).paint;
+    return {
+      alpha: text("Alpha cluster"),
+      beta: text("Beta cluster"),
+      a: out.find(n => n.key === "a0").paint,
+      b: out.find(n => n.key === "b0").paint,
+    };
+  };
+  const base = scene.find(n => n.type === "text").paint;
+  const faded = base.opacity * CLUSTER_LABEL_DEFAULTS.fadeOpacity;
+  assert.ok(faded > 0.3 && faded < 0.4, "clearly faded, still legible");
+  const active = paints({_active: d => d.id === "a2"});
+  assert.deepStrictEqual(
+    active.alpha,
+    base,
+    "a lit cluster's name is unchanged",
+  );
+  assert.ok(active.b.opacity < 1, "the other cluster's node fades");
+  assert.strictEqual(active.beta.opacity, faded, "its name to the fixed fade");
+  assert.strictEqual(active.beta.fill, base.fill);
+  const hover = paints({_active: undefined, _hover: d => d.id === "b4"});
+  assert.deepStrictEqual(hover.beta, base, "lit");
+  assert.strictEqual(hover.alpha.opacity, faded);
+  const highlight = paints({_hover: undefined, _highlight: d => d.id === "a0"});
+  assert.deepStrictEqual(highlight.alpha, base, "keeps its ink");
+  assert.notStrictEqual(highlight.b.fill, "#4c6ef5", "the node grays");
+  assert.deepStrictEqual(
+    highlight.beta,
+    {...base, opacity: faded},
+    "the name fades the same way, not grayed",
+  );
+});
+
+it("clusterConfig.labelConfig.fadeOpacity — how far a cluster's name fades", () => {
+  const nodes = laidOut().map((n, i) => ({...n, data: {id: n.id}, i}));
+  const named = config => {
+    const viz = clustered(config);
+    const scene = emitClusterLabels(viz, layoutClusterLabels(viz, nodes, []));
+    viz._active = d => d.id === "a2";
+    const beta = applyInteractionOpacity(scene, viz).find(
+      n => n.type === "text" && n.lines[0].text === "Beta cluster",
+    );
+    return {settings: clusterLabelSettings(viz), beta};
+  };
+  const plain = named();
+  assert.strictEqual(plain.settings.fadeOpacity, 0.35, "0.35 by default");
+  assert.strictEqual(plain.beta.paint.opacity, 0.35);
+  const set = named({clusterConfig: {labelConfig: {fadeOpacity: 0.6}}});
+  assert.strictEqual(set.settings.fadeOpacity, 0.6);
+  assert.strictEqual(set.beta.fadeOpacity, 0.6);
+  assert.strictEqual(set.beta.paint.opacity, 0.6, "the set value is used");
+  assert.ok(!("fadeOpacity" in set.settings.text), "not a TextBox setting");
+  const odd = v =>
+    named({clusterConfig: {labelConfig: {fadeOpacity: v}}}).settings
+      .fadeOpacity;
+  assert.strictEqual(odd(-1), 0.35, "an invalid value falls back");
+  assert.strictEqual(odd("x"), 0.35);
+  assert.strictEqual(odd(3), 1, "at most 1");
 });

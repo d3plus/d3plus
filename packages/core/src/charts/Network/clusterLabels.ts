@@ -4,7 +4,9 @@
     cluster's middle, clear of every node, every node label beside its node,
     and the other names. A name shrinks to fit, down to `fontMin`, and a
     cluster with no room for it goes unnamed. Names are inert to the pointer
-    and keyboard, in the chart's ink over a halo of its background.
+    and keyboard, in the chart's ink over a halo of its background, and fade
+    once none of their clusters' nodes stays lit (see `SceneNode.fadeWith`),
+    to `fadeOpacity` under any interaction.
 */
 
 import {polygonHull} from "d3-polygon";
@@ -26,10 +28,17 @@ import type {PolygonRows} from "./polygonRows.js";
 type Point = [number, number];
 
 /** `clusterConfig.labelConfig`'s defaults. */
-export const CLUSTER_LABEL_DEFAULTS = {fontMax: 16, fontMin: 10, padding: 4};
+export const CLUSTER_LABEL_DEFAULTS = {
+  fadeOpacity: 0.35,
+  fontMax: 16,
+  fontMin: 10,
+  padding: 4,
+};
 
 /** The resolved `clusterConfig.labelConfig`, or null when names stay off the chart. */
 export interface ClusterLabelSettings {
+  /** The opacity a name fades to once none of its cluster's nodes stays lit. */
+  fadeOpacity: number;
   fontMax: number;
   fontMin: number;
   padding: number;
@@ -43,14 +52,16 @@ export function clusterLabelSettings(
 ): ClusterLabelSettings | null {
   const cfg = (viz.schema.clusterConfig ?? {}).labelConfig;
   if (cfg === false) return null;
-  const {fontMax, fontMin, padding, ...text} = (cfg ?? {}) as Record<
-    string,
-    unknown
-  >;
+  const {fadeOpacity, fontMax, fontMin, padding, ...text} = (cfg ??
+    {}) as Record<string, unknown>;
   const num = (v: unknown, fallback: number): number =>
     typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : fallback;
   const max = num(fontMax, CLUSTER_LABEL_DEFAULTS.fontMax);
   return {
+    fadeOpacity: Math.min(
+      1,
+      num(fadeOpacity, CLUSTER_LABEL_DEFAULTS.fadeOpacity),
+    ),
     fontMax: max,
     fontMin: Math.min(max, num(fontMin, CLUSTER_LABEL_DEFAULTS.fontMin)),
     padding: num(padding, CLUSTER_LABEL_DEFAULTS.padding),
@@ -318,14 +329,18 @@ interface ClusterNode {
   shape?: string;
   width?: number;
   height?: number;
+  /** The node's row, and its index. */
+  data?: unknown;
+  i?: number;
 }
 
-/** A placed name: its text, font size, and box. */
+/** A placed name: its text, font size, and box, and the rows of its cluster's drawn nodes. */
 export interface ClusterLabel {
   key: string;
   text: string;
   fontSize: number;
   box: Bounds;
+  rows: {row: DataPoint; i: number}[];
 }
 
 /**
@@ -432,6 +447,10 @@ export function layoutClusterLabels(
         text,
         fontSize: size,
         box,
+        rows: members.map((n, i) => ({
+          row: (n.data ?? n) as DataPoint,
+          i: n.i ?? i,
+        })),
       });
       obstacles.add({
         x: box.x - padding,
@@ -445,7 +464,11 @@ export function layoutClusterLabels(
   return out;
 }
 
-/** The placed names as text nodes, inert, in the chart's ink over a halo of its background. */
+/**
+    The placed names as text nodes, inert, in the chart's ink over a halo of
+    its background, each fading to `fadeOpacity` once every node of its
+    cluster fades.
+*/
 export function emitClusterLabels(
   viz: VizInstance,
   labels: readonly ClusterLabel[],
@@ -485,9 +508,12 @@ export function emitClusterLabels(
       verticalAlign: "middle",
     },
   }).map(node => {
-    const {datum: _datum, ...rest} = node as SceneNode & {datum?: unknown};
-    void _datum;
-    return {...rest, interactive: false} as SceneNode;
+    const {datum, ...rest} = node as SceneNode & {datum?: DataPoint};
+    const label = byId.get(`${datum?.id ?? ""}`);
+    const fadeWith = label?.rows.length
+      ? {fadeWith: label.rows, fadeOpacity: settings.fadeOpacity}
+      : {};
+    return {...rest, ...fadeWith, interactive: false} as SceneNode;
   });
   const largest = Math.max(...labels.map(l => l.fontSize));
   return textHalo(nodes, chartBackground(viz), Math.max(2, largest / 4));
