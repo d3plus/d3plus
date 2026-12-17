@@ -15,6 +15,7 @@ import {
 } from "../features/tooltipSwatch.js";
 import {pointTooltipAnchor} from "../viz/pointTooltipAnchor.js";
 import {hoverDefaultChart} from "../nested/tooltipDefaultCharts.js";
+import {chartsBucketMembers} from "../nested/tooltipDefaults.js";
 import {
   renderSelectionTooltip,
   selectionTooltipRows,
@@ -131,11 +132,17 @@ export default function (
   );
   // An outlier says so.
   appendOutlier(this._tooltipClass, this as unknown as VizInstance);
-  // A threshold bucket lists what it holds.
+  // A threshold bucket lists what it holds, unless its chart draws it.
   appendThresholdMembers(
     this._tooltipClass,
     this as unknown as VizInstance,
     tooltipDatum,
+    !chartsBucketMembers(
+      this as unknown as VizInstance,
+      this._tooltipClass.schema.chart,
+      tooltipDatum,
+      i,
+    ),
   );
   // A tooltip chart draws in the hovered mark's color.
   this._tooltipClass._chartColors = {

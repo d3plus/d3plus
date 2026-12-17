@@ -9,16 +9,17 @@ import type {DataPoint} from "@d3plus/data";
 import {formatAbbreviate} from "@d3plus/format";
 
 import {colorScaleValueFormat} from "../../components/ColorScale/bivariateRender.js";
+import {hexbinMeta} from "../Hexbin/settings.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 
 /**
     Where a chart keeps its measure: a schema accessor (`sum`, `value`,
     `colorScale`, `y`), the `size` accessor, the continuous axis of a Plot,
-    or `false` for a chart with none.
+    how many rows a mark holds (`count`), or `false` for a chart with none.
 */
 export type MeasureField =
-  "sum" | "value" | "colorScale" | "size" | "y" | "plot" | false;
+  "sum" | "value" | "colorScale" | "size" | "y" | "plot" | "count" | false;
 
 /**
     Each chart's measure, by chart name. A chart not listed takes its
@@ -36,7 +37,7 @@ export const MEASURE_FIELDS: Record<string, MeasureField> = {
   Gantt: false,
   Gauge: "value",
   Geomap: "colorScale",
-  Hexbin: "colorScale",
+  Hexbin: "count",
   Histogram: false,
   HorizonChart: false,
   Icicle: "sum",
@@ -72,6 +73,8 @@ export interface ChartMeasure {
   field: Exclude<MeasureField, false>;
   /** The measure of a row (a merged one included). */
   value: (d: DataPoint, i: number) => number;
+  /** The measure of a group of raw rows, when it isn't their merged row's. */
+  rows?: (rows: DataPoint[]) => number;
   /** A value as the chart shows it. */
   format: (v: number) => string;
   /** The Plot axis it is plotted on, for a Plot. */
@@ -103,7 +106,7 @@ const asAccessor = (value: unknown): Accessor | undefined =>
 /** The accessor `field` names on `viz`, and the Plot axis it plots on. */
 function measureAccessor(
   viz: VizInstance,
-  field: Exclude<MeasureField, false>,
+  field: Exclude<MeasureField, false | "count">,
 ): {read?: Accessor; axis?: "x" | "y"} {
   const schema = viz.schema as Record<string, unknown>;
   if (field === "plot") {
@@ -117,7 +120,7 @@ function measureAccessor(
 /** The formatter `viz` shows its `field` values with. */
 function measureFormat(
   viz: VizInstance,
-  field: Exclude<MeasureField, false>,
+  field: Exclude<MeasureField, false | "count">,
 ): (v: number) => string {
   const locale = viz.schema.locale as string;
   if (field === "plot" && viz._thresholdMemberFormat)
@@ -143,6 +146,18 @@ function measureFormat(
 export function chartMeasure(viz: VizInstance): ChartMeasure | undefined {
   const field = measureField(viz);
   if (!field) return undefined;
+  if (field === "count") {
+    const locale = viz.schema.locale as string;
+    return {
+      field,
+      value: d => {
+        const meta = hexbinMeta(d);
+        return meta?.kind === "bin" ? meta.count : NaN;
+      },
+      rows: rows => rows.length,
+      format: v => formatAbbreviate(v, locale),
+    };
+  }
   const {read, axis} = measureAccessor(viz, field);
   if (!read) return undefined;
   return {

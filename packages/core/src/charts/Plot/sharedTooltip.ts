@@ -41,6 +41,7 @@ import {outlierRows, outlierSuffix} from "./outlierTooltip.js";
 import {rowsBehind} from "../nested/rowsBehind.js";
 import {colorNestedRows} from "../nested/nestedColor.js";
 import {hoverDefaultChart} from "../nested/tooltipDefaultCharts.js";
+import {chartsBucketMembers} from "../nested/tooltipDefaults.js";
 
 type Axis = "x" | "y";
 const other = (k: Axis): Axis => (k === "x" ? "y" : "x");
@@ -354,7 +355,10 @@ export function renderSingleTooltip(
       ...outlierRows(viz, row.datum),
       ...colorScaleTooltipRows(viz, row.datum, row.index),
       ...(Array.isArray(extra) ? extra : []),
-      ...thresholdMemberRows(viz, row.datum),
+      // A bucket's chart draws its members in place of these rows.
+      ...(chartsBucketMembers(viz, tip.schema.chart, row.datum, row.index)
+        ? []
+        : thresholdMemberRows(viz, row.datum)),
     ])
     .arrow(false)
     .position(snappedPosition(viz, hover, event))

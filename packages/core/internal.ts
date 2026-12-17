@@ -2398,23 +2398,29 @@ export {
 export type {TimePeriods} from "./src/charts/nested/markRows.js";
 export {
   cachedTooltipDefault,
+  chartsBucketMembers,
   DEFAULT_BAR_LIMIT,
+  legendDefault,
+  legendHistory,
+  markHistory,
+  measureRows,
   memberBars,
   rankedBars,
   seriesBars,
-  markHistory,
   timeOnAxis,
   tooltipDefault,
 } from "./src/charts/nested/tooltipDefaults.js";
 export type {
   DefaultBar,
   HistoryPoint,
+  RankOptions,
   TooltipDefault,
 } from "./src/charts/nested/tooltipDefaults.js";
 export {
   barsDraw,
   defaultChartDraw,
   hoverDefaultChart,
+  hoverLegendChart,
   sparklineDraw,
 } from "./src/charts/nested/tooltipDefaultCharts.js";
 export type {DefaultChartDraw} from "./src/charts/nested/tooltipDefaultCharts.js";

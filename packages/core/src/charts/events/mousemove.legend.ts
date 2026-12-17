@@ -10,6 +10,7 @@ import {
   pickSwatch,
 } from "../features/tooltipSwatch.js";
 import {ownTbody} from "../features/tooltipRows.js";
+import {hoverLegendChart} from "../nested/tooltipDefaultCharts.js";
 import {setMarkCursor} from "../viz/setCursor.js";
 import {tooltipEnabled} from "../viz/tooltipEnabled.js";
 import {hasOwnClick, hasUserClick} from "../viz/userClick.js";
@@ -117,6 +118,12 @@ export default function (
   this._tooltipClass._chartColors = {
     color: pickColor(this as unknown as VizInstance, this._lastScenePick),
   };
+  // Unless `tooltipConfig.chart` is set, the entry's history may give it one.
+  this._tooltipClass._chartDefault = hoverLegendChart(
+    this as unknown as VizInstance,
+    d,
+    i,
+  );
   // The title leads with the hovered entry's swatch, as on the chart.
   leadTitleWithSwatch(
     this._tooltipClass,

@@ -589,10 +589,10 @@ export interface TooltipConfig {
       config sets `color`, takes the chart's renderer, theme, and locale,
       and has no tooltip, legend, controls, or animation of its own.
       Unset, a chart's tooltip draws a default chart where the data has one
-      to show: a mark's history beside a timeline showing one period, the
-      largest members of a threshold bucket or of a mark drawn above the
-      deepest `groupBy` level, or every series at a non-shared Plot
-      tooltip's tick. `false` draws none.
+      to show: a mark's (or legend entry's) history beside a timeline
+      showing one period, the largest members of a threshold bucket or of a
+      mark drawn above the deepest `groupBy` level, or every series at a
+      non-shared Plot tooltip's tick. `false` draws none.
       @example
       {chart: {type: "LinePlot", config: {x: "year", y: "value"}}}
   */
@@ -3760,10 +3760,13 @@ export interface D3plusConfig {
       across every position is under that share of the whole chart's total
       merge into one series, labelled by `thresholdName` and stacked on top.
       A bucket needs at least two items (a lone small item stays as
-      itself), and its tooltips list the items it holds with their values.
-      Off by default on Plot charts; `0.0001` (0.01%) elsewhere, as on
-      Treemap. On WordCloud the bucket is drawn as one more word, sized by
-      the summed value of the words it holds.
+      itself). Its tooltip draws its five largest items as bars, in its own
+      color, with a "+ N more" line; with `tooltipConfig.chart` set (or
+      `false`), and in a shared or legend tooltip, it lists the items it
+      holds with their values instead. Off by default on Plot charts;
+      `0.0001` (0.01%) elsewhere, as on Treemap. On Pie and Donut the
+      bucket is one slice, drawn after the others; on WordCloud it is one
+      more word, sized by the summed value of the words it holds.
   */
   threshold?: number;
   /** Label for the threshold group, or a `(datum, index)` accessor. */
