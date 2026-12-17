@@ -41,7 +41,7 @@ With `multiParent: true`, a node can have more than one parent: the same `groupB
 
 ## Link styles
 
-`linkStyle` sets how the links between levels are drawn, in the `"vertical"` and `"horizontal"` orients, with or without `multiParent`: `"spline"` (the default) draws each as an S-curve that leaves its parent and meets its child square to their levels, `"orthogonal"` routes them like an org chart's (straight out of the parent, across between the levels on rounded corners, and straight into the child, a parent's links sharing one stem), `"step"` routes them the same way on square corners (under either routed style, the labels draw over a halo of the background, so the stems that run through them break behind them), and `"straight"` draws a straight line from each parent to its child. A radial tree ignores it.
+`linkStyle` sets how the links between levels are drawn, in the `"vertical"` and `"horizontal"` orients, with or without `multiParent`: `"spline"` (the default) draws each as an S-curve that leaves its parent and meets its child square to their levels, `"orthogonal"` routes them like an org chart's (straight out of the parent, across between the levels on rounded corners, and straight into the child, a parent's links sharing one stem), `"step"` routes them the same way on square corners, its tracks packed closer (under either routed style, the labels draw over a halo of the background, so the stems that run through them break behind them), and `"straight"` draws a straight line from each parent to its child. A radial tree ignores it.
 
 <Playground chart="Tree" code={linkStyles} controls={["linkStyle","orient"]} />
 

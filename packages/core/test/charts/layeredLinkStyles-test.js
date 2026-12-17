@@ -7,6 +7,7 @@ import {
   layerSplineSegments,
   LINK_STYLES,
   linkStyleOf,
+  splineBends,
   straightLinkPoints,
 } from "../../internal.ts";
 
@@ -177,7 +178,18 @@ it("layerSplinePoints: sampled, never swinging past its bends", () => {
     [110, 300],
   ];
   const points = layerSplinePoints(bends, "x", {}, 8);
-  assert.strictEqual(points.length, 1 + 3 * 8);
+  // At least 8 samples a segment, more on one longer than 64px.
+  assert.ok(points.length > 1 + 3 * 8);
+  const short = layerSplinePoints(
+    [
+      [0, 0],
+      [10, 40],
+    ],
+    "x",
+    {},
+    8,
+  );
+  assert.strictEqual(short.length, 1 + 8);
   assert.deepStrictEqual(points[0], [0, 0]);
   close(points.at(-1)[0], 110);
   close(points.at(-1)[1], 300);
@@ -189,44 +201,70 @@ it("layerSplinePoints: sampled, never swinging past its bends", () => {
   assert.deepStrictEqual(layerSplinePoints([[3, 4]], "x"), [[3, 4]]);
 });
 
-it("layerSplinePoints: small steps between bends straightened, as a route's are", () => {
-  // Steps 5px across in 100px layers (under 8px) are taken out: the link
-  // sweeps from its source to the column it runs in, and on into its
-  // target, square to the layers at each end.
+it("splineBends: only the bends that steer clear of a node", () => {
   const bends = [
     [0, 0],
-    [100, 100],
-    [105, 200],
-    [100, 300],
-    [96, 400],
-    [40, 500],
+    [0, 100],
+    [0, 200],
+    [0, 300],
+    [100, 400],
   ];
-  const points = layerSplinePoints(bends, "x", {}, 6);
-  const middle = points.slice(6, 6 * 4 + 1);
-  assert.ok(
-    middle.every(([x]) => Math.abs(x - 100) < 1e-9),
-    JSON.stringify(middle),
+  // Nothing in the way: one curve from end to end.
+  assert.deepStrictEqual(splineBends(bends, "x", []), [
+    [0, 0],
+    [100, 400],
+  ]);
+  // A node where that curve runs keeps the bend nearest it.
+  const kept = [
+    [0, 0],
+    [0, 200],
+    [100, 400],
+  ];
+  const circle = {x: 50, y: 200, dx: 10, dy: 10, round: true};
+  assert.deepStrictEqual(splineBends(bends, "x", [circle]), kept);
+  const box = {x: 50, y: 200, dx: 30, dy: 4, round: false};
+  assert.deepStrictEqual(splineBends(bends, "x", [box]), kept);
+  // Running right, the layers spread across y.
+  const right = bends.map(([x, y]) => [y, x]);
+  assert.deepStrictEqual(
+    splineBends(right, "y", [{...circle, x: 200, y: 50}]),
+    kept.map(([x, y]) => [y, x]),
   );
-  // Across, it moves one way out of its source, then one way into its
-  // target: no bump between.
-  const xs = points.map(([x]) => x);
-  const peak = xs.indexOf(Math.max(...xs));
-  for (let k = 1; k <= peak; k++) assert.ok(xs[k] >= xs[k - 1] - 1e-9);
-  for (let k = peak + 1; k < xs.length; k++)
-    assert.ok(xs[k] <= xs[k - 1] + 1e-9);
-  // Wider steps stay.
-  const wide = layerSplinePoints(
+  // A node beside the curve, past the margin, is no obstacle.
+  assert.deepStrictEqual(
+    splineBends(bends, "x", [{x: 100, y: 100, dx: 10, dy: 10, round: true}]),
     [
       [0, 0],
-      [0, 100],
-      [20, 200],
+      [100, 400],
     ],
-    "x",
-    {},
-    4,
   );
-  close(wide.at(-1)[0], 20);
-  assert.ok(wide.slice(1, 4).every(([x]) => x === 0));
+  // A link between neighboring layers has no bends to leave out.
+  assert.deepStrictEqual(
+    splineBends(
+      [
+        [0, 0],
+        [50, 100],
+      ],
+      "x",
+      [circle],
+    ),
+    [
+      [0, 0],
+      [50, 100],
+    ],
+  );
+});
+
+it("splineBends: every bend kept when none clears the way", () => {
+  const bends = [
+    [0, 0],
+    [0, 100],
+    [0, 200],
+    [0, 300],
+  ];
+  // Nodes over the whole straight line: no curve clears them.
+  const wall = [100, 200].map(y => ({x: 0, y, dx: 5, dy: 5, round: true}));
+  assert.deepStrictEqual(splineBends(bends, "x", wall), bends);
 });
 
 it("layerSplinePoints: from each node's outline, a stub to its center", () => {
@@ -244,10 +282,12 @@ it("layerSplinePoints: from each node's outline, a stub to its center", () => {
   assert.deepStrictEqual(points[1], [0, 10]);
   assert.deepStrictEqual(points.at(-2), [80, 80]);
   assert.deepStrictEqual(points.at(-1), [80, 100]);
-  assert.strictEqual(points.length, 2 + 1 + 4);
-  // The S-curve between the outlines, its controls halfway between them.
-  close(points[3][1], 45);
-  close(points[3][0], 40);
+  // The S-curve between the outlines, its controls halfway between them:
+  // its middle sample is midway between them.
+  const curve = points.slice(1, -1);
+  const middle = curve[(curve.length - 1) / 2];
+  close(middle[1], 45);
+  close(middle[0], 40);
   // A reach longer than the gap stops 45% of the way, and running left,
   // the stubs run along x.
   const left = layerSplinePoints(

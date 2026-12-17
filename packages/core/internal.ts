@@ -4136,11 +4136,14 @@ export {
   layerSplineSegments,
   LINK_STYLES,
   linkStyleOf,
+  SPLINE_CLEARANCE,
+  splineBends,
   straightLinkPoints,
 } from "./src/charts/features/layeredLinkStyles.js";
 export type {
   CubicSegment,
   LinkStyle,
+  SplineObstacle,
 } from "./src/charts/features/layeredLinkStyles.js";
 export {
   assignTracks,

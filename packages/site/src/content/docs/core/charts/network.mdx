@@ -74,9 +74,9 @@ When `time` names a key on the `nodes` or `links`, they follow the timeline too:
 
 `linkStyle` sets how the links are drawn:
 
-- `"spline"` (the default) draws each link as one smooth curve that leaves its source and meets its target square to the layers: an S-curve between neighboring layers, and a single curve, without straightening at each layer, through the layers a long link passes. Each link has its own arrowhead and label (along its curve), and lights, shows its tooltip, and takes click focus on its own.
+- `"spline"` (the default) draws each link as one smooth curve that leaves its source and meets its target square to the layers: an S-curve between neighboring layers, and one sweep past the layers a long link passes, bending only where it has to steer around a node in its way. Each link has its own arrowhead and label (along its curve), and lights, shows its tooltip, and takes click focus on its own.
 - `"orthogonal"` routes each link like a flowchart's: it leaves its source straight along the flow, turns across in the gap between two layers on rounded corners, and enters its target straight. A node's links out share one stem that splits in the gap, links into a node join one stem with a single arrowhead, and links whose turns would overlap in a gap turn at different heights. Hovering a stretch several links share lights them all, its tooltip titled by the node and listing the links, and a click focuses them all; hovering a link's own stretch lights only that link. Link labels sit on a straight stretch of their link.
-- `"step"` routes links the same way on square corners.
+- `"step"` routes links the same way on square corners, which need less room, so its tracks pack closer together.
 - `"straight"` draws straight lines, bending only in the layers a long link passes.
 
 <Playground chart="Network" code={hierarchicalLayout} controls={["linkStyle","layoutDirection","layout","arrows"]} height={520} />

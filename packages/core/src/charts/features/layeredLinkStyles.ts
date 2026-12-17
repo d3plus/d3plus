@@ -5,7 +5,7 @@
     corners.
 */
 
-import {dropStraightPoints, straightenSteps} from "./orthogonalRoutes.js";
+import {dropStraightPoints} from "./orthogonalRoutes.js";
 import type {Point} from "./polyline.js";
 
 /** A `linkStyle` value. */
@@ -108,21 +108,62 @@ function cubicAt([p0, p1, p2, p3]: CubicSegment, t: number): Point {
   ];
 }
 
+/** The most a spline's samples lie apart along the layers' direction, in pixels. */
+const SAMPLE_STEP = 8;
+
 /**
-    A layered link's spline (see `layerSplineSegments`), sampled `samples`
-    times along each segment, from its first bend to its last, the small
-    sideways steps between its bends taken out first, as a route's are
-    (see `straightenSteps`), so a long link sweeps through without
-    bumps. With a
-    `reach` at an end, the spline starts (or ends) that far out from the
-    node along the layers' direction, where the node's outline is, so it
-    leaves the node square to its layer, a straight stub joining it to the
-    node's center.
+    A layered link's spline from its nodes' outlines: with a `reach` at an
+    end, that end of the spline moves that far out from the node along the
+    layers' direction (at most 45% of the way to the next bend), and takes
+    a straight stub to the node's center.
+*/
+function splineCurve(
+  points: readonly Point[],
+  axis: "x" | "y",
+  reach: {source?: number; target?: number},
+): {segments: CubicSegment[]; stubs: [boolean, boolean]} {
+  const last = points.length - 1;
+  const along = axis === "x" ? 1 : 0;
+  const inner = points.map(p => [...p] as Point);
+  const pull = (k: number, toward: number, r = 0): boolean => {
+    const d = points[toward][along] - points[k][along];
+    const by = Math.sign(d) * Math.min(Math.max(0, r), Math.abs(d) * 0.45);
+    inner[k][along] += by;
+    return by !== 0;
+  };
+  const stubs: [boolean, boolean] = [
+    pull(0, 1, reach.source),
+    pull(last, last - 1, reach.target),
+  ];
+  return {segments: layerSplineSegments(inner, axis), stubs};
+}
+
+/** A segment's points, `count` of them after its start. */
+const sampleSegment = (segment: CubicSegment, count: number): Point[] =>
+  Array.from({length: count}, (_, k) => cubicAt(segment, (k + 1) / count));
+
+/** How many points a segment is sampled with: `samples`, or more on a long one. */
+const sampleCount = (segment: CubicSegment, samples: number, step: number) =>
+  Math.max(
+    samples,
+    Math.ceil(
+      Math.hypot(segment[3][0] - segment[0][0], segment[3][1] - segment[0][1]) /
+        step,
+    ),
+  );
+
+/**
+    A layered link's spline (see `layerSplineSegments`), sampled at least
+    `samples` times along each segment (and every `SAMPLE_STEP` pixels on
+    a long one), from its first bend to its last. With a `reach` at an end,
+    the spline starts (or ends) that far out from the node along the
+    layers' direction, where the node's outline is, so it leaves the node
+    square to its layer, a straight stub joining it to the node's center.
     @param points The bends, from the source's center to the target's.
     @param axis The axis the layers spread across.
     @param reach How far each end's node reaches along the layers'
     direction.
-    @param samples The points sampled along each segment.
+    @param samples The fewest points sampled along each segment.
 */
 export function layerSplinePoints(
   points: readonly Point[],
@@ -132,25 +173,92 @@ export function layerSplinePoints(
 ): Point[] {
   const last = points.length - 1;
   if (last < 1) return points.map(p => [...p] as Point);
-  const along = axis === "x" ? 1 : 0;
-  const flip = (p: readonly number[]): Point =>
-    axis === "x" ? [p[0], p[1]] : [p[1], p[0]];
-  const inner = straightenSteps(points.map(flip)).map(flip);
-  // An end moves at most 45% of the way along to its neighboring bend.
-  const pull = (k: number, toward: number, r = 0): boolean => {
-    const d = points[toward][along] - points[k][along];
-    const by = Math.sign(d) * Math.min(Math.max(0, r), Math.abs(d) * 0.45);
-    inner[k][along] += by;
-    return by !== 0;
-  };
-  const stubs = [pull(0, 1, reach.source), pull(last, last - 1, reach.target)];
-  const segments = layerSplineSegments(inner, axis);
+  const {segments, stubs} = splineCurve(points, axis, reach);
   const out: Point[] = stubs[0] ? [[...points[0]] as Point] : [];
   out.push([...segments[0][0]] as Point);
   for (const segment of segments)
-    for (let k = 1; k <= samples; k++) out.push(cubicAt(segment, k / samples));
+    out.push(
+      ...sampleSegment(segment, sampleCount(segment, samples, SAMPLE_STEP)),
+    );
   if (stubs[1]) out.push([...points[last]] as Point);
   return out;
+}
+
+/** A node a spline keeps clear of: its center, and how far it reaches each way. */
+export interface SplineObstacle {
+  x: number;
+  y: number;
+  /** Its half width; a circle's radius. */
+  dx: number;
+  /** Its half height. */
+  dy: number;
+  /** Whether it is a circle (else a box). */
+  round: boolean;
+}
+
+/** How far a spline keeps from the nodes it passes, in pixels. */
+export const SPLINE_CLEARANCE = 4;
+
+/** Whether a point lies within `margin` of an obstacle. */
+function hits(o: SplineObstacle, [x, y]: Point, margin: number): boolean {
+  if (o.round) return Math.hypot(x - o.x, y - o.y) < o.dx + margin;
+  return Math.abs(x - o.x) < o.dx + margin && Math.abs(y - o.y) < o.dy + margin;
+}
+
+/**
+    The bends a layered link's spline needs (see `layerSplinePoints`): its
+    ends, and only those of its virtual nodes that steer it clear of the
+    `obstacles`. Starting from one curve between its ends, each stretch of
+    the curve that comes within `margin` of an obstacle takes back the
+    virtual node between its bends nearest the hit along the layers, and
+    the curve is fitted again, until it clears them all or keeps every
+    bend.
+    @param points The bends, from the source's center to the target's.
+    @param axis The axis the layers spread across.
+    @param obstacles The nodes to keep clear of (not the link's own).
+    @param reach How far each end's node reaches along the layers'
+    direction.
+    @param margin How far to keep from each obstacle.
+*/
+export function splineBends(
+  points: readonly Point[],
+  axis: "x" | "y",
+  obstacles: readonly SplineObstacle[],
+  reach: {source?: number; target?: number} = {},
+  margin = SPLINE_CLEARANCE,
+): Point[] {
+  const last = points.length - 1;
+  if (last < 2) return points.map(p => [...p] as Point);
+  const along = axis === "x" ? 1 : 0;
+  let kept = [0, last];
+  for (let round = 0; round < last; round++) {
+    const {segments} = splineCurve(
+      kept.map(k => points[k]),
+      axis,
+      reach,
+    );
+    const added: number[] = [];
+    segments.forEach((segment, s) => {
+      const [from, to] = [kept[s], kept[s + 1]];
+      if (to - from < 2) return;
+      const hit = sampleSegment(
+        segment,
+        sampleCount(segment, SPLINE_SAMPLES, margin),
+      ).find(p => obstacles.some(o => hits(o, p, margin)));
+      if (!hit) return;
+      let best = from + 1;
+      for (let k = from + 2; k < to; k++)
+        if (
+          Math.abs(points[k][along] - hit[along]) <
+          Math.abs(points[best][along] - hit[along])
+        )
+          best = k;
+      added.push(best);
+    });
+    if (!added.length) break;
+    kept = [...kept, ...added].sort((a, b) => a - b);
+  }
+  return kept.map(k => [...points[k]] as Point);
 }
 
 /**

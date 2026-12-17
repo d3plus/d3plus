@@ -2694,8 +2694,9 @@ export interface D3plusConfig {
       `multiParent`: how links are drawn through the layers. `"spline"`
       (the default) draws each link as one smooth curve that leaves and
       meets its nodes square to their layers: an S-curve between
-      neighboring layers, and through the layers a long link passes
-      without straightening at each one. `"orthogonal"` routes links like
+      neighboring layers, and one sweep past the layers a long link
+      passes, bending only where it has to steer around a node in its
+      way. `"orthogonal"` routes links like
       a flowchart's or an org chart's: straight out of one node, across in
       the gap between layers on rounded corners, and straight into the
       other, links out of one node sharing a stem that splits in the gap
@@ -2703,7 +2704,8 @@ export interface D3plusConfig {
       arrowhead is drawn once, sized for its widest link, and hovering a
       shared stretch lights every link on it, its tooltip titled by the
       node and listing the links, a click focusing them all. `"step"`
-      routes links the same way on square corners, and a Tree's labels
+      routes links the same way on square corners, its tracks packed
+      closer, and a Tree's labels
       draw over a halo of the background under either routed style.
       `"straight"` draws
       straight lines, bending only in the layers a long link passes. Under

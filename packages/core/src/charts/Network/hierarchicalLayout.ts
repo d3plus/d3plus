@@ -19,8 +19,10 @@ import {
   isRoutedStyle,
   layerSplinePoints,
   linkStyleOf,
+  splineBends,
   straightLinkPoints,
 } from "../features/layeredLinkStyles.js";
+import type {SplineObstacle} from "../features/layeredLinkStyles.js";
 import {makeStemDatum, sharedStretches, trimPieces} from "./stemHover.js";
 import type {HalfBox, NetworkStem} from "./stemHover.js";
 import type {LayerDirection, LayeredLayout} from "../features/layeredLayout.js";
@@ -149,6 +151,12 @@ function nodeBox(n: GraphNode): HalfBox {
   };
 }
 
+/** A node as an obstacle a spline keeps clear of (see `splineBends`). */
+const splineObstacle = (n: GraphNode): SplineObstacle => ({
+  ...nodeBox(n),
+  round: n.shape !== "Rect",
+});
+
 /** How far a node reaches from its center along `axis`'s other axis. */
 function nodeReach(n: GraphNode, axis: "x" | "y"): number {
   if (n.shape === "Rect")
@@ -189,8 +197,9 @@ const drawnBends = (l: GraphLink, points: readonly Point[]): Point[] => [
 /**
     Draws the drawn links among `bends` from their nodes' centers where
     they are drawn, as `linkStyle` sets, and gives each its `points`. A
-    `"spline"` link curves through its bends from its nodes' outlines, or
-    its arrowheads' bases (see `layerSplinePoints`), and
+    `"spline"` link curves from its nodes' outlines, or its arrowheads'
+    bases, through only the bends that keep it clear of `nodes` (see
+    `splineBends` and `layerSplinePoints`), and
     a `"straight"` one joins them (see `straightLinkPoints`), each drawn
     on its own. An `"orthogonal"` or `"step"` link is routed (see
     `routeLayeredEdges`), and takes its label's place (`labelAt`) and the
@@ -199,11 +208,16 @@ const drawnBends = (l: GraphLink, points: readonly Point[]): Point[] => [
     @param v The Network.
     @param bends Each laid-out link's bends, in pixels.
     @param drawn The links drawn.
+    @param nodes The nodes drawn, which splines keep clear of (by default,
+    the drawn links' ends).
 */
 export function routeHierarchicalLinks(
   v: VizInstance,
   bends: ReadonlyMap<GraphLink, Point[]>,
   drawn: readonly GraphLink[],
+  nodes: readonly GraphNode[] = [
+    ...new Set(drawn.flatMap(l => [l.source, l.target])),
+  ],
 ): void {
   const direction = layoutDirectionOf(v.schema.layoutDirection);
   const axis = direction === "down" || direction === "up" ? "x" : "y";
@@ -211,16 +225,29 @@ export function routeHierarchicalLinks(
   const shown = new Set(drawn);
   const links = [...bends].filter(([l]) => shown.has(l));
   if (!isRoutedStyle(style)) {
+    const obstacles = nodes.map(n => ({id: n.id, ...splineObstacle(n)}));
     for (const [l, points] of links) {
       const line = drawnBends(l, points);
       const heads = splineHeads(v, l);
+      const reach = {
+        source: nodeReach(l.source, axis) + heads.source,
+        target: nodeReach(l.target, axis) + heads.target,
+      };
       l.points =
         style === "straight"
           ? straightLinkPoints(line)
-          : layerSplinePoints(line, axis, {
-              source: nodeReach(l.source, axis) + heads.source,
-              target: nodeReach(l.target, axis) + heads.target,
-            });
+          : layerSplinePoints(
+              splineBends(
+                line,
+                axis,
+                obstacles.filter(
+                  o => o.id !== l.source.id && o.id !== l.target.id,
+                ),
+                reach,
+              ),
+              axis,
+              reach,
+            );
       l.labelAt = undefined;
       l.stems = undefined;
     }

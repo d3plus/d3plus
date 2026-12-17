@@ -269,6 +269,40 @@ it("linkStyle: spline by default, each link curved on its own", () => {
   }
 });
 
+it("linkStyle: a spline sweeps past the bends no node needs", () => {
+  const node = (id, x, y) => ({id, x, y, r: 5, shape: "Circle"});
+  const [a, d] = [node("a", 0, 0), node("d", 100, 300)];
+  const ad = {source: a, target: d};
+  const bends = new Map([
+    [
+      ad,
+      [
+        [0, 0],
+        [50, 100],
+        [50, 200],
+        [100, 300],
+      ],
+    ],
+  ]);
+  const v = {schema: {layoutDirection: "down", linkStyle: "spline"}, ctx: {}};
+  const away = (points, n) =>
+    Math.min(...points.map(([x, y]) => Math.hypot(x - n.x, y - n.y)));
+  // Nothing in the way: one curve, through its middle.
+  routeHierarchicalLinks(v, bends, [ad], [a, d]);
+  assert.ok(away(ad.points, {x: 50, y: 150}) < 5, JSON.stringify(ad.points));
+  // A node in the next layer, where that curve crosses it: the curve
+  // keeps the bend that steers around it.
+  const x = {...node("x", 20, 100), r: 10};
+  assert.ok(away(ad.points, x) < x.r);
+  routeHierarchicalLinks(v, bends, [ad], [a, d, x]);
+  assert.ok(away(ad.points, x) >= x.r, JSON.stringify(ad.points));
+  assert.ok(away(ad.points, {x: 50, y: 100}) < 1e-9);
+  // Straight links keep every bend.
+  v.schema.linkStyle = "straight";
+  routeHierarchicalLinks(v, bends, [ad], [a, d]);
+  assert.deepStrictEqual(ad.points, bends.get(ad));
+});
+
 it("linkStyle: straight, step, and orthogonal", () => {
   const {byId, links: straight} = layout({linkStyle: "straight"});
   const ab = straight.find(l => l.source.id === "a" && l.target.id === "b");

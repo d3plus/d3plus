@@ -559,14 +559,15 @@ export const networkDef: ChartDefinition = {
         How links are drawn when `layout` is `"hierarchical"`. `"spline"`
         (the default) draws each link as one smooth curve that leaves its
         source and meets its target square to the layers, an S-curve
-        between neighboring layers. `"orthogonal"` routes them like a
+        between neighboring layers, and a long link sweeps past the layers
+        between, bending only to steer around a node. `"orthogonal"` routes them like a
         flowchart's: straight out of the source, across in the gaps
         between layers on rounded corners, and straight into the target,
         links out of one node sharing a stem that splits in the gap and
         links into one node joining one stem with one arrowhead; hovering
         a shared stretch lights every link on it, and its tooltip lists
-        them. `"step"` routes them the same way on square corners.
-        `"straight"` draws straight lines, bending only in the layers a
+        them. `"step"` routes them the same way on square corners, its
+        tracks packed closer. `"straight"` draws straight lines, bending only in the layers a
         link passes. The other layouts ignore it.
         @type {"spline" | "orthogonal" | "step" | "straight"}
     */
