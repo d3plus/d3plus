@@ -9,6 +9,7 @@ import {textWidth} from "@d3plus/dom";
 import type {SceneNode, Transform} from "@d3plus/render";
 
 import {parseDash} from "../../shapes/Shape.js";
+import {chartBounds} from "../features/chartGeometry.js";
 import {mapBox, mapper, ownBoxes} from "../features/sceneBounds.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type {AxisHoverBadge, AxisHoverState} from "./axisHover.js";
@@ -151,6 +152,42 @@ export function badgeBox(
     y: at - height / 2,
     width,
     height,
+  };
+}
+
+/**
+    The chart area in chart content space: the room a badge stays inside.
+    Null before the chart has laid out.
+    @param viz The Plot, with the hovered panel's state in place.
+*/
+export function badgeBounds(viz: VizInstance): BadgeBox | null {
+  if (!viz._margin) return null;
+  const {width, height} = chartBounds(viz);
+  const origin = viz._chartTransform;
+  return {
+    x: viz._margin.left - (origin?.x ?? 0),
+    y: viz._margin.top - (origin?.y ?? 0),
+    width,
+    height,
+  };
+}
+
+/**
+    `box` moved the least it takes to lie inside `bounds` each way, so a
+    badge wider or taller than the room its axis claimed slides over the
+    plot instead of past the chart's edge. A box larger than `bounds` lines
+    up with its start.
+    @param box The badge's box.
+    @param bounds The room it stays inside (see `badgeBounds`).
+*/
+export function clampBox(box: BadgeBox, bounds: BadgeBox | null): BadgeBox {
+  if (!bounds) return box;
+  const fit = (start: number, size: number, low: number, span: number) =>
+    Math.max(low, Math.min(start, low + span - size));
+  return {
+    ...box,
+    x: fit(box.x, box.width, bounds.x, bounds.width),
+    y: fit(box.y, box.height, bounds.y, bounds.height),
   };
 }
 
@@ -375,7 +412,7 @@ function guideNodes(
 
 /**
     One axis's badge: a filled box with the value centered in it, covering
-    the axis's own label for that value.
+    the axis's own label for that value, and kept inside the chart area.
 */
 function badgeNode(
   viz: VizInstance,
@@ -398,16 +435,19 @@ function badgeNode(
     "font-size": size,
     "font-weight": weight,
   });
-  const box = coverLabel(
-    badgeBox(
-      badge.axis,
-      badge.at,
-      {width: width + pad * 2, height: size + pad * 2},
-      edges,
-      axisLacksLabels(nodes, badge.axis),
+  const box = clampBox(
+    coverLabel(
+      badgeBox(
+        badge.axis,
+        badge.at,
+        {width: width + pad * 2, height: size + pad * 2},
+        edges,
+        axisLacksLabels(nodes, badge.axis),
+      ),
+      tickLabelBox(nodes, badge.axis, badge.value),
+      pad,
     ),
-    tickLabelBox(nodes, badge.axis, badge.value),
-    pad,
+    badgeBounds(viz),
   );
   const key = `plot-axis-hover-badge-${badge.axis}`;
   return inert({
