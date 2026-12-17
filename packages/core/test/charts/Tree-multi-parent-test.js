@@ -258,6 +258,13 @@ it("Tree: orthogonal routes a shared node's links square to its level", () => {
     return [x + d.x, y + d.y];
   };
   assert.deepStrictEqual(end(fan[0]), end(fan[1]));
+  // Routed links run through the labels on their stems, which take a halo.
+  assert.strictEqual(chart.ctx.treeLabelHalo, true);
+  for (const multiParent of [true, false])
+    assert.strictEqual(
+      layout({multiParent, linkStyle: "step"}).chart.ctx.treeLabelHalo,
+      true,
+    );
 });
 
 /** The path's points, its `M`/`L` commands' coordinates. */
@@ -303,7 +310,7 @@ it("Tree: linkStyle spline (the default) draws every link as an S-curve", () => 
             : `M-4,0C${(px + 2) / 2},0 ${(px + 2) / 2},${py} ${px + 6},${py}`;
         assert.strictEqual(chart.ctx.linkD(d, reach), expected);
       }
-      assert.strictEqual(chart.ctx.treeLabelHalo, multiParent);
+      assert.strictEqual(chart.ctx.treeLabelHalo, false, "no halo");
     }
 });
 
@@ -315,7 +322,7 @@ it("Tree: linkStyle straight draws a line to the parent's center", () => {
         chart.ctx.linkD(d, {child: 3, parent: 4}),
         straightTreeLinkD(d, {child: 3, parent: 4}),
       );
-    assert.strictEqual(chart.ctx.treeLabelHalo, multiParent);
+    assert.strictEqual(chart.ctx.treeLabelHalo, false, "no halo");
   }
 });
 

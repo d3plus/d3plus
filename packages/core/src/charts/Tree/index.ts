@@ -77,8 +77,7 @@ export const treeDef: DataDrivenChartDefinition = {
         in layers that keep the links crossing as little as they can, the
         layered layout of Network's `layout: "hierarchical"`
         (`"vertical"` runs down, `"horizontal"` runs right), each link
-        drawn as `linkStyle` sets, and the labels draw over a halo where
-        links cross them. Not used by `"radial"`. Defaults to `false`,
+        drawn as `linkStyle` sets. Not used by `"radial"`. Defaults to `false`,
         which draws the value once under each parent.
     */
     {key: "multiParent", default: false, coerce: v => v === true},
@@ -90,9 +89,10 @@ export const treeDef: DataDrivenChartDefinition = {
         out of the parent, across between the levels on rounded corners,
         and straight into the child, a parent's links sharing one stem
         and, with `multiParent`, a child's parents joining one stem into
-        it. `"step"` routes them the same way on square corners.
-        `"straight"` draws a straight line from parent to child. The
-        `"radial"` orient ignores it.
+        it. `"step"` routes them the same way on square corners. Routed
+        links run through the labels on their stems, which draw over a
+        halo of the background. `"straight"` draws a straight line from
+        parent to child. The `"radial"` orient ignores it.
         @type {"spline" | "orthogonal" | "step" | "straight"}
     */
     {key: "linkStyle", default: "spline"},

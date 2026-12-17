@@ -2703,7 +2703,9 @@ export interface D3plusConfig {
       arrowhead is drawn once, sized for its widest link, and hovering a
       shared stretch lights every link on it, its tooltip titled by the
       node and listing the links, a click focusing them all. `"step"`
-      routes links the same way on square corners. `"straight"` draws
+      routes links the same way on square corners, and a Tree's labels
+      draw over a halo of the background under either routed style.
+      `"straight"` draws
       straight lines, bending only in the layers a long link passes. Under
       `"spline"` and `"straight"`, each link draws, lights, and focuses on
       its own. Network's other layouts and the `"radial"` Tree ignore it.

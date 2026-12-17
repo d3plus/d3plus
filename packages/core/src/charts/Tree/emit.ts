@@ -264,8 +264,7 @@ export const treeEmit: ChartEmit = pairLabels(({viz}) => {
         ...chartShapeConfig.labelConfig,
       },
     });
-    // A shared node's links run through and under labels, which draw
-    // over a halo.
+    // Routed links run through and under labels, which draw over a halo.
     out.push(
       ...(viz.ctx.treeLabelHalo
         ? textHalo(labelNodes, chartBackground(viz), text =>

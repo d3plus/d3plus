@@ -6,7 +6,8 @@ import {render} from "~test/browser/render.js";
     A Tree with an id under more than one parent, in real Chromium on both
     renderers: with `multiParent`, the shared node drawn once with a link
     from each parent (an S-curve, or routed square through the levels with
-    `linkStyle: "orthogonal"`), every scene key unique, and the shared
+    `linkStyle: "orthogonal"`, its labels over a halo), every scene key
+    unique, and the shared
     node's tooltip and accessible name read as its own; without it, drawn
     under each parent.
 */
@@ -95,10 +96,11 @@ for (const renderer of ["svg", "canvas"])
       assert.ok(drawn.linkDs.every(d => /C/.test(d)));
       assert.deepStrictEqual(routed.links, drawn.links);
       assert.ok(routed.linkDs.every(d => /L/.test(d) && !/C/.test(d)));
+      // Routed, labels draw over a halo of the background, so the stems
+      // that run through them break behind them; curved, they don't.
+      assert.ok(routed.labels.length >= 9, `${routed.labels.length} labels`);
       assert.ok(routed.labels.every(l => l.halo && l.stroke));
-      // Labels draw over a halo of the background, so links break behind them.
-      assert.ok(drawn.labels.length >= 9, `${drawn.labels.length} labels`);
-      assert.ok(drawn.labels.every(l => l.halo && l.stroke));
+      assert.ok(drawn.labels.every(l => !l.halo));
       assert.strictEqual(drawn.aria, "app.");
       assert.strictEqual(drawn.title, "app");
     });
@@ -129,6 +131,10 @@ for (const renderer of ["svg", "canvas"])
     });
     assert.deepStrictEqual(routed.links, drawn.links);
     assert.ok(routed.linkDs.every(d => /L/.test(d) && !/C/.test(d)));
+    assert.ok(
+      routed.labels.every(l => l.halo && l.stroke),
+      "halos",
+    );
     const straight = await render(body, draw, {
       renderer,
       orient: "vertical",
@@ -136,14 +142,23 @@ for (const renderer of ["svg", "canvas"])
       linkStyle: "straight",
     });
     assert.ok(straight.linkDs.every(d => /^M[^L]+L[^L]+$/.test(d)));
+    assert.ok(
+      straight.labels.every(l => !l.halo),
+      "no halos",
+    );
   });
 
 for (const renderer of ["svg", "canvas"])
   it(`Tree multiple parents (${renderer}): label halos follow the theme`, async () => {
-    const light = await render(body, draw, {renderer, orient: "vertical"});
+    const light = await render(body, draw, {
+      renderer,
+      orient: "vertical",
+      linkStyle: "orthogonal",
+    });
     const dark = await render(body, draw, {
       renderer,
       orient: "vertical",
+      linkStyle: "orthogonal",
       theme: "dark",
     });
     assert.ok(dark.labels.every(l => l.halo));

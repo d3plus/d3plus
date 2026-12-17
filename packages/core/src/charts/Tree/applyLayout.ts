@@ -446,8 +446,8 @@ function publishTreeCtx(
 
   viz.ctx.linksData = linksData;
   viz.ctx.linkD = linkD;
-  // A shared node's links cross the labels between it and its parents.
-  viz.ctx.treeLabelHalo = !!shared;
+  // Routed links run straight through the labels on their stems.
+  viz.ctx.treeLabelHalo = !!routes;
   publishShapeGroups(viz, treeData, shapeConfig);
 }
 
