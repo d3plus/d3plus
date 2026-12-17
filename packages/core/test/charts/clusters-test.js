@@ -28,6 +28,7 @@ import {
   prepareClusters,
 } from "../../internal.ts";
 import {backgroundInk} from "../../src/charts/viz/backgroundInk.ts";
+import {applyInteractionOpacity} from "../../src/charts/viz/interactionOpacity.ts";
 import {translateLocale} from "@d3plus/locales";
 
 useJsdom();
@@ -696,4 +697,57 @@ it("emitClusterLabels / networkClusterLabels — inert text in the chart's ink o
     assert.strictEqual(t.font.size, CLUSTER_LABEL_DEFAULTS.fontMax);
   }
   assert.deepStrictEqual(emitClusterLabels(viz, []), []);
+});
+
+it("emitClusterLabels — a name fades once none of its cluster's nodes stays lit", () => {
+  const viz = clustered();
+  const nodes = laidOut().map((n, i) => ({...n, data: {id: n.id}, i}));
+  const labels = layoutClusterLabels(viz, nodes, []);
+  assert.deepStrictEqual(
+    labels[0].rows.map(r => r.row.id),
+    ["a0", "a1", "a2", "a3", "a4"],
+    "each name holds its cluster's rows",
+  );
+  const scene = emitClusterLabels(viz, labels);
+  assert.deepStrictEqual(
+    scene
+      .find(n => n.type === "text" && n.lines[0].text === "Beta cluster")
+      .fadeWith.map(r => r.row.id),
+    ["b0", "b1", "b2", "b3", "b4"],
+  );
+  // A node of each cluster, drawn with the names.
+  const mark = (n, i) => ({
+    type: "circle",
+    key: n.id,
+    cx: n.x,
+    cy: n.y,
+    r: n.r,
+    datum: {__d3plus__: true, data: n.data, i},
+    paint: {fill: "#4c6ef5"},
+  });
+  const drawn = [...scene, mark(nodes[0], 0), mark(nodes[5], 5)];
+  /** Each name's paint and each node's, under `config`. */
+  const paints = config => {
+    const out = applyInteractionOpacity(drawn, Object.assign(viz, config));
+    const text = name =>
+      out.find(n => n.type === "text" && n.lines[0].text === name).paint;
+    return {
+      alpha: text("Alpha cluster"),
+      beta: text("Beta cluster"),
+      a: out.find(n => n.key === "a0").paint,
+      b: out.find(n => n.key === "b0").paint,
+    };
+  };
+  const base = scene.find(n => n.type === "text").paint;
+  const active = paints({_active: d => d.id === "a2"});
+  assert.strictEqual(active.alpha.opacity, base.opacity, "lit");
+  assert.ok(active.b.opacity < 1, "the other cluster's node fades");
+  assert.strictEqual(active.beta.opacity, active.b.opacity, "as its nodes do");
+  const hover = paints({_active: undefined, _hover: d => d.id === "b4"});
+  assert.strictEqual(hover.beta.opacity, base.opacity, "lit");
+  assert.ok(hover.a.opacity < 1);
+  assert.strictEqual(hover.alpha.opacity, hover.a.opacity);
+  const highlight = paints({_hover: undefined, _highlight: d => d.id === "a0"});
+  assert.strictEqual(highlight.alpha.fill, base.fill, "keeps its ink");
+  assert.notStrictEqual(highlight.beta.fill, base.fill, "grayed");
 });
