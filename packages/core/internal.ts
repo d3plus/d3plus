@@ -428,7 +428,10 @@ export {
   applySunburstLayout,
   sunburstFocus,
 } from "./src/charts/Sunburst/applyLayout.js";
-export {applyTreeLayout} from "./src/charts/Tree/applyLayout.js";
+export {
+  applyTreeLayout,
+  straightTreeLinkD,
+} from "./src/charts/Tree/applyLayout.js";
 export {nodeHeights, rootDistances} from "./src/charts/Tree/nodeHeight.js";
 export type {HeightNode, NodeHeightInfo} from "./src/charts/Tree/nodeHeight.js";
 export {
@@ -4124,6 +4127,18 @@ export type {
   RoutedEdge,
   StraightRun,
 } from "./src/charts/features/orthogonalRoutes.js";
+export {
+  isRoutedStyle,
+  layerSplinePoints,
+  layerSplineSegments,
+  LINK_STYLES,
+  linkStyleOf,
+  straightLinkPoints,
+} from "./src/charts/features/layeredLinkStyles.js";
+export type {
+  CubicSegment,
+  LinkStyle,
+} from "./src/charts/features/layeredLinkStyles.js";
 export {
   assignTracks,
   JOG_MIN,

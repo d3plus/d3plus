@@ -200,7 +200,10 @@ it("placeLayeredNodes: a dropped node on its layer, its links following", () => 
 
 it("routeHierarchicalLinks: routes from the nodes' centers, each run square", () => {
   for (const layoutDirection of ["down", "up", "right", "left"]) {
-    const {byId, links: laid} = layout({layoutDirection});
+    const {byId, links: laid} = layout({
+      layoutDirection,
+      linkStyle: "orthogonal",
+    });
     const vertical = layoutDirection === "down" || layoutDirection === "up";
     for (const l of laid.filter(l => l.points)) {
       const [s, t] = [byId[l.source.id], byId[l.target.id]];
@@ -215,7 +218,7 @@ it("routeHierarchicalLinks: routes from the nodes' centers, each run square", ()
     }
   }
   // Only the drawn links are routed.
-  const {chart, links: laid} = layout();
+  const {chart, links: laid} = layout({linkStyle: "orthogonal"});
   const ab = laid.find(l => l.source.id === "a" && l.target.id === "b");
   const before = ab.points;
   const bends = new Map([
@@ -233,6 +236,71 @@ it("routeHierarchicalLinks: routes from the nodes' centers, each run square", ()
   assert.notStrictEqual(ab.points, before);
   assert.deepStrictEqual(ab.points[0], [ab.source.x, ab.source.y]);
   assert.deepStrictEqual(ab.points.at(-1), [ab.target.x, ab.target.y]);
+});
+
+/** Whether a polyline turns only square, every segment along an axis. */
+const square = points =>
+  points
+    .slice(1)
+    .every(
+      ([x, y], k) =>
+        Math.abs(x - points[k][0]) < 1e-6 || Math.abs(y - points[k][1]) < 1e-6,
+    );
+
+it("linkStyle: spline by default, each link curved on its own", () => {
+  assert.strictEqual(new Network().linkStyle(), "spline");
+  for (const layoutDirection of ["down", "right"]) {
+    const vertical = layoutDirection === "down";
+    const {chart, byId, links: laid} = layout({layoutDirection});
+    assert.strictEqual(chart.ctx.networkStems, undefined);
+    for (const l of laid.filter(l => l.points)) {
+      const [s, t] = [byId[l.source.id], byId[l.target.id]];
+      assert.deepStrictEqual(l.points[0], [s.x, s.y]);
+      assert.deepStrictEqual(l.points.at(-1), [t.x, t.y]);
+      assert.strictEqual(l.stems, undefined);
+      assert.strictEqual(l.labelAt, undefined);
+      // It leaves and meets its nodes square to their layers, then curves.
+      const across = vertical ? 0 : 1;
+      assert.strictEqual(l.points[1][across], s[vertical ? "x" : "y"]);
+      assert.strictEqual(l.points.at(-2)[across], t[vertical ? "x" : "y"]);
+      if (s[vertical ? "x" : "y"] !== t[vertical ? "x" : "y"])
+        assert.ok(!square(l.points), `${l.source.id}-${l.target.id} curves`);
+    }
+  }
+});
+
+it("linkStyle: straight, step, and orthogonal", () => {
+  const {byId, links: straight} = layout({linkStyle: "straight"});
+  const ab = straight.find(l => l.source.id === "a" && l.target.id === "b");
+  // Neighboring layers: one straight line, center to center.
+  assert.deepStrictEqual(ab.points, [
+    [byId.a.x, byId.a.y],
+    [byId.b.x, byId.b.y],
+  ]);
+  assert.ok(straight.every(l => !l.stems && !l.labelAt));
+  // step: square corners, sharing stems; orthogonal rounds them.
+  const step = layout({linkStyle: "step"});
+  const round = layout({linkStyle: "orthogonal"});
+  for (const l of step.links.filter(l => l.points)) {
+    assert.ok(square(l.points), JSON.stringify(l.points));
+    assert.ok(l.stems && l.labelAt);
+  }
+  assert.ok(round.links.some(l => l.points && !square(l.points)));
+  assert.ok(step.chart.ctx.networkStems.length > 0);
+  // An unknown style is a spline.
+  const odd = layout({linkStyle: "wavy"});
+  const oddAb = odd.links.find(l => l.source.id === "a" && l.target.id === "b");
+  assert.ok(oddAb.points.length > 10 && !oddAb.stems);
+});
+
+it("linkStyle: ignored by the force and circle layouts", () => {
+  for (const kind of ["force", "circle"])
+    for (const linkStyle of ["spline", "orthogonal", "straight"]) {
+      const {links: laid} = layout({layout: kind, linkStyle});
+      const ab = laid.find(l => l.source.id === "a" && l.target.id === "b");
+      assert.ok(!ab.stems && !ab.labelAt, `${kind} ${linkStyle}`);
+      if (kind === "force") assert.strictEqual(ab.points, undefined);
+    }
 });
 
 it("nudgeNetworkNode and unpinNetworkNode: along the layer, then home", () => {

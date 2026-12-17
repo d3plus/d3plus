@@ -180,6 +180,7 @@ function laidOut(config = {}) {
       {source: "c", target: "e", w: 1},
     ],
     layout: "hierarchical",
+    linkStyle: "orthogonal",
     height: 400,
     width: 600,
     ...config,
@@ -219,8 +220,17 @@ it("routeHierarchicalLinks: keeps the stretches links share, clear of their node
       s => s.links.every(l => l.target.id === "e") && s.links.length === 2,
     ),
   );
-  // Other layouts keep none.
+  // Other layouts keep none, and neither do links drawn on their own.
   assert.strictEqual(laidOut({layout: "force"}).ctx.networkStems, undefined);
+  assert.strictEqual(
+    laidOut({linkStyle: "spline"}).ctx.networkStems,
+    undefined,
+  );
+  assert.strictEqual(
+    laidOut({linkStyle: "straight"}).ctx.networkStems,
+    undefined,
+  );
+  assert.ok(laidOut({linkStyle: "step"}).ctx.networkStems.length > 0);
 });
 
 it("stemHighlight: the stretch's links and their ends", () => {

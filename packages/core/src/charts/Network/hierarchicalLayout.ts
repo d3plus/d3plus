@@ -1,8 +1,10 @@
 /**
     Network's `layout: "hierarchical"`: the nodes in layers along the links'
     direction (see `layeredLayout`), the first layer at the side
-    `layoutDirection` names, and each link routed like a flowchart's (see
-    `routeLayeredEdges`): straight out of its source, across in the gaps
+    `layoutDirection` names, and each link drawn through the layers
+    between its ends as `linkStyle` sets: a smooth spline (the default),
+    straight segments, or routed like a flowchart's (see
+    `routeLayeredEdges`), straight out of its source, across in the gaps
     between layers, and straight into its target.
 */
 
@@ -13,9 +15,18 @@ import {
   orientLayerPoint,
 } from "../features/layeredLayout.js";
 import {routeLayeredEdges} from "../features/orthogonalRoutes.js";
+import {
+  isRoutedStyle,
+  layerSplinePoints,
+  linkStyleOf,
+  straightLinkPoints,
+} from "../features/layeredLinkStyles.js";
 import {makeStemDatum, sharedStretches, trimPieces} from "./stemHover.js";
 import type {HalfBox, NetworkStem} from "./stemHover.js";
 import type {LayerDirection, LayeredLayout} from "../features/layeredLayout.js";
+import {edgeArrowTrims} from "../features/edgeArrows.js";
+import type {ArrowValue} from "../features/edgeArrows.js";
+import {linkMeta} from "../features/linkInteraction.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type {GraphLink, GraphNode} from "./graph.js";
 
@@ -146,10 +157,45 @@ function nodeReach(n: GraphNode, axis: "x" | "y"): number {
 }
 
 /**
-    Routes the drawn links among `bends` (see `routeLayeredEdges`), from
-    their nodes' centers where they are drawn, and gives each its `points`,
-    its label's place (`labelAt`), and the stems it shares (`stems`). The
-    stretches several links share are kept on `v.ctx.networkStems`.
+    How far each end's arrowhead reaches past its node, with the pixel
+    between its tip and the node: 0 at an end with no head.
+*/
+function splineHeads(
+  v: VizInstance,
+  l: GraphLink,
+): {source: number; target: number} {
+  const meta = l.datum && linkMeta(l.datum);
+  if (!l.datum || !meta) return {source: 0, target: 0};
+  const {ends, size} = edgeArrowTrims({
+    arrows: v.schema.arrows as ArrowValue,
+    arrowSize: v.schema.arrowSize,
+    strokeWidth: l.size,
+    datum: l.datum,
+    i: meta.index,
+  });
+  return {
+    source: ends.source ? size + 1 : 0,
+    target: ends.target ? size + 1 : 0,
+  };
+}
+
+/** A laid-out link's bends, its ends at its nodes' centers where they are drawn. */
+const drawnBends = (l: GraphLink, points: readonly Point[]): Point[] => [
+  [l.source.x ?? 0, l.source.y ?? 0],
+  ...points.slice(1, -1),
+  [l.target.x ?? 0, l.target.y ?? 0],
+];
+
+/**
+    Draws the drawn links among `bends` from their nodes' centers where
+    they are drawn, as `linkStyle` sets, and gives each its `points`. A
+    `"spline"` link curves through its bends from its nodes' outlines, or
+    its arrowheads' bases (see `layerSplinePoints`), and
+    a `"straight"` one joins them (see `straightLinkPoints`), each drawn
+    on its own. An `"orthogonal"` or `"step"` link is routed (see
+    `routeLayeredEdges`), and takes its label's place (`labelAt`) and the
+    stems it shares (`stems`); the stretches several links share are kept
+    on `v.ctx.networkStems`.
     @param v The Network.
     @param bends Each laid-out link's bends, in pixels.
     @param drawn The links drawn.
@@ -161,21 +207,36 @@ export function routeHierarchicalLinks(
 ): void {
   const direction = layoutDirectionOf(v.schema.layoutDirection);
   const axis = direction === "down" || direction === "up" ? "x" : "y";
+  const style = linkStyleOf(v.schema.linkStyle);
   const shown = new Set(drawn);
   const links = [...bends].filter(([l]) => shown.has(l));
+  if (!isRoutedStyle(style)) {
+    for (const [l, points] of links) {
+      const line = drawnBends(l, points);
+      const heads = splineHeads(v, l);
+      l.points =
+        style === "straight"
+          ? straightLinkPoints(line)
+          : layerSplinePoints(line, axis, {
+              source: nodeReach(l.source, axis) + heads.source,
+              target: nodeReach(l.target, axis) + heads.target,
+            });
+      l.labelAt = undefined;
+      l.stems = undefined;
+    }
+    return;
+  }
   const routes = routeLayeredEdges(
     links.map(([l, points]) => ({
-      points: [
-        [l.source.x ?? 0, l.source.y ?? 0],
-        ...points.slice(1, -1),
-        [l.target.x ?? 0, l.target.y ?? 0],
-      ],
+      points: drawnBends(l, points),
       source: l.source.id,
       target: l.target.id,
       sourceReach: nodeReach(l.source, axis),
       targetReach: nodeReach(l.target, axis),
     })),
     axis,
+    undefined,
+    style === "step",
   );
   links.forEach(([l], k) => {
     l.points = routes[k].points;

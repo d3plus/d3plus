@@ -535,18 +535,16 @@ export const networkDef: ChartDefinition = {
         the bowed ones. `"hierarchical"` places them in layers along the
         links' direction, from each link's `source` to its `target`, the
         first layer at the side `layoutDirection` names: each link leaves
-        its source and enters its target straight along the layers,
-        turning across in the gaps between them on rounded corners, links
-        out of one node share a stem that splits in the gap, links into
-        one node join one stem with one arrowhead, links that close a
+        its source and enters its target square to the layers, drawn as
+        `linkStyle` sets (a smooth curve by default), links that close a
         cycle run back against the flow, links that span several layers
-        run straight through the layers between, the order within each
-        layer keeps links from crossing where it can, and unlinked parts
-        of the network sit side by side, nodes with no links in rows after
-        the last layer. A node drags along its layer only and stays where
-        it is dropped, its links routed again as it moves, `linkBundle` is
-        ignored, and clusters color the nodes without naming them on the
-        chart.
+        pass through the layers between clear of their nodes, the order
+        within each layer keeps links from crossing where it can, and
+        unlinked parts of the network sit side by side, nodes with no
+        links in rows after the last layer. A node drags along its layer
+        only and stays where it is dropped, its links drawn again as it
+        moves, `linkBundle` is ignored, and clusters color the nodes
+        without naming them on the chart.
         @type {"force" | "circle" | "hierarchical"}
     */
     {key: "layout", default: "force"},
@@ -557,6 +555,22 @@ export const networkDef: ChartDefinition = {
         @type {"down" | "up" | "right" | "left"}
     */
     {key: "layoutDirection", default: "down"},
+    /**
+        How links are drawn when `layout` is `"hierarchical"`. `"spline"`
+        (the default) draws each link as one smooth curve that leaves its
+        source and meets its target square to the layers, an S-curve
+        between neighboring layers. `"orthogonal"` routes them like a
+        flowchart's: straight out of the source, across in the gaps
+        between layers on rounded corners, and straight into the target,
+        links out of one node sharing a stem that splits in the gap and
+        links into one node joining one stem with one arrowhead; hovering
+        a shared stretch lights every link on it, and its tooltip lists
+        them. `"step"` routes them the same way on square corners.
+        `"straight"` draws straight lines, bending only in the layers a
+        link passes. The other layouts ignore it.
+        @type {"spline" | "orthogonal" | "step" | "straight"}
+    */
+    {key: "linkStyle", default: "spline"},
     /**
         How far links bow in toward the center when `layout` is
         `"circle"`, from `0` (straight lines) to `1` (each link curves

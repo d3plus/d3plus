@@ -336,6 +336,29 @@ it("routeLayeredEdges: a fan-out shares its stem, then splits in the gap", () =>
   assert.ok(close(a.label.angle, Math.PI / 2));
 });
 
+it("routeLayeredEdges: square keeps the tracks, without rounding the corners", () => {
+  const P = [50, 0];
+  const edges = [
+    {points: [P, [0, 100]], source: "P", target: "A", sourceReach: 10},
+    {points: [P, [100, 100]], source: "P", target: "B", sourceReach: 10},
+  ];
+  const rounded = routeLayeredEdges(edges, "x");
+  const square = routeLayeredEdges(edges, "x", undefined, true);
+  // Down to the jog at 55 (halfway from P's outline to the targets), across, and down into the target.
+  assert.deepStrictEqual(square[0].points, [P, [50, 55], [0, 55], [0, 100]]);
+  assert.deepStrictEqual(square[1].points, [
+    P,
+    [50, 55],
+    [100, 55],
+    [100, 100],
+  ]);
+  assert.ok(rounded[0].points.length > square[0].points.length);
+  assert.deepStrictEqual(square[0].stems, rounded[0].stems);
+  // The label sits on its longest free run, the jog, which runs the
+  // whole way to each square corner (50 long, past the 45 long drop).
+  assert.ok(close(square[0].label.x, 25) && close(square[0].label.y, 55));
+});
+
 it("routeLayeredEdges: a fan-in joins one stem into its node", () => {
   const routes = routeLayeredEdges(
     [

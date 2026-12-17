@@ -5,10 +5,12 @@ import {render} from "~test/browser/render.js";
 
 /**
     Network's `layout: "hierarchical"` in real Chromium, on both renderers:
-    the nodes in layers, links routed square through the layers between
-    their ends with one arrowhead on each stem they share and labels, no
-    cluster names on the chart, nodes that drag along their layer only,
-    and hover, click focus and the pointer on a routed link still working.
+    the nodes in layers, links curved through the layers between their
+    ends by default, each on its own, or routed square through them
+    (`linkStyle: "orthogonal"`) with one arrowhead on each stem they share
+    and labels, no cluster names on the chart, nodes that drag along their
+    layer only, and hover, click focus and the pointer on a link still
+    working.
 */
 
 const body = `
@@ -88,7 +90,7 @@ const draw = async ({config, renderer, steps}) => {
 for (const renderer of ["svg", "canvas"]) {
   it(`Network hierarchical (${renderer}): layers, routed links, arrowheads`, async () => {
     const drawn = await render(body, draw, {
-      config: {arrows: true, labelled: true},
+      config: {arrows: true, labelled: true, linkStyle: "orthogonal"},
       renderer,
     });
     const y = Object.fromEntries(
@@ -128,6 +130,23 @@ for (const renderer of ["svg", "canvas"]) {
     assert.strictEqual(drawn.clusterNames, 0, "but go unnamed");
   });
 
+  it(`Network hierarchical (${renderer}): spline links by default, each with its own head`, async () => {
+    const drawn = await render(body, draw, {
+      config: {arrows: true, labelled: true},
+      renderer,
+      steps: `async ({viz}) => ({stretches: viz.ctx.networkStems ?? null})`,
+    });
+    assert.strictEqual(drawn.stems, 0, "no link shares a stem");
+    assert.strictEqual(drawn.stretches, null);
+    assert.strictEqual(drawn.stemArrows.length, 0);
+    // A head on every link.
+    assert.strictEqual(drawn.arrows, drawn.links.length);
+    assert.ok(drawn.linkLabels >= 5, `${drawn.linkLabels} link labels`);
+    // Each link is a curve, drawn with many short steps.
+    for (const {key, d} of drawn.links)
+      assert.ok(d.split(/[ML]/).length > 8, `${key}: ${d}`);
+  });
+
   it(`Network hierarchical (${renderer}): hover and click focus`, async () => {
     const drawn = await render(body, draw, {
       config: {},
@@ -152,7 +171,7 @@ for (const renderer of ["svg", "canvas"]) {
 
   it(`Network hierarchical (${renderer}): a shared stem's head lights with each link`, async () => {
     const drawn = await render(body, draw, {
-      config: {arrows: true},
+      config: {arrows: true, linkStyle: "orthogonal"},
       renderer,
       steps: `async ({viz, summary, settle}) => {
         const stem = viz._chartScene.find(n => /^network-arrow-stem-/.test(n.key));
@@ -191,7 +210,14 @@ for (const renderer of ["svg", "canvas"]) {
                 .config(JSON.parse(json))
                 .render(resolve);
             }),
-          [JSON.stringify({layout: "hierarchical", links}), renderer],
+          [
+            JSON.stringify({
+              layout: "hierarchical",
+              linkStyle: "orthogonal",
+              links,
+            }),
+            renderer,
+          ],
         );
         const at = await page.evaluate(() => {
           const viz = window.__viz;
@@ -230,7 +256,14 @@ for (const renderer of ["svg", "canvas"]) {
                 .config(JSON.parse(json))
                 .render(resolve);
             }),
-          [JSON.stringify({layout: "hierarchical", links}), renderer],
+          [
+            JSON.stringify({
+              layout: "hierarchical",
+              linkStyle: "orthogonal",
+              links,
+            }),
+            renderer,
+          ],
         );
         const point = ([x, y]) =>
           page.evaluate(
@@ -324,6 +357,133 @@ for (const renderer of ["svg", "canvas"]) {
       {},
     ));
 
+  it(`Network hierarchical (${renderer}): only routed links light a stem together`, () =>
+    withPage(
+      "<div id='viz' style='width:640px;height:520px;font-family:sans-serif'></div>",
+      async page => {
+        const draw = linkStyle =>
+          page.evaluate(
+            ([json, r]) =>
+              new Promise(resolve => {
+                if (window.__viz)
+                  window.__viz.config(JSON.parse(json)).render(resolve);
+                else
+                  window.__viz = new window.d3plus.Network()
+                    .select("#viz")
+                    .renderer(r)
+                    .duration(0)
+                    .config(JSON.parse(json))
+                    .render(resolve);
+              }),
+            [
+              JSON.stringify({layout: "hierarchical", links, linkStyle}),
+              renderer,
+            ],
+          );
+        // The middle of e → f, and of a stretch a's links share when
+        // routed (else of a's link to b).
+        const spots = () =>
+          page.evaluate(() => {
+            const viz = window.__viz;
+            const surface = document.querySelector("#viz canvas, #viz svg");
+            const rect = surface.getBoundingClientRect();
+            const t = viz._chartTransform || {x: 0, y: 0};
+            const at = ([x, y]) => ({
+              x: rect.left + t.x + x,
+              y: rect.top + t.y + y,
+            });
+            const all = viz.ctx.networkCtx.links;
+            const middle = points => {
+              const [p, q] = [
+                points[Math.floor((points.length - 1) / 2)],
+                points[Math.ceil((points.length - 1) / 2)],
+              ];
+              return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+            };
+            const link = (s, t) =>
+              all.find(l => l.source.id === s && l.target.id === t);
+            const stems = (viz.ctx.networkStems ?? []).filter(s =>
+              s.links.every(l => l.source.id === "a"),
+            );
+            const best = stems.sort(
+              (p, q) => q.links.length - p.links.length,
+            )[0];
+            const piece = best?.pieces
+              .filter(([p, q]) => p[0] === q[0] || p[1] === q[1])
+              .sort(
+                ([p, q], [r, s]) =>
+                  Math.hypot(s[0] - r[0], s[1] - r[1]) -
+                  Math.hypot(q[0] - p[0], q[1] - p[1]),
+              )[0];
+            return {
+              stem: at(piece ? middle(piece) : middle(link("a", "b").points)),
+              ef: at(middle(link("e", "f").points)),
+            };
+          });
+        const lit = () =>
+          page.evaluate(() => {
+            const viz = window.__viz;
+            const read = pred =>
+              pred
+                ? viz.ctx.networkCtx.links
+                    .filter(l => l.datum && pred(l.datum, 0))
+                    .map(l => `${l.source.id}${l.target.id}`)
+                    .sort()
+                : [];
+            return {
+              hover: read(viz._hover),
+              active: read(viz._active),
+              focus: viz._focus,
+              title: document.querySelector(".d3plus-tooltip-title")
+                ?.textContent,
+            };
+          });
+        const hover = async ({x, y}) => {
+          await page.mouse.move(1, 1);
+          await page.waitForTimeout(100);
+          await page.mouse.move(x, y);
+          await page.waitForTimeout(150);
+          return lit();
+        };
+        for (const linkStyle of ["spline", "straight"]) {
+          await draw(linkStyle);
+          const at = await spots();
+          // Each link answers the pointer on its own.
+          const own = await hover(at.ef);
+          assert.deepStrictEqual(own.hover, ["ef"], linkStyle);
+          assert.strictEqual(own.title, "e → f", linkStyle);
+          const leaving = await hover(at.stem);
+          assert.strictEqual(leaving.hover.length, 1, JSON.stringify(leaving));
+          assert.ok(leaving.hover[0].startsWith("a"), leaving.hover[0]);
+          assert.strictEqual(leaving.title, `a → ${leaving.hover[0][1]}`);
+          // A click focuses that one link, and a second clears it.
+          await page.mouse.click(at.stem.x, at.stem.y);
+          await page.waitForTimeout(150);
+          const clicked = await lit();
+          assert.ok(!`${clicked.focus}`.startsWith("stem:"), clicked.focus);
+          assert.deepStrictEqual(clicked.active, leaving.hover);
+          await page.mouse.click(at.stem.x, at.stem.y);
+          await page.waitForTimeout(150);
+        }
+        for (const linkStyle of ["orthogonal", "step"]) {
+          await draw(linkStyle);
+          const at = await spots();
+          const stem = await hover(at.stem);
+          assert.deepStrictEqual(stem.hover, ["ab", "ac", "af"], linkStyle);
+          assert.strictEqual(stem.title, "a", linkStyle);
+          // The stretch, not the node: a click focuses its links.
+          await page.mouse.click(at.stem.x, at.stem.y);
+          await page.waitForTimeout(150);
+          const clicked = await lit();
+          assert.ok(`${clicked.focus}`.startsWith("stem:"), clicked.focus);
+          assert.deepStrictEqual(clicked.active, ["ab", "ac", "af"]);
+          await page.mouse.click(at.stem.x, at.stem.y);
+          await page.waitForTimeout(150);
+        }
+      },
+      {},
+    ));
+
   it(`Network hierarchical (${renderer}): a node drags along its layer only`, () =>
     withPage(
       "<div id='viz' style='width:640px;height:420px'></div>",
@@ -389,7 +549,7 @@ for (const renderer of ["svg", "canvas"]) {
           ),
           JSON.stringify(after.linkEnds),
         );
-        // Routed again: straight out of b along the layers.
+        // Drawn again: straight out of b along the layers.
         assert.ok(
           after.stems.every(([x]) => Math.abs(x - after.cx) < 1e-6),
           JSON.stringify(after.stems),

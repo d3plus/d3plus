@@ -12,6 +12,7 @@ import {
   routeSharedLinks,
   runStages,
   sharedLinkD,
+  straightTreeLinkD,
 } from "../../internal.ts";
 
 useJsdom();
@@ -224,9 +225,9 @@ it("sharedLinkD: from the child to the parent, cut at each outline", () => {
   );
 });
 
-it("Tree: a shared node's links leave it square to its level", () => {
+it("Tree: orthogonal routes a shared node's links square to its level", () => {
   for (const orient of ["vertical", "horizontal"]) {
-    const {chart} = layout({orient});
+    const {chart} = layout({orient, linkStyle: "orthogonal"});
     const shared = chart.ctx.linksData.filter(d => d.linkKey);
     assert.strictEqual(shared.length, 9);
     for (const d of shared) {
@@ -236,11 +237,114 @@ it("Tree: a shared node's links leave it square to its level", () => {
       assert.strictEqual(Number(orient === "vertical" ? x : y), 0, path);
     }
   }
-  // A strict tree keeps its curves.
+  // A strict tree is routed the same way, a parent's links sharing a stem.
   const strict = rows.filter((d, i) => i !== 3 && i !== 4);
-  const {chart} = layout({data: strict});
-  const d = chart.ctx.linksData[0];
-  assert.ok(/C/.test(chart.ctx.linkD(d, {child: 0, parent: 0})));
+  const {chart} = layout({data: strict, linkStyle: "orthogonal"});
+  const paths = chart.ctx.linksData.map(d => ({
+    d,
+    path: chart.ctx.linkD(d, {child: 0, parent: 0}),
+  }));
+  assert.ok(paths.every(({path}) => !/C/.test(path)));
+  const fan = paths.filter(
+    ({d}) => d.parent.data.division === "eng" && d.depth === 2,
+  );
+  assert.strictEqual(fan.length, 2);
+  // Both reach the parent along its stem, at the same point.
+  const end = ({d, path}) => {
+    const [x, y] = path
+      .match(/L([-\d.]+),([-\d.]+)$/)
+      .slice(1)
+      .map(Number);
+    return [x + d.x, y + d.y];
+  };
+  assert.deepStrictEqual(end(fan[0]), end(fan[1]));
+});
+
+/** The path's points, its `M`/`L` commands' coordinates. */
+const pathPoints = path =>
+  [...path.matchAll(/[ML]([-\d.]+),([-\d.]+)/g)].map(m => [+m[1], +m[2]]);
+
+it("Tree: linkStyle step routes on square corners", () => {
+  const {chart} = layout({linkStyle: "step"});
+  for (const d of chart.ctx.linksData) {
+    const points = pathPoints(chart.ctx.linkD(d, {child: 0, parent: 0}));
+    for (let k = 1; k < points.length; k++) {
+      const [[x0, y0], [x1, y1]] = [points[k - 1], points[k]];
+      assert.ok(Math.abs(x1 - x0) < 1e-6 || Math.abs(y1 - y0) < 1e-6);
+    }
+  }
+  const rounded = layout({linkStyle: "orthogonal"}).chart;
+  assert.ok(
+    rounded.ctx.linksData.some(d => {
+      const points = pathPoints(rounded.ctx.linkD(d, {child: 0, parent: 0}));
+      return points.some(
+        ([x, y], k) =>
+          k > 0 &&
+          Math.abs(x - points[k - 1][0]) > 1e-6 &&
+          Math.abs(y - points[k - 1][1]) > 1e-6,
+      );
+    }),
+    "orthogonal rounds its corners",
+  );
+});
+
+it("Tree: linkStyle spline (the default) draws every link as an S-curve", () => {
+  assert.strictEqual(new Tree().linkStyle(), "spline");
+  for (const multiParent of [true, false])
+    for (const orient of ["vertical", "horizontal"]) {
+      const {chart} = layout({multiParent, orient});
+      for (const d of chart.ctx.linksData) {
+        const px = d.parent.x - d.x;
+        const py = d.parent.y - d.y;
+        const reach = {child: 4, parent: 6};
+        const expected =
+          orient === "vertical"
+            ? `M0,-4C0,${(py + 2) / 2} ${px},${(py + 2) / 2} ${px},${py + 6}`
+            : `M-4,0C${(px + 2) / 2},0 ${(px + 2) / 2},${py} ${px + 6},${py}`;
+        assert.strictEqual(chart.ctx.linkD(d, reach), expected);
+      }
+      assert.strictEqual(chart.ctx.treeLabelHalo, multiParent);
+    }
+});
+
+it("Tree: linkStyle straight draws a line to the parent's center", () => {
+  for (const multiParent of [true, false]) {
+    const {chart} = layout({multiParent, linkStyle: "straight"});
+    for (const d of chart.ctx.linksData)
+      assert.strictEqual(
+        chart.ctx.linkD(d, {child: 3, parent: 4}),
+        straightTreeLinkD(d, {child: 3, parent: 4}),
+      );
+    assert.strictEqual(chart.ctx.treeLabelHalo, multiParent);
+  }
+});
+
+it("straightTreeLinkD: from the child toward the parent, cut at each end", () => {
+  const d = {x: 100, y: 100, parent: {x: 130, y: 60}};
+  // 50px long, along (0.6, -0.8).
+  assert.strictEqual(
+    straightTreeLinkD(d, {child: 10, parent: 5}),
+    "M6,-8L27,-36",
+  );
+  assert.strictEqual(
+    straightTreeLinkD(
+      {x: 0, y: 0, parent: {x: 0, y: 0}},
+      {child: 1, parent: 1},
+    ),
+    "M0,0L0,0",
+  );
+});
+
+it("Tree: the radial orient ignores linkStyle", () => {
+  const radial = style =>
+    layout({orient: "radial", multiParent: false, linkStyle: style}).chart;
+  const a = radial("spline");
+  const b = radial("orthogonal");
+  const d = a.ctx.linksData[0];
+  assert.strictEqual(
+    a.ctx.linkD(d, {child: 0, parent: 0}),
+    b.ctx.linkD(b.ctx.linksData[0], {child: 0, parent: 0}),
+  );
 });
 
 it("Tree: horizontal maps the layers to the right", () => {

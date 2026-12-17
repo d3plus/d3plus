@@ -76,14 +76,26 @@ export const treeDef: DataDrivenChartDefinition = {
         as `aggs` sets. While any node is shared, the levels are laid out
         in layers that keep the links crossing as little as they can, the
         layered layout of Network's `layout: "hierarchical"`
-        (`"vertical"` runs down, `"horizontal"` runs right), and the links
-        are routed as that layout's are: straight out of each parent and
-        into each child, turning across between the levels on rounded
-        corners, a parent's links sharing one stem and a child's parents
-        joining one stem into it. Not used by `"radial"`. Defaults to `false`, which draws the value once
-        under each parent.
+        (`"vertical"` runs down, `"horizontal"` runs right), each link
+        drawn as `linkStyle` sets, and the labels draw over a halo where
+        links cross them. Not used by `"radial"`. Defaults to `false`,
+        which draws the value once under each parent.
     */
     {key: "multiParent", default: false, coerce: v => v === true},
+    /**
+        How links are drawn when `orient` is `"vertical"` or
+        `"horizontal"`. `"spline"` (the default) draws each link as an
+        S-curve that leaves its parent and meets its child square to their
+        levels. `"orthogonal"` routes them like an org chart's: straight
+        out of the parent, across between the levels on rounded corners,
+        and straight into the child, a parent's links sharing one stem
+        and, with `multiParent`, a child's parents joining one stem into
+        it. `"step"` routes them the same way on square corners.
+        `"straight"` draws a straight line from parent to child. The
+        `"radial"` orient ignores it.
+        @type {"spline" | "orthogonal" | "step" | "straight"}
+    */
+    {key: "linkStyle", default: "spline"},
     /**
         The [separation](https://github.com/d3/d3-hierarchy#tree_separation) between
         neighboring nodes: a function of two nodes `a` and `b` that returns their

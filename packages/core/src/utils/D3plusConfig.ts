@@ -2639,14 +2639,13 @@ export interface D3plusConfig {
       node's spoke past the circle. `"hierarchical"` places them in layers
       along the links' direction, from each link's `source` to its
       `target` (see `layoutDirection`), with few crossings: each link
-      leaves its source and enters its target straight along the layers,
-      turning across in the gaps between them on rounded corners, links
-      out of (or into) one node share a stem, links that close a cycle
-      run back against the flow, links that span several layers run
-      straight through the layers between, and unlinked parts sit side by
-      side. A node drags along its layer only and stays where it is
-      dropped, its links routed again as it moves, `linkBundle` is
-      ignored, and clusters color the nodes without naming them on the
+      leaves its source and enters its target square to the layers, drawn
+      as `linkStyle` sets (a smooth curve by default), links that close a
+      cycle run back against the flow, links that span several layers
+      pass through the layers between clear of their nodes, and unlinked
+      parts sit side by side. A node drags along its layer only and stays
+      where it is dropped, its links drawn again as it moves, `linkBundle`
+      is ignored, and clusters color the nodes without naming them on the
       chart.
   */
   layout?: "force" | "circle" | "hierarchical";
@@ -2689,6 +2688,27 @@ export interface D3plusConfig {
       links running both ways stay apart. Globes ignore it.
   */
   linkCurve?: number;
+  /**
+      Network's hierarchical layout (`layout: "hierarchical"`) and Tree's
+      `"vertical"` and `"horizontal"` orients, with or without
+      `multiParent`: how links are drawn through the layers. `"spline"`
+      (the default) draws each link as one smooth curve that leaves and
+      meets its nodes square to their layers: an S-curve between
+      neighboring layers, and through the layers a long link passes
+      without straightening at each one. `"orthogonal"` routes links like
+      a flowchart's or an org chart's: straight out of one node, across in
+      the gap between layers on rounded corners, and straight into the
+      other, links out of one node sharing a stem that splits in the gap
+      and links into one node joining one stem. In a Network, a stem's
+      arrowhead is drawn once, sized for its widest link, and hovering a
+      shared stretch lights every link on it, its tooltip titled by the
+      node and listing the links, a click focusing them all. `"step"`
+      routes links the same way on square corners. `"straight"` draws
+      straight lines, bending only in the layers a long link passes. Under
+      `"spline"` and `"straight"`, each link draws, lights, and focuses on
+      its own. Network's other layouts and the `"radial"` Tree ignore it.
+  */
+  linkStyle?: "spline" | "orthogonal" | "step" | "straight";
   /**
       Network and Geomap: bundles links that run the same way into shared
       curves (force-directed edge bundling), so the main flows read through

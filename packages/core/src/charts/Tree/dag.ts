@@ -3,8 +3,9 @@
     more than one parent at its level (the same `id` in rows with different
     `parent` values, for `groupBy: ["parent", "id"]`) is one node with a
     link to each parent, and the nodes are laid out in layers, one per
-    level, by the layered layout Network's `"hierarchical"` layout uses,
-    and its links are routed the way that layout's are (see
+    level, by the layered layout Network's `"hierarchical"` layout uses.
+    Its links, and a strict tree's under `linkStyle: "orthogonal"` or
+    `"step"`, are routed the way that layout's are (see
     `routeLayeredEdges`).
 */
 
@@ -177,25 +178,32 @@ export function layoutSharedNodes<T extends DagNode>(
     @param vertical Whether the levels run down (else right).
     @param reach How far a node, and its label, reach from its center
     toward the node at the link's other end.
+    @param options `square` keeps the corners square (`linkStyle:
+    "step"`), and `nodeKey` names each node, the stems of links that
+    share a name joining (`dagKey` by default).
 */
 export function routeSharedLinks<T extends DagNode>(
   viz: VizInstance,
   links: readonly DagLink<T>[],
   vertical: boolean,
   reach: (d: T, end: "parent" | "child") => number = () => 0,
+  options: {square?: boolean; nodeKey?: (d: T) => string} = {},
 ): Map<string, Point[]> {
+  const nodeKey = options.nodeKey ?? (d => dagKey(viz, d));
   const routes = routeLayeredEdges(
     links.map(l => ({
       points: [
         [l.parent.x ?? 0, l.parent.y ?? 0],
         [l.child.x ?? 0, l.child.y ?? 0],
       ],
-      source: dagKey(viz, l.parent),
-      target: dagKey(viz, l.child),
+      source: nodeKey(l.parent),
+      target: nodeKey(l.child),
       sourceReach: reach(l.parent, "parent"),
       targetReach: reach(l.child, "child"),
     })),
     vertical ? "x" : "y",
+    undefined,
+    options.square,
   );
   return new Map(links.map((l, k) => [l.key, routes[k].points]));
 }

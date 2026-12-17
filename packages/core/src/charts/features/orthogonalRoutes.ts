@@ -290,11 +290,14 @@ function placeJogs(
     gap it turns in (and no more than `ROUTE_CORNER_MAX`); a long edge runs straight past steps between its
     virtual nodes narrower than that (and than `ROUTE_STEP_MAX`, see
     `straightenColumns`).
+    @param square Whether the corners stay square: the routes keep the
+    tracks and clearance rounded corners would take, without the rounding.
 */
 export function routeLayeredEdges(
   edges: readonly RouteEdge[],
   axis: "x" | "y",
   share = ROUTE_CORNER_SHARE,
+  square = false,
 ): RoutedEdge[] {
   const flip = (p: Point): Point => (axis === "x" ? [p[0], p[1]] : swap(p));
   const bends = edges.map(e => {
@@ -311,7 +314,7 @@ export function routeLayeredEdges(
       const jog = jogs.get(`${e}:${k}`);
       if (jog && Math.abs(b[0] - a[0]) >= JOG_MIN) {
         out.push([a[0], jog.at], [b[0], jog.at]);
-        radii.push(jog.radius, jog.radius);
+        radii.push(square ? 0 : jog.radius, square ? 0 : jog.radius);
       }
       out.push(b);
       radii.push(0);
