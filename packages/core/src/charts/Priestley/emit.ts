@@ -20,6 +20,7 @@ import type {ChartEmit} from "../definition/ChartDefinition.js";
 import {bandTicks, TICK_FIELD} from "./applyLayout.js";
 import type {PriestleyDatum} from "./applyLayout.js";
 import {pairLabels} from "../features/labelLayering.js";
+import {markInk} from "../../utils/markInk.js";
 
 export const priestleyEmit: ChartEmit = pairLabels(({viz, shapeData}) => {
   const data = (shapeData ?? []) as PriestleyDatum[];
@@ -93,7 +94,7 @@ export const priestleyEmit: ChartEmit = pairLabels(({viz, shapeData}) => {
         const fill = resolveAccessor<string>(sc.fill, pd.data, pd.i);
         return colorContrast(
           typeof fill === "string" ? fill : "rgb(255, 255, 255)",
-          viz.schema.colorDefaults,
+          markInk(viz),
         );
       },
       fontResize: false,

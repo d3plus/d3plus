@@ -2216,6 +2216,19 @@ export interface D3plusConfig {
   /** WordCloud: the words' font weight (default `600`), or an accessor `(d, i) => weight` per word. */
   fontWeight?: number | string | ((d: DataPoint, i: number) => number | string);
   /**
+      Whether the chart paints in the system's forced colors. `"auto"` (the
+      default) follows the `(forced-colors: active)` media query, on when
+      Windows (or another system) forces a high-contrast palette, and redraws
+      when it turns on or off. `true` always paints in forced colors, `false`
+      never. In forced colors, text, axes, gridlines, and outlines take the
+      system's `CanvasText` over its `Canvas`, hidden legend entries
+      `GrayText`, the focus ring and the hovered, active, highlighted, or
+      selected marks `Highlight`, and series are told apart by texture (filled marks) and
+      dash (lines, and a line legend's widened swatches) instead of color.
+      The Canvas renderer paints the system colors' resolved values.
+  */
+  forcedColors?: "auto" | boolean;
+  /**
       Marks a forecast: a shaded backdrop, a rule, and a "Forecast" label over
       the forecast stretch, with lines dashed there (see `forecastConfig`).
       A function flags the forecast rows; `"auto"` (or `true`) flags rows whose
@@ -3650,8 +3663,15 @@ export interface D3plusConfig {
   subtitlePadding?: boolean | ((viz: VizBase) => boolean);
   /** Value accessor for treemaps and aggregation. */
   sum?: DataPointAccessor<number>;
-  /** Accessible description applied to the root SVG (`<desc>`). */
-  svgDesc?: string;
+  /**
+      The chart's accessible description, in the root SVG's `<desc>` (and the
+      Canvas renderer's accessible label). Unset (or `""`, the default), the
+      chart writes one from its data on each draw, in its locale: its kind,
+      what it measures, how many series or items it draws, its range and
+      extremes, and the trend of a time series, in about three sentences. A
+      string replaces it, and `false` leaves the chart undescribed.
+  */
+  svgDesc?: string | false;
   /** Accessible title applied to the root SVG (`<title>`). */
   svgTitle?: string;
   /** Pyramid: centers the value axis on zero so both halves share one scale. */

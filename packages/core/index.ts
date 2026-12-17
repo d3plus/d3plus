@@ -167,6 +167,7 @@ export type {
   ThemeTokens,
   ThemeTooltipTokens,
 } from "./src/utils/theme.js";
+export type {ThemePresetName} from "./src/utils/themeHighContrast.js";
 export type {
   ColorScaleType,
   ColorScaleTypeSetting,

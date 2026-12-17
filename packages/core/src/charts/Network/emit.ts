@@ -58,6 +58,7 @@ import {clickableClusterNames, openClusterHulls} from "./clusterHulls.js";
 import {mergeStemArrows, sharedStems, stemArrowSizes} from "./stemArrows.js";
 import {networkStemHits} from "./stemHover.js";
 import {networkLinkEdge} from "./linkEdge.js";
+import {markInk} from "../../utils/markInk.js";
 
 export interface NetworkLink {
   source: DataPoint & {x: number; y: number};
@@ -424,7 +425,7 @@ function networkNodeLabels(
         );
         return colorContrast(
           typeof fill === "string" ? fill : "rgb(255, 255, 255)",
-          viz.schema.colorDefaults,
+          markInk(viz),
         );
       },
       ...userConfig,

@@ -8,12 +8,12 @@
     @module
 */
 
-import {colorContrast} from "@d3plus/color";
 import type {Bounds} from "@d3plus/math";
 import type {SceneNode} from "@d3plus/render";
 
 import {chartBackground} from "../viz/backgroundInk.js";
 import type {VizInstance} from "../viz/vizTypes.js";
+import {textOn} from "../../utils/markInk.js";
 
 /** The chrome that can be drawn inside the chart, in the order it is tried. */
 export type InsetKey = "sizeLegend" | "legend" | "colorScale";
@@ -131,7 +131,7 @@ export function insetBackground(
     paint: {
       fill,
       fillOpacity: style.fillOpacity,
-      stroke: style.stroke ?? colorContrast(fill, viz.schema.colorDefaults),
+      stroke: style.stroke ?? textOn(viz, fill),
       strokeOpacity: style.stroke ? 1 : 0.15,
       strokeWidth: style.strokeWidth,
     },

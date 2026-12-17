@@ -15,6 +15,7 @@ import {makeChart} from "../definition/makeChart.js";
 import type {FacetValue} from "../facet/facetConfig.js";
 import LinePlot from "../LinePlot/index.js";
 import {chartUtc} from "../Plot/plotRangeBreaks.js";
+import {themedColorDefaults} from "../../utils/theme.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {cycleFacetHooks} from "./cycleFacet.js";
 import {cycleMeanLines} from "./cycleMeans.js";
@@ -151,7 +152,7 @@ export function cycleColor(
   return (d, i) => {
     const c = base(d, i);
     if (c !== undefined && c !== null) return c;
-    return (viz.schema.colorDefaults as ColorDefaults).scale.range()[0];
+    return (themedColorDefaults(viz) as ColorDefaults).scale.range()[0];
   };
 }
 

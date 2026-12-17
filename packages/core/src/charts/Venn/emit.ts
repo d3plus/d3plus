@@ -23,6 +23,7 @@ import {
 import {backgroundInk} from "../viz/backgroundInk.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type {VennRegion} from "./applyLayout.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** Labels go only in regions with at least this much room around their spot. */
 export const MIN_LABEL_ROOM = 8;
@@ -136,7 +137,7 @@ function vennLabels(
         const region = byRow.get(rowOf(d));
         const fill = region ? fills.get(region) : undefined;
         return typeof fill === "string"
-          ? colorContrast(fill, viz.schema.colorDefaults)
+          ? colorContrast(fill, markInk(viz))
           : backgroundInk(viz);
       },
       ...userLabelConfig(viz, "Path"),

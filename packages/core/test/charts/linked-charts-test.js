@@ -3,6 +3,8 @@ import assert from "assert";
 import {useJsdom} from "~test/jsdom.js";
 import {AreaPlot, BarChart, LinePlot, Network, Treemap} from "../../index.ts";
 import {followsOverview} from "../../src/charts/viz/linkGroup.ts";
+import {resolveTheme} from "../../src/utils/theme.ts";
+import {highContrastScheme} from "../../src/utils/themeHighContrastColors.ts";
 import {baseZoomDims, refreshZoomDims} from "../../src/charts/Plot/plotZoom.ts";
 import {
   broadcastLegend,
@@ -430,6 +432,23 @@ it("linked charts share categorical colors, whatever order they assign them in",
     a._autoColorScale,
     "the chart's own scale is untouched",
   );
+});
+
+it("shares the high-contrast palette, in the same slots, under a high-contrast theme", () => {
+  reset();
+  const a = make(Treemap, "colors");
+  const b = make(BarChart, "colors");
+  const shared = linkedColorDefaults(a).scale;
+  const first = shared("Europe");
+  a._theme = resolveTheme("high-contrast");
+  b._theme = resolveTheme("high-contrast");
+  const scaleA = linkedColorDefaults(a).scale;
+  const scaleB = linkedColorDefaults(b).scale;
+  assert.strictEqual(scaleB, scaleA, "one high-contrast scale for the group");
+  assert.deepStrictEqual(scaleA.range(), [...highContrastScheme.light]);
+  assert.strictEqual(scaleA("Europe"), highContrastScheme.light[0]);
+  assert.notStrictEqual(scaleA("Europe"), first);
+  assert.strictEqual(scaleB("Americas"), scaleA("Americas"));
 });
 
 it("keeps a chart's own colors when it opts out or sets its own scale", () => {
