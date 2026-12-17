@@ -1,8 +1,9 @@
 import {describe, it} from "vitest";
 import assert from "assert";
+import {color as d3Color} from "d3-color";
 
 import {colorDefaults, colorRamp, colorRampDark} from "@d3plus/color";
-import {colorToOklch} from "../../../color/src/oklab.ts";
+import {colorToOklch, contrastRatio} from "../../../color/src/oklab.ts";
 import {ColorScale} from "../../index.ts";
 import {computeColorScale} from "../../src/components/ColorScale/colorScaleScale.ts";
 import {configureOrdinalColor} from "../../src/charts/viz/ordinalColor.ts";
@@ -225,5 +226,48 @@ describe("colorOrdinal on a theme", () => {
       light._ordinalColorScale.range(),
       colorRamp(colorDefaults.sequential, 3, {ordinal: true}),
     );
+  });
+});
+
+describe("ColorScale on a high-contrast theme", () => {
+  for (const name of ["high-contrast", "high-contrast-dark"]) {
+    const theme = resolveTheme(name);
+    for (const scale of ["jenks", "linear", "buckets", "quantile"]) {
+      it(`${name} ${scale}: every sequential color clears 3:1`, () => {
+        const {result} = solve(SEQ, theme, {scale});
+        for (const c of result.colors)
+          assert.ok(
+            contrastRatio(c, theme.background) >= 2.95,
+            `${c} on ${theme.background}`,
+          );
+      });
+    }
+
+    it(`${name}: every diverging color clears 3:1, the midpoint a gray`, () => {
+      const {result, color} = solve(DIV, theme);
+      for (const c of result.colors)
+        assert.ok(
+          contrastRatio(c, theme.background) >= 2.95,
+          `${c} on ${theme.background}`,
+        );
+      const hex = c => d3Color(c).formatHex();
+      assert.strictEqual(hex(color(-40)), theme.colorScale.min);
+      assert.strictEqual(hex(color(40)), theme.colorScale.max);
+      assert.ok(result.colors.map(hex).includes(theme.colorScale.mid));
+    });
+  }
+
+  it("ordinal colors clear 3:1 as well", () => {
+    for (const name of ["high-contrast", "high-contrast-dark"]) {
+      const theme = resolveTheme(name);
+      const viz = {
+        schema: {colorOrdinal: true, color: d => d.tier},
+        _filteredData: [{tier: 1}, {tier: 2}, {tier: 3}, {tier: 4}],
+        _theme: theme,
+      };
+      configureOrdinalColor(viz);
+      for (const c of viz._ordinalColorScale.range())
+        assert.ok(contrastRatio(c, theme.background) >= 2.95, c);
+    }
   });
 });

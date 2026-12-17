@@ -14,6 +14,7 @@ import {makeChart} from "../definition/makeChart.js";
 import {detectDimensions} from "../ParallelCoordinates/dimensions.js";
 import {drawnRawRows} from "../pipeline/preDrawData.js";
 import Scatter from "../Scatter/index.js";
+import {themedColorDefaults} from "../../utils/theme.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {MATRIX_BIN, matrixBinEmit} from "./binEmit.js";
 import {
@@ -178,7 +179,7 @@ export function matrixColor(
   return (d, i) =>
     matrixState(viz)?.grouped
       ? base(d, i)
-      : (viz.schema.colorDefaults as ColorDefaults).scale.range()[0];
+      : (themedColorDefaults(viz) as ColorDefaults).scale.range()[0];
 }
 
 /** A panel row's own `groupBy` value: its observation's id ("Row 4"), or its bin's. */

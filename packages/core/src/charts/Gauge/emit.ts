@@ -6,7 +6,6 @@
 */
 
 import {interpolateRgb} from "d3-interpolate";
-import {colorContrast} from "@d3plus/color";
 import type {DataPoint} from "@d3plus/data";
 import {arcPath} from "@d3plus/render";
 import type {SceneNode} from "@d3plus/render";
@@ -29,6 +28,7 @@ import {emitDialLabels, emitDialParts} from "./emitDial.js";
 import type {DialStyle} from "./emitDial.js";
 import {needlePath, toDegrees} from "./gaugeGeometry.js";
 import {pairLabels} from "../features/labelLayering.js";
+import {textOn} from "../../utils/markInk.js";
 
 interface AxisShapeConfig {
   fill?: unknown;
@@ -52,7 +52,7 @@ export function dialDefaults(viz: VizInstance): {
   text: string;
 } {
   const bg = chartBackground(viz);
-  const text = colorContrast(bg, viz.schema.colorDefaults);
+  const text = textOn(viz, bg);
   const mix = interpolateRgb(bg, text);
   return {track: mix(0.12), tick: mix(0.6), text};
 }

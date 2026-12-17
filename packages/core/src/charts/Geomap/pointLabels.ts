@@ -24,6 +24,7 @@ import type {CircleLabelItem} from "../features/circleLabels.js";
 import {resolveAccessor, userLabelConfig} from "../features/emitHelpers.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {rowIndex} from "../features/rowIndex.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** A Geomap's projected points (see `geomapCtx`). */
 export interface GeomapPoints {
@@ -144,7 +145,7 @@ export function geomapPointLabels(
         );
         return colorContrast(
           typeof fill === "string" ? fill : "rgb(255, 255, 255)",
-          viz.schema.colorDefaults,
+          markInk(viz),
         );
       },
       textAnchor: "middle",

@@ -70,6 +70,7 @@ const fields = {
   footer: {coerce: "const"},
   footerConfig: {merge: true},
   footerPadding: {coerce: "const"},
+  forcedColors: {},
   height: {},
   hiddenColor: {coerce: "const"},
   hiddenOpacity: {coerce: "const"},

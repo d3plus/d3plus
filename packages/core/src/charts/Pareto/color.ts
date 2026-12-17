@@ -9,13 +9,14 @@
 import type {ColorDefaults} from "@d3plus/color";
 import type {DataPoint} from "@d3plus/data";
 
+import {themedColorDefaults} from "../../utils/theme.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {categoryKey, type RowAccessor} from "./paretoSteps.js";
 import {barRows, categoryOf, paretoState, sourceRow} from "./state.js";
 
 /** The color every bar shares: the first color of the chart's categorical palette. */
 export function barColor(viz: VizInstance): string {
-  const defaults = viz.schema.colorDefaults as ColorDefaults;
+  const defaults = themedColorDefaults(viz) as ColorDefaults;
   return defaults.scale.range()[0];
 }
 

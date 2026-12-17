@@ -22,6 +22,7 @@ import type {VizInstance} from "../viz/vizTypes.js";
 import {radialIsArea, radialIsStacked} from "./applyLayout.js";
 import type {RadialFrame, RadialSeriesDatum} from "./applyLayout.js";
 import {radialSeriesLabels} from "./seriesLabels.js";
+import {HIGH_CONTRAST_INK, seriesLabelInk} from "../../utils/markInk.js";
 
 /** Whether `lineLabels` labels a series: truthy, or a function truthy for its row. */
 export function radialLabelsSeries(
@@ -93,6 +94,7 @@ export function radialLabelNodes(
   );
   if (stats) stats.placed += boxes.filter(Boolean).length;
   const dark = Boolean(viz._theme?.dark);
+  const highContrast = Boolean(viz._theme?.highContrast);
   const children: SceneNode[] = [];
   labeled.forEach((s, k) => {
     const box = boxes[k];
@@ -119,7 +121,9 @@ export function radialLabelNodes(
         baseline: "alphabetic",
       },
       paint: {
-        fill: inside ? colorContrast(color) : legibleOn(color, dark),
+        fill: inside
+          ? colorContrast(color, highContrast ? HIGH_CONTRAST_INK : undefined)
+          : seriesLabelInk(viz, legibleOn(color, dark)),
       },
     } as SceneNode);
   });

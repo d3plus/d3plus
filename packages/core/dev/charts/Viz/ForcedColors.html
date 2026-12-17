@@ -1,0 +1,127 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>ForcedColors · Viz</title>
+    <meta
+      name="description"
+      content="A bar chart, a line plot, a treemap, and a network whose forcedColors switches between auto (follows Windows forced-colors mode), true, and false: series take textures and dashes in the system colors."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: sans-serif;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+        font-size: 14px;
+      }
+
+      section {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+        gap: 24px;
+      }
+
+      .viz {
+        height: 320px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="controls">
+      <span>forcedColors:</span>
+      <label
+        ><input type="radio" name="forced" value="auto" checked /> auto</label
+      >
+      <label><input type="radio" name="forced" value="true" /> true</label>
+      <label><input type="radio" name="forced" value="false" /> false</label>
+      <span id="status"></span>
+    </div>
+    <section>
+      <div class="viz" id="bar"></div>
+      <div class="viz" id="line"></div>
+      <div class="viz" id="treemap"></div>
+      <div class="viz" id="network"></div>
+    </section>
+  </body>
+
+  <script>
+    const status = document.getElementById("status");
+    const query = window.matchMedia("(forced-colors: active)");
+    const showStatus = () => {
+      status.textContent = `System forced colors: ${query.matches ? "active" : "none"}`;
+    };
+    showStatus();
+    query.addEventListener("change", showStatus);
+
+    const sales = [];
+    ["North", "South", "East", "West"].forEach((region, r) => {
+      [2021, 2022, 2023, 2024].forEach((year, y) => {
+        sales.push({region, year, sales: 20 + r * 8 + y * (6 - r * 2)});
+      });
+    });
+
+    const charts = [
+      new d3plus.BarChart().select("#bar").config({
+        data: sales,
+        groupBy: "region",
+        x: "year",
+        y: "sales",
+        stacked: true,
+        title: "Sales by region",
+      }),
+      new d3plus.LinePlot().select("#line").config({
+        data: sales,
+        groupBy: "region",
+        x: "year",
+        y: "sales",
+        title: "Sales over time",
+      }),
+      new d3plus.Treemap().select("#treemap").config({
+        data: sales.filter(d => d.year === 2024),
+        groupBy: "region",
+        sum: "sales",
+        title: "2024 share",
+      }),
+      new d3plus.Network().select("#network").config({
+        nodes: [
+          {id: "alpha", x: 0, y: 0, group: "A"},
+          {id: "beta", x: 2, y: 0, group: "A"},
+          {id: "gamma", x: 1, y: 1, group: "B"},
+          {id: "delta", x: 0, y: 2, group: "B"},
+          {id: "epsilon", x: 2, y: 2, group: "C"},
+        ],
+        links: [
+          {source: "alpha", target: "beta"},
+          {source: "alpha", target: "gamma"},
+          {source: "beta", target: "gamma"},
+          {source: "gamma", target: "delta"},
+          {source: "gamma", target: "epsilon"},
+        ],
+        groupBy: "id",
+        color: "group",
+        label: d => d.id,
+        title: "Network",
+      }),
+    ];
+    charts.forEach(chart => chart.render());
+
+    for (const input of document.querySelectorAll("input[name=forced]")) {
+      input.addEventListener("change", () => {
+        const value = input.value === "auto" ? "auto" : input.value === "true";
+        charts.forEach(chart => chart.forcedColors(value).render());
+      });
+    }
+  </script>
+</html>

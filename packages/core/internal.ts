@@ -3865,6 +3865,100 @@ export {
   chartGridline,
 } from "./src/charts/viz/backgroundInk.js";
 export type {PageTheme, ResolvedTheme} from "./src/utils/theme.js";
+export {
+  isHighContrastPreset,
+  themeHighContrast,
+  themeHighContrastDark,
+} from "./src/utils/themeHighContrast.js";
+export {
+  contrastBetween,
+  highContrastRamp,
+  highContrastScale,
+  highContrastScheme,
+} from "./src/utils/themeHighContrastColors.js";
+export {
+  HIGH_CONTRAST_INK,
+  MUTED_CONTRAST,
+  markInk,
+  mutedInk,
+  seriesLabelInk,
+  textOn,
+} from "./src/utils/markInk.js";
+export {
+  highContrastFill,
+  highContrastText,
+  themeColors,
+} from "./src/charts/viz/highContrastText.js";
+export type {InkHost} from "./src/utils/markInk.js";
+export {prefersContrast} from "./src/charts/viz/pageTheme.js";
+
+// ── Forced colors (`forcedColors`) ───────────────────────────────────────────
+export {
+  SYSTEM_COLOR_FALLBACKS,
+  SYSTEM_COLORS,
+  applyForcedColors,
+  forcedColorsOn,
+  forcedPalette,
+  resolveSystemColors,
+  systemForcedColors,
+  unwatchForcedColors,
+  watchForcedColors,
+} from "./src/charts/viz/forcedColors.js";
+export type {ForcedColorsSetting} from "./src/charts/viz/forcedColors.js";
+export {
+  FORCED_DASHES,
+  FORCED_LINE_SWATCH,
+  FORCED_TEXTURES,
+  forcedColorsScene,
+  forcedDash,
+  forcedSeriesMemo,
+  forcedTexture,
+  paintColor,
+} from "./src/charts/viz/forcedColorsScene.js";
+export type {
+  ForcedPalette,
+  ForcedSceneOptions,
+  ForcedSeriesMemo,
+} from "./src/charts/viz/forcedColorsScene.js";
+export {emphasizedMarks} from "./src/charts/viz/interactionOpacity.js";
+
+// ── Generated descriptions (`svgDesc`) ───────────────────────────────────────
+export {CHART_KINDS, chartKind} from "./src/charts/describe/chartKinds.js";
+export type {
+  ChartKind,
+  DescribeFamily,
+  DescribeMeasure,
+  ResolvedKind,
+} from "./src/charts/describe/chartKinds.js";
+export {
+  describeFacts,
+  lowHigh,
+  mapFacts,
+  measured,
+  partsFacts,
+  plotFacts,
+  trendDirection,
+} from "./src/charts/describe/describeFacts.js";
+export type {
+  DescribedPoint,
+  DescribedTrend,
+  DescriptionFacts,
+  TrendDirection,
+} from "./src/charts/describe/describeFacts.js";
+export {linkEndId, networkFacts} from "./src/charts/describe/networkFacts.js";
+export {
+  describeText,
+  introSentence,
+  rangeSentence,
+  trendSentence,
+} from "./src/charts/describe/describeText.js";
+export type {Translate} from "./src/charts/describe/describeText.js";
+export {chartDesc, describesItself} from "./src/charts/describe/chartDesc.js";
+export {
+  applyChartDescription,
+  chartDescription,
+  updateChartDescription,
+} from "./src/charts/describe/chartDescription.js";
 
 // ── Pipeline types ───────────────────────────────────────────────────────────
 export type {ResolvedSpec} from "./src/charts/pipeline/resolveSpec.js";

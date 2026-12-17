@@ -27,6 +27,7 @@ import {outsideBaselineBreak} from "./baselineBreak.js";
 import {bestStretch, labelFont, PointGrid} from "./lineLabelsAlong.js";
 import type {StretchContext} from "./lineLabelsAlong.js";
 import {vizDiscrete} from "../viz/discrete.js";
+import {markInk} from "../../utils/markInk.js";
 
 /** The room a label keeps from its band's edges, above and below it together. */
 export const AREA_LABEL_PADDING = 4;
@@ -418,7 +419,7 @@ export function emitAreaLabels(
           band.datum,
           band.index,
           band.fill,
-          viz.schema.colorDefaults,
+          markInk(viz),
         ),
         anchor: "middle" as const,
         datum: band.datum,
