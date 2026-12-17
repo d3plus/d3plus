@@ -7,8 +7,10 @@ import {
   chartMaxWidth,
   planTooltipChart,
   TOOLTIP_CHART_HEIGHT,
+  TOOLTIP_CHART_NOTE_CLASS,
   TOOLTIP_CHART_WIDTH,
 } from "../../src/components/tooltipChart.ts";
+import {registerChart} from "../../src/charts/definition/chartRegistry.ts";
 
 useJsdom();
 
@@ -221,5 +223,93 @@ it("Tooltip hides the chart's box without a chart", () => {
   tip.chart(false).render();
   assert.strictEqual(box(tip).style.display, "none");
   assert.strictEqual(tip._chartSlot.chart, undefined);
+  tip.data([]).render();
+});
+
+it("planTooltipChart draws the hovered mark's default only while chart is unset", () => {
+  registerChart("FakeDefault", FakeChart);
+  const d = {id: "a"};
+  const rows = [{id: "a", year: 1}];
+  const drawn = {
+    type: "FakeDefault",
+    config: {x: "period"},
+    data: [{value: 1}],
+    height: 90,
+    note: "+ 2 more",
+    key: ["sparkline", d, ...rows],
+  };
+  let asked = 0;
+  const owner = (chart, colors) => ({
+    _data: [d],
+    schema: {chart},
+    _chartSlot: {},
+    _chartWidth: 0,
+    _chartColors: colors,
+    _chartDefault: () => (asked++, drawn),
+    _chartHost: {
+      rows: () => rows,
+      inherited: () => ({renderer: "svg"}),
+      color: () => "#ff0000",
+    },
+  });
+  const unset = owner(undefined);
+  const plan = planTooltipChart(unset);
+  assert.strictEqual(plan.Chart, FakeChart);
+  assert.strictEqual(plan.config, drawn.config);
+  assert.strictEqual(plan.data, drawn.data);
+  assert.strictEqual(plan.height, 90);
+  assert.strictEqual(plan.note, "+ 2 more");
+  assert.strictEqual(plan.auto, true, "as wide as the tooltip");
+  assert.strictEqual(plan.inherited.color({}), "#ff0000", "the mark's color");
+  assert.deepStrictEqual(plan.key, [FakeChart, ...drawn.key, "#ff0000"]);
+  assert.strictEqual(unset._chartDefault, undefined, "lasts one render");
+  assert.strictEqual(planTooltipChart(unset), undefined);
+  // The render's own colors win.
+  assert.strictEqual(
+    planTooltipChart(owner(undefined, {color: "#00ff00"})).inherited.color({}),
+    "#00ff00",
+  );
+
+  // `false` turns it off; the user's own chart replaces it.
+  asked = 0;
+  assert.strictEqual(planTooltipChart(owner(false)), undefined);
+  const own = planTooltipChart(owner({type: FakeChart, config: {y: "v"}}));
+  assert.deepStrictEqual(own.config, {y: "v"});
+  assert.strictEqual(own.data, rows);
+  assert.strictEqual(asked, 0, "the default is never worked out");
+
+  // No default for the mark, or a type that names no chart, draws none.
+  const empty = owner(undefined);
+  empty._chartDefault = () => undefined;
+  assert.strictEqual(planTooltipChart(empty), undefined);
+  const unknown = owner(undefined);
+  unknown._chartDefault = () => ({...drawn, type: "NoSuchChart"});
+  assert.strictEqual(planTooltipChart(unknown), undefined);
+});
+
+it("Tooltip shows a default chart's line of text under it, and drops it after", () => {
+  registerChart("FakeDefault", FakeChart);
+  const tip = new Tooltip().data([{id: "a"}]);
+  const drawn = {
+    type: "FakeDefault",
+    config: {},
+    data: [{value: 1}],
+    height: 60,
+    note: "+ 4 more",
+    key: ["members"],
+  };
+  tip._chartDefault = () => drawn;
+  tip.render();
+  const note = box(tip).querySelector(`.${TOOLTIP_CHART_NOTE_CLASS}`);
+  assert.strictEqual(note.textContent, "+ 4 more");
+  assert.strictEqual(note.style.top, "60px", "under the chart");
+  assert.strictEqual(box(tip).style.height, "76px", "the box holds both");
+  tip._chartDefault = () => ({...drawn, note: undefined});
+  tip.render();
+  assert.strictEqual(
+    box(tip).querySelector(`.${TOOLTIP_CHART_NOTE_CLASS}`),
+    null,
+  );
+  assert.strictEqual(box(tip).style.height, "60px");
   tip.data([]).render();
 });
