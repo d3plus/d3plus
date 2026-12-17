@@ -32,6 +32,8 @@ A tooltip is a small HTML panel positioned next to an element or a point. Give i
 
 <Playground chart="Tooltip" code={chart} controls={["chart"]} height={300} />
 
+A chart's tooltip shows a small chart of its own while `chart` is unset, where the data has one to show: a mark's history beside a timeline that shows one period, the largest members of a threshold bucket or a group, or every series at a non-shared Plot tooltip's tick (see [default charts](/guides/interactivity/#default-charts)). `chart: false` turns them off, and a chart of your own replaces them. A Tooltip on its own draws no chart until `chart` is set.
+
 ## Stacking above sticky headers
 
 A chart's tooltips sit in one fixed layer on `<body>`, so they can overflow the chart, but a page's own fixed or sticky elements with a `z-index` (a header, a sidebar) still draw over them. A `z-index` in `tooltipStyle` goes on that layer too, lifting the tooltips above them:
