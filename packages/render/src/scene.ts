@@ -266,6 +266,12 @@ export interface NodeBase {
   */
   fadeWith?: {row: DataPoint; i: number}[];
   /**
+      The opacity a `fadeWith` node fades to, in place of the chart's own
+      dimming or graying: the same under every kind of interaction.
+      Interaction metadata only.
+  */
+  fadeOpacity?: number;
+  /**
       Values a mark stands for beyond its datum, keyed by field, that
       `hoverMatch` labels match as if the datum held them (a polar wedge's
       slot). Interaction metadata only — backends never read it for drawing.

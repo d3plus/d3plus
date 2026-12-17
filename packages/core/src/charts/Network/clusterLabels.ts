@@ -5,7 +5,8 @@
     and the other names. A name shrinks to fit, down to `fontMin`, and a
     cluster with no room for it goes unnamed. Names are inert to the pointer
     and keyboard, in the chart's ink over a halo of its background, and fade
-    with their clusters' nodes (see `SceneNode.fadeWith`).
+    once none of their clusters' nodes stays lit (see `SceneNode.fadeWith`),
+    to `CLUSTER_LABEL_FADE` under any interaction.
 */
 
 import {polygonHull} from "d3-polygon";
@@ -25,6 +26,9 @@ import {insideRow, polygonRows} from "./polygonRows.js";
 import type {PolygonRows} from "./polygonRows.js";
 
 type Point = [number, number];
+
+/** The opacity a cluster's name fades to once none of its nodes stays lit. */
+export const CLUSTER_LABEL_FADE = 0.35;
 
 /** `clusterConfig.labelConfig`'s defaults. */
 export const CLUSTER_LABEL_DEFAULTS = {fontMax: 16, fontMin: 10, padding: 4};
@@ -456,7 +460,8 @@ export function layoutClusterLabels(
 
 /**
     The placed names as text nodes, inert, in the chart's ink over a halo of
-    its background, each fading once every node of its cluster fades.
+    its background, each fading to `CLUSTER_LABEL_FADE` once every node of
+    its cluster fades.
 */
 export function emitClusterLabels(
   viz: VizInstance,
@@ -499,7 +504,9 @@ export function emitClusterLabels(
   }).map(node => {
     const {datum, ...rest} = node as SceneNode & {datum?: DataPoint};
     const label = byId.get(`${datum?.id ?? ""}`);
-    const fadeWith = label?.rows.length ? {fadeWith: label.rows} : {};
+    const fadeWith = label?.rows.length
+      ? {fadeWith: label.rows, fadeOpacity: CLUSTER_LABEL_FADE}
+      : {};
     return {...rest, ...fadeWith, interactive: false} as SceneNode;
   });
   const largest = Math.max(...labels.map(l => l.fontSize));

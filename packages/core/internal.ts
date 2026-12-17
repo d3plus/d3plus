@@ -4106,6 +4106,7 @@ export type {
 } from "./src/charts/Network/clusters.js";
 export {
   CLUSTER_LABEL_DEFAULTS,
+  CLUSTER_LABEL_FADE,
   clusterLabelObstacles,
   clusterLabelSettings,
   clusterRegion,

@@ -6,6 +6,7 @@ import {ArcDiagram, Network} from "../../index.ts";
 import {
   clusterLegendRows,
   CLUSTER_LABEL_DEFAULTS,
+  CLUSTER_LABEL_FADE,
   CLUSTER_MAX,
   capClusters,
   clusterLegendSort,
@@ -739,15 +740,26 @@ it("emitClusterLabels — a name fades once none of its cluster's nodes stays li
     };
   };
   const base = scene.find(n => n.type === "text").paint;
+  const faded = base.opacity * CLUSTER_LABEL_FADE;
+  assert.ok(faded > 0.3 && faded < 0.4, "clearly faded, still legible");
   const active = paints({_active: d => d.id === "a2"});
-  assert.strictEqual(active.alpha.opacity, base.opacity, "lit");
+  assert.deepStrictEqual(
+    active.alpha,
+    base,
+    "a lit cluster's name is unchanged",
+  );
   assert.ok(active.b.opacity < 1, "the other cluster's node fades");
-  assert.strictEqual(active.beta.opacity, active.b.opacity, "as its nodes do");
+  assert.strictEqual(active.beta.opacity, faded, "its name to the fixed fade");
+  assert.strictEqual(active.beta.fill, base.fill);
   const hover = paints({_active: undefined, _hover: d => d.id === "b4"});
-  assert.strictEqual(hover.beta.opacity, base.opacity, "lit");
-  assert.ok(hover.a.opacity < 1);
-  assert.strictEqual(hover.alpha.opacity, hover.a.opacity);
+  assert.deepStrictEqual(hover.beta, base, "lit");
+  assert.strictEqual(hover.alpha.opacity, faded);
   const highlight = paints({_hover: undefined, _highlight: d => d.id === "a0"});
-  assert.strictEqual(highlight.alpha.fill, base.fill, "keeps its ink");
-  assert.notStrictEqual(highlight.beta.fill, base.fill, "grayed");
+  assert.deepStrictEqual(highlight.alpha, base, "keeps its ink");
+  assert.notStrictEqual(highlight.b.fill, "#4c6ef5", "the node grays");
+  assert.deepStrictEqual(
+    highlight.beta,
+    {...base, opacity: faded},
+    "the name fades the same way, not grayed",
+  );
 });

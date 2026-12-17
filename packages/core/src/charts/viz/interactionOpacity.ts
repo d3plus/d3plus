@@ -487,7 +487,9 @@ export function applyInteractionOpacity(
     if (node.fadeWith)
       return node.fadeWith.some(({row, i}) => matchesChain(predicate, row, i))
         ? node
-        : fade(node);
+        : node.fadeOpacity === undefined
+          ? fade(node)
+          : fadedNode(node, false, node.fadeOpacity);
     let next = node;
     const matched = nodeMatches(node, predicate);
     if (matched !== null) {
