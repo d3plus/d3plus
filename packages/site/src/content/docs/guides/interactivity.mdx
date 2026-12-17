@@ -83,15 +83,16 @@ or animation of its own.
 Until `tooltipConfig.chart` is set, a mark's tooltip draws a chart of its own
 wherever the data has one to show, plotting the chart's main measure (a
 Treemap's `sum`, a Pie's `value`, a Geomap's `colorScale`, a Hexbin bin's
-count, a Plot's value axis) in the chart's own format:
+`binValue`, a Plot's value axis) in the chart's own format:
 
 - **The mark's history.** On a chart with `time` whose timeline shows one
   period, a mark with data in two or more periods draws a sparkline of its
   measure in every period: a line in its color over a light fill, with a
   dot at the period shown. Hovering a legend entry draws the same for the
-  rows it stands for, summed in each period, and a Hexbin bin draws how
-  many observations its cell holds in each period, binned on the grid the
-  chart shows. Below, hovering a tile or a
+  rows it stands for, summed in each period, and a Hexbin bin draws its
+  cell's `binValue` (its count, or the sum or mean) in each period, binned
+  on the grid the chart shows: an empty period counts 0, and is a gap in a
+  mean. Below, hovering a tile or a
   legend entry draws its six years. A chart that already plots time on an
   axis, such as a LinePlot over the years, draws none.
 - **The members a mark holds.** A threshold bucket draws a bar for each of
