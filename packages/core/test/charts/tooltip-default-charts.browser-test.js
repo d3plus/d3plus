@@ -305,6 +305,61 @@ for (const renderer of ["svg", "canvas"]) {
     });
   });
 
+  it(`a Hexbin bin beside a one-period timeline draws its cell's count in every period (${renderer})`, async () => {
+    // Points drifting right year by year, on square cells.
+    let seed = 3;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const points = [2020, 2021, 2022, 2023].flatMap((year, t) =>
+      Array.from({length: 120}, () => ({
+        year,
+        x: 20 + t * 4 + random() * 30,
+        y: 20 + random() * 30,
+      })),
+    );
+    await withPage('<div id="viz"></div>', async page => {
+      await page.evaluate(setUp, {
+        type: "Hexbin",
+        renderer,
+        rows: points,
+        config: {x: "x", y: "y", time: "year", binShape: "square"},
+      });
+      // The fullest bin.
+      const bin = await page.evaluate(() => {
+        const viz = window.__viz;
+        const walk = n => [n, ...(n.children || []).flatMap(walk)];
+        let best;
+        for (const n of viz._chartScene.flatMap(walk)) {
+          let d = n.datum;
+          while (d && d.__d3plus__ && d.data) d = d.data;
+          const meta = d && d.__d3plusHexbin;
+          if (meta && meta.kind === "bin" && (!best || meta.count > best.count))
+            best = {id: d.id, ...meta, rows: undefined, path: undefined};
+        }
+        return best;
+      });
+      const out = await hover(page, "id", bin.id);
+      assert.ok(out.shown, "the bin's tooltip holds a chart");
+      assert.strictEqual(out.type, "LinePlot");
+      assert.strictEqual(out.canvas, renderer === "canvas");
+      const inCell = d =>
+        d.x >= bin.x0 && d.x < bin.x1 && d.y >= bin.y0 && d.y < bin.y1;
+      const expected = [2020, 2021, 2022, 2023].map(
+        year => points.filter(d => d.year === year && inCell(d)).length,
+      );
+      const line = out.rows.filter(d => d.id === "history");
+      assert.deepStrictEqual(
+        line.map(d => d.value),
+        expected,
+        "the cell's count in each year",
+      );
+      assert.strictEqual(line[3].value, bin.count, "the shown year's count");
+      assert.deepStrictEqual(
+        line.map(d => d.current),
+        [false, false, false, true],
+      );
+    });
+  });
+
   it(`a LinePlot over time, and chart: false, draw none (${renderer})`, async () => {
     await withPage('<div id="viz"></div>', async page => {
       await page.evaluate(setUp, {
