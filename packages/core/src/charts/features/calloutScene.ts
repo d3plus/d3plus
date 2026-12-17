@@ -2,8 +2,8 @@
     The scene of a callout annotation: per row, any droplines from the
     anchor to its axes, a connector from the box to the anchor, an arrowhead
     or dot at the anchor, and its card: the box and its wrapped text, in a
-    group the chart lifts above every other annotation (see
-    `calloutCards.ts`). All inert.
+    group the chart lifts above every other annotation unless the callout
+    is behind the data (see `calloutCards.ts`). All inert.
 */
 import type {
   CircleNode,

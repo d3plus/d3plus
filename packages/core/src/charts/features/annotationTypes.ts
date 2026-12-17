@@ -80,9 +80,10 @@ export interface AnnotationTextStyle {
     from its anchor. Each style key takes a constant or a `(d, i)` accessor,
     and a row's own key of the same name wins over a constant. The box stays
     inside the plot area. Callouts draw in front of the data unless
-    `layer: "back"`, which puts only the connector behind it: every
-    callout's box and text draw over everything else (the data, the other
-    annotations). Callouts never respond to the pointer or keyboard.
+    `layer: "back"`, which puts the whole callout behind it. The box and
+    text of every callout in front draw over everything else (the data,
+    the other annotations). Callouts never respond to the pointer or
+    keyboard.
 */
 export interface CalloutAnnotation extends AnnotationTextStyle {
   shape: "Callout";

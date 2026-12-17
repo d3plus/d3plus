@@ -55,7 +55,7 @@ it("liftCards: takes the cards out of the groups, at any depth, in order", () =>
   assert.deepStrictEqual(liftCards(nodes), [], "nothing left to lift");
 });
 
-it("settleAnnotations: lifts a Plot's cards out of its annotation groups, dropping the ones left empty", () => {
+it("settleAnnotations: lifts a Plot's front cards out of its annotation groups, dropping the ones left empty", () => {
   const card = cardGroup("annotation-back-0-0", [leaf("box")]);
   const stray = cardGroup("marks-0", [leaf("box")]);
   const nodes = [
@@ -69,14 +69,20 @@ it("settleAnnotations: lifts a Plot's cards out of its annotation groups, droppi
   const cards = settleAnnotations(nodes);
   assert.deepStrictEqual(
     cards.map(n => n.key),
-    [card.key, `annotation-front-0-0${CARD_SUFFIX}`],
+    [`annotation-front-0-0${CARD_SUFFIX}`],
   );
   assert.deepStrictEqual(
     nodes.map(n => n.key),
-    ["marks", "annotation-front-0"],
-    "the emptied group goes; the marks are left alone",
+    ["annotation-back-0", "marks", "annotation-front-0"],
+    "a callout behind the data keeps its card; the marks are left alone",
   );
-  assert.strictEqual(nodes[0].children[0], stray);
+  assert.strictEqual(nodes[0].children[0], card);
+  assert.strictEqual(nodes[1].children[0], stray);
+  const front = [
+    group("annotation-front-1", [cardGroup("annotation-front-1-0", [])]),
+  ];
+  assert.strictEqual(settleAnnotations(front).length, 1);
+  assert.deepStrictEqual(front, [], "the emptied group goes");
 });
 
 it("cardsLayer: one inert group on top, or nothing", () => {
@@ -167,20 +173,24 @@ const chart = annotations => {
   return viz;
 };
 
-/** The chart cells' leaves in paint order, and where the first card leaf is. */
+/** The chart cells' leaves in paint order, and where the first leaf of the top cards layer is. */
 const paintOrder = viz => {
   const cells = chartCellsNode(viz, [group("viz-zoom", viz._chartScene)]);
-  const keyed = (nodes, card = false) =>
+  const keyed = (nodes, card = false, top = false) =>
     nodes.flatMap(n =>
       n.type === "group"
-        ? keyed(n.children, card || isCard(n))
-        : [{key: String(n.key), card}],
+        ? keyed(
+            n.children,
+            card || isCard(n),
+            top || n.key === "viz-annotations-cards",
+          )
+        : [{key: String(n.key), card, top}],
     );
   const all = keyed(cells.children);
-  return {all, first: all.findIndex(e => e.card)};
+  return {all, first: all.findIndex(e => e.top)};
 };
 
-it("chartCellsNode: every callout card paints after the enclosures, connectors and marks", () => {
+it("chartCellsNode: a front callout's card paints after the enclosures, connectors and marks; a back one stays behind", () => {
   const viz = chart([
     // A callout behind the marks, and one listed before an enclosure.
     {shape: "Callout", layer: "back", data: [{id: "c", label: "Back note"}]},
@@ -190,17 +200,23 @@ it("chartCellsNode: every callout card paints after the enclosures, connectors a
   const {all, first} = paintOrder(viz);
   assert.ok(first > 0, "the cards are drawn");
   assert.ok(
-    all.slice(first).every(e => e.card),
+    all.slice(first).every(e => e.card && e.top),
     `nothing paints over a card: ${all.map(e => e.key)}`,
   );
   const after = key => all.findIndex(e => e.key.endsWith(key)) < first;
   assert.ok(after("-enclosure"), "over the enclosure");
   assert.ok(after("-connector") || after("-connector-curve"));
   assert.ok(all.findIndex(e => e.key === "a") < first, "over the marks");
-  assert.strictEqual(
-    all.filter(e => e.card && e.key.endsWith("-box")).length,
-    2,
-    "both callouts' cards, the one behind the marks too",
+  const boxes = all.filter(e => e.card && e.key.endsWith("-box"));
+  assert.deepStrictEqual(
+    boxes.map(e => e.top),
+    [false, true],
+    "the back callout's card stays in its layer",
+  );
+  const back = all.findIndex(e => e.card && !e.top);
+  assert.ok(
+    back < all.findIndex(e => e.key === "a"),
+    "the back callout's card paints behind the marks",
   );
 });
 

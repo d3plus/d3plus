@@ -321,14 +321,15 @@ export function finishAnnotations(
 }
 
 /**
-    Takes the callouts' cards out of the annotation groups among `nodes`
-    (see `liftCards`), then drops the groups left empty. Returns the cards,
-    for the chart to draw on top of everything.
+    Takes the callouts' cards out of the front annotation groups among
+    `nodes` (see `liftCards`), then drops the groups left empty. Returns
+    the cards, for the chart to draw on top of everything. A callout with
+    `layer: "back"` keeps its card behind the data.
     @param nodes A Plot's scene nodes.
 */
 export function settleAnnotations(nodes: SceneNode[]): SceneNode[] {
   const cards = liftCards(
-    nodes.filter(n => String(n.key).startsWith("annotation-")),
+    nodes.filter(n => /^annotation-(?!back-)/.test(String(n.key))),
   );
   dropEmptyGroups(nodes);
   return cards;

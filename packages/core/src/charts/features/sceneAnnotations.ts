@@ -39,7 +39,7 @@ export interface ChartView {
   area: {x: number; y: number; width: number; height: number};
 }
 
-/** Annotation groups behind the marks and in front of them, and the callout cards over both (see `calloutCards.ts`). */
+/** Annotation groups behind the marks and in front of them, and the front callouts' cards over both (see `calloutCards.ts`). */
 export interface AnnotationLayers {
   back: SceneNode[];
   front: SceneNode[];
@@ -105,9 +105,9 @@ export function sceneAnnotationDefaults(annotation: Annotation): Annotation {
 
 /**
     The annotation groups laid out over each view: in front of the marks
-    unless `layer: "back"`, with every label in front, and every callout's
-    card over them all. Callouts keep clear of the marks, of `chrome` (an
-    overlay's labels), and of each other.
+    unless `layer: "back"`, with every label in front, and the cards of the
+    callouts in front over them all. Callouts keep clear of the marks, of
+    `chrome` (an overlay's labels), and of each other.
     @param viz The chart.
     @param views The chart's views.
     @param chrome Nodes already drawn over the marks.
@@ -141,7 +141,7 @@ export function sceneAnnotationLayers(
     });
     out.front.push(...jobs.map(job => job.labels));
   }
-  out.cards = [...liftCards(out.back), ...liftCards(out.front)];
+  out.cards = liftCards(out.front);
   dropEmptyGroups(out.back);
   dropEmptyGroups(out.front);
   return out;

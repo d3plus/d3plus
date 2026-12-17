@@ -3,9 +3,10 @@
     other annotation (enclosures, brackets, reference lines, connectors)
     and above the chart's marks. A callout row draws its card in its own
     group (see `cardGroup`); once the annotations are laid out,
-    `liftCards` takes those groups out of the annotation groups so the
-    chart can draw them last, in one layer. The connectors stay in their
-    callout's layer, below every card.
+    `liftCards` takes those groups out of the front annotation groups so
+    the chart can draw them last, in one layer. The connectors stay in
+    their callout's layer, below every card, and a callout with
+    `layer: "back"` stays whole behind the data.
 */
 import type {SceneNode} from "@d3plus/render";
 

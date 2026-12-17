@@ -70,7 +70,7 @@ function viewSignature(viz: VizInstance): string {
     The nodes drawn over the chart's marks: behind them (`back`), the
     annotations drawn behind the marks, in front (`front`), the chart's
     overlay, then the annotations drawn over the marks, and over all of
-    them (`cards`), the callouts' cards. Reused while the scene and view
+    them (`cards`), the cards of the callouts in front. Reused while the scene and view
     stay the same.
     @param viz The chart.
 */

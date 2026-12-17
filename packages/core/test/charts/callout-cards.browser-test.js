@@ -16,14 +16,18 @@ const PRELUDE = `
   const done = chart => new Promise(resolve => chart.select("#viz").duration(0).render(resolve));
   const settle = (ms = 400) => new Promise(r => setTimeout(r, ms));
   const isCard = n => String(n.key).endsWith("-callout-card");
-  /** Each leaf of a subtree in paint order, its place, and whether it is on a card. */
-  const leaves = (root, ox = 0, oy = 0, k = 1, card = false, out = []) => {
+  const isLayer = n => ["annotation-cards", "viz-annotations-cards"].some(k => String(n.key).endsWith(k));
+  /**
+      Each leaf of a subtree in paint order, its place, whether it is on a
+      card, and whether it is in the cards layer on top.
+  */
+  const leaves = (root, ox = 0, oy = 0, k = 1, card = false, top = false, out = []) => {
     for (const n of root.children || []) {
       const t = n.transform || {};
       const x = ox + (t.x || 0) * k, y = oy + (t.y || 0) * k, s = k * (t.scale ?? 1);
-      const on = card || isCard(n);
-      if (n.type === "group") leaves(n, x, y, s, on, out);
-      else out.push({n, x, y, k: s, card: on});
+      const on = card || isCard(n), up = top || isLayer(n);
+      if (n.type === "group") leaves(n, x, y, s, on, up, out);
+      else out.push({n, x, y, k: s, card: on && up, back: on && !up});
     }
     return out;
   };
@@ -41,19 +45,23 @@ const PRELUDE = `
     const all = leaves(root);
     const cards = all.filter(e => e.card);
     const first = all.findIndex(e => e.card);
+    const firstMark = all.findIndex(e => e.n.datum && !String(e.n.key).endsWith("::hit"));
     return {
       cards: cards.length,
       boxes: cards.filter(e => String(e.n.key).endsWith("-box")).length,
       last: first >= 0 && all.slice(first).every(e => e.card),
       enclosures: all.filter(e => String(e.n.key).endsWith("-enclosure")).length,
       connectors: all.filter(e => /-connector(-curve)?$/.test(String(e.n.key))).length,
+      // Whether there are cards behind the data, all painted before its first mark.
+      behind: all.some(e => e.back) && all.every((e, i) => !e.back || i < firstMark),
     };
   };
-  /** In an SVG, whether each card's box follows every enclosure and connector in the document. */
+  /** In an SVG, whether each box in the cards layer follows every enclosure and connector in the document. */
   const domOrder = () => {
     const els = [...document.querySelectorAll("#viz svg [data-key]")];
     const at = re => els.filter(el => re.test(el.getAttribute("data-key")));
-    const boxes = at(/-box$/);
+    const layer = '[data-key="annotation-cards"], [data-key="viz-annotations-cards"]';
+    const boxes = at(/-box$/).filter(el => el.closest(layer));
     const under = at(/-(enclosure|connector|connector-curve)$/);
     return boxes.length > 0 && boxes.every(b => under.every(u => u.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
   };
@@ -75,7 +83,8 @@ const PRELUDE = `
     .data(sales).groupBy("id").x("year").y("sales").legend(false)
     .annotations([
       {shape: "Callout", data: [{id: "North", label: "North: steady growth"}]},
-      {shape: "Callout", data: [{x: 2021, y: 50, dx: 0, dy: -20, label: "A card the enclosure crosses"}], layer: "back"},
+      {shape: "Callout", data: [{x: 2021, y: 50, dx: 0, dy: -20, label: "A card the enclosure crosses"}]},
+      {shape: "Callout", data: [{x: 2023, y: 50, dx: 0, dy: 0, label: "Behind the data"}], layer: "back"},
       {shape: "Enclose", filter: d => d.year >= 2020 && d.year <= 2022, type: "rect", label: "Middle years", strokeWidth: 3},
     ]);
 `;
@@ -117,7 +126,7 @@ for (const renderer of ["svg", "canvas"]) {
     assert.ok(r.zoomed.cards > 0 && r.zoomed.last, "and while zoomed");
   });
 
-  it(`[${renderer}] LinePlot: callout cards paint over an enclosure, the lines, the axes and a hover`, async () => {
+  it(`[${renderer}] LinePlot: callout cards paint over an enclosure, the lines, the axes and a hover; a back one stays behind the lines`, async () => {
     const r = await page(
       `const chart = plot(arg);
       await done(chart);
@@ -136,9 +145,14 @@ for (const renderer of ["svg", "canvas"]) {
       return {drawn, dom, faded, hovered, lastKey};`,
       renderer,
     );
-    assert.strictEqual(r.drawn.boxes, 2, "both cards drawn");
+    assert.strictEqual(r.drawn.boxes, 2, "both front cards drawn on top");
     assert.ok(r.drawn.enclosures > 0 && r.drawn.connectors > 0);
     assert.ok(r.drawn.last, "the cards paint last");
+    assert.ok(
+      r.drawn.behind,
+      "the back callout's card paints before the lines",
+    );
+    assert.ok(r.faded.behind, "and while marks fade");
     assert.strictEqual(r.lastKey, "annotation-cards", "in one layer on top");
     assert.ok(
       r.dom,
