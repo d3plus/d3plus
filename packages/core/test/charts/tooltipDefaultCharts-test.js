@@ -7,6 +7,7 @@ import {
   barsDraw,
   defaultChartDraw,
   hoverDefaultChart,
+  hoverLegendChart,
   shortLabel,
   SPARKLINE_HEIGHT,
   sparklineDraw,
@@ -32,24 +33,35 @@ it("shortLabel cuts a long name, with an ellipsis", () => {
   assert.strictEqual(shortLabel("A".repeat(30)), `${"A".repeat(17)}…`);
 });
 
-it("sparklineDraw: a line of each period, the shown one dotted, its ends labelled", () => {
+it("sparklineDraw: a line of each period over a light fill, the shown one dotted, its ends labelled", () => {
   const drawn = sparklineDraw(points, format);
   assert.strictEqual(drawn.type, "LinePlot");
   assert.strictEqual(drawn.height, SPARKLINE_HEIGHT);
+  const line = drawn.data.filter(d => d.id === "history");
+  const fill = drawn.data.filter(d => d.id === "fill");
   assert.deepStrictEqual(
-    drawn.data.map(d => [d.value, d.current]),
+    line.map(d => [d.value, d.current]),
     [
       [4, false],
       [9, false],
       [6, true],
     ],
   );
+  assert.deepStrictEqual(
+    fill.map(d => d.value),
+    [4, 9, 6],
+    "the fill follows the line",
+  );
   const {config} = drawn;
+  assert.strictEqual(config.shape(fill[0]), "Area");
+  assert.strictEqual(config.shape(line[0]), "Line");
+  assert.ok(config.shapeConfig.Area.fillOpacity < 0.5, "a light fill");
+  assert.strictEqual(config.shapeConfig.Area.strokeWidth, 0);
   assert.strictEqual(config.x, "period");
   assert.strictEqual(config.y, "value");
   assert.strictEqual(config.lineMarkers, true);
-  assert.strictEqual(config.lineMarkerConfig.r(drawn.data[2]), 3.5);
-  assert.strictEqual(config.lineMarkerConfig.r(drawn.data[0]), 0);
+  assert.strictEqual(config.lineMarkerConfig.r(line[2]), 3.5);
+  assert.strictEqual(config.lineMarkerConfig.r(line[0]), 0);
   assert.deepStrictEqual(config.xConfig.ticks, [
     points[0].period,
     points[2].period,
@@ -102,6 +114,24 @@ it("barsDraw: a bar per member, largest on top, each named with its value", () =
   );
 });
 
+it("barsDraw emphasizes the current bar: the others lighter, its name bold", () => {
+  const drawn = barsDraw(
+    [
+      {label: "Services", value: 9, color: "red"},
+      {label: "Software", value: 7, color: "blue", current: true},
+      {label: "Hardware", value: 4, color: "green"},
+    ],
+    format,
+  );
+  const {config, data} = drawn;
+  assert.strictEqual(config.shapeConfig.opacity(data[1]), 1);
+  assert.ok(config.shapeConfig.opacity(data[0]) < 1);
+  const weight = config.yConfig.shapeConfig.labelConfig.fontWeight;
+  assert.strictEqual(weight({id: "bar1"}), 700);
+  assert.strictEqual(weight({id: "bar0"}), 400);
+  assert.strictEqual(config.shapeConfig.label, false);
+});
+
 it("defaultChartDraw adds the '+ N more' line and the key", () => {
   const d = {id: "x"};
   const rows = [{id: 1}, {id: 2}];
@@ -150,6 +180,17 @@ it("hoverDefaultChart works the default out when asked, through its wrappers", (
   plain._preDraw();
   assert.strictEqual(
     hoverDefaultChart(plain, plain._filteredData[0], 0)(),
+    undefined,
+  );
+  // A legend entry's history.
+  const legend = hoverLegendChart(viz, row, 0)();
+  assert.strictEqual(legend.type, "LinePlot");
+  assert.deepStrictEqual(
+    legend.data.filter(d => d.id === "history").map(d => d.value),
+    [1, 2],
+  );
+  assert.strictEqual(
+    hoverLegendChart(plain, plain._filteredData[0], 0)(),
     undefined,
   );
 });

@@ -93,8 +93,29 @@ const setUp = async ({type, config, renderer, rows}) => {
       }
       for (const c of n.children || []) walk(c, nx, ny);
     };
-    const c = viz._chartTransform || {x: 0, y: 0};
-    for (const n of viz._chartScene || []) walk(n, c.x || 0, c.y || 0);
+    if (key === "legend") {
+      const entry = n => {
+        if (found || n.interactionGroup !== "legend") return;
+        let d = n.datum;
+        while (d && d.__d3plus__ && d.data) d = d.data;
+        if (d && d.region === value && n.type === "rect")
+          found = [n.x + n.width / 2, n.y + n.height / 2];
+      };
+      const each = (n, x, y) => {
+        const t = n.transform || {};
+        entry({
+          ...n,
+          x: (n.x || 0) + x + (t.x || 0),
+          y: (n.y || 0) + y + (t.y || 0),
+        });
+        for (const c of n.children || [])
+          each(c, x + (t.x || 0), y + (t.y || 0));
+      };
+      for (const n of viz._paintedScene.root.children) each(n, 0, 0);
+    } else {
+      const c = viz._chartTransform || {x: 0, y: 0};
+      for (const n of viz._chartScene || []) walk(n, c.x || 0, c.y || 0);
+    }
     return found && [box.left + found[0], box.top + found[1]];
   };
   window.__tooltipChart = () => {
@@ -120,6 +141,13 @@ const setUp = async ({type, config, renderer, rows}) => {
           ? nested._data.map(d => nested._yConfig.tickFormat(d.id))
           : [],
       note: note ? note.textContent : null,
+      opacity: nested
+        ? nested._data.map(d => {
+            const o = nested.schema.shapeConfig.opacity;
+            return typeof o === "function" ? o(d) : 1;
+          })
+        : [],
+      text: document.querySelector(".d3plus-tooltip")?.innerText || "",
     };
   };
 };
@@ -152,7 +180,7 @@ for (const renderer of ["svg", "canvas"]) {
       assert.strictEqual(out.canvas, renderer === "canvas");
       assert.strictEqual(out.height, 90);
       assert.deepStrictEqual(
-        out.rows.map(d => [d.value, d.current]),
+        out.rows.filter(d => d.id === "history").map(d => [d.value, d.current]),
         [
           [260, false],
           [258, false],
@@ -161,12 +189,17 @@ for (const renderer of ["svg", "canvas"]) {
         ],
         "its value in each year, the shown one current",
       );
+      assert.strictEqual(
+        out.rows.filter(d => d.id === "fill").length,
+        4,
+        "over a fill",
+      );
       const color = await page.evaluate(() => window.__markColor);
       assert.deepStrictEqual([...new Set(out.colors)], [color]);
     });
   });
 
-  it(`a Pie's threshold bucket draws its five largest members (${renderer})`, async () => {
+  it(`a Pie's threshold bucket draws its five largest members in its color, in place of its list (${renderer})`, async () => {
     await withPage('<div id="viz"></div>', async page => {
       await page.evaluate(setUp, {
         type: "Pie",
@@ -186,12 +219,31 @@ for (const renderer of ["svg", "canvas"]) {
         "Ghana 8",
         "Chile 6",
       ]);
-      assert.strictEqual(new Set(out.colors).size, 5, "each in its own color");
+      const color = await page.evaluate(() => window.__markColor);
+      assert.deepStrictEqual([...new Set(out.colors)], [color], "the slice's");
       assert.strictEqual(out.note, "+ 1 more");
+      assert.ok(!out.text.includes("Mexico"), "no list of its members");
+    });
+    // With the default off, the bucket lists its members.
+    await withPage('<div id="viz"></div>', async page => {
+      await page.evaluate(setUp, {
+        type: "Pie",
+        renderer,
+        rows: rows.filter(d => d.year === 2023),
+        config: {
+          groupBy: "country",
+          value: "value",
+          threshold: 0.05,
+          tooltipConfig: {chart: false},
+        },
+      });
+      const out = await hover(page, "_isAggregation", true);
+      assert.strictEqual(out.shown, false);
+      assert.ok(out.text.includes("Mexico"), out.text);
     });
   });
 
-  it(`a bar of a non-shared grouped BarChart draws every series at its tick (${renderer})`, async () => {
+  it(`a bar of a non-shared grouped BarChart draws every series at its tick, the hovered one emphasized (${renderer})`, async () => {
     await withPage('<div id="viz"></div>', async page => {
       await page.evaluate(setUp, {
         type: "BarChart",
@@ -215,6 +267,41 @@ for (const renderer of ["svg", "canvas"]) {
       );
       assert.strictEqual(new Set(out.colors).size, 3);
       assert.strictEqual(out.note, null);
+      assert.deepStrictEqual(
+        out.rows.map(d => Boolean(d.current)),
+        [false, true, false],
+        "Software, hovered",
+      );
+      assert.strictEqual(out.opacity[1], 1);
+      assert.ok(out.opacity[0] < 1 && out.opacity[2] < 1, "the rest lighter");
+    });
+  });
+
+  it(`a legend entry beside a one-period timeline draws its rows' history (${renderer})`, async () => {
+    await withPage('<div id="viz"></div>', async page => {
+      await page.evaluate(setUp, {
+        type: "Treemap",
+        renderer,
+        rows: rows.map(d => ({
+          ...d,
+          region: countries.includes(d.country) ? "Big" : "Small",
+        })),
+        config: {groupBy: ["region", "country"], sum: "value", time: "year"},
+      });
+      const out = await hover(page, "legend", "Small");
+      assert.ok(out.shown, "the entry's tooltip holds a chart");
+      assert.strictEqual(out.type, "LinePlot");
+      assert.strictEqual(out.canvas, renderer === "canvas");
+      const small = [2020, 2021, 2022, 2023].map(year =>
+        rows
+          .filter(d => d.year === year && !countries.includes(d.country))
+          .reduce((t, d) => t + d.value, 0),
+      );
+      assert.deepStrictEqual(
+        out.rows.filter(d => d.id === "history").map(d => d.value),
+        small,
+        "its countries summed in each year",
+      );
     });
   });
 

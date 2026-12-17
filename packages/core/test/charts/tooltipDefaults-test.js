@@ -307,7 +307,7 @@ it("rankedBars groups, merges, and ranks rows, keeping the first few", () => {
     d => d.country,
     d => `name ${d.country}`,
     measure,
-    2,
+    {limit: 2},
   );
   assert.strictEqual(out.groups, 5);
   assert.strictEqual(out.more, 3);
@@ -319,6 +319,27 @@ it("rankedBars groups, merges, and ranks rows, keeping the first few", () => {
     rankedBars(viz, rows, d => d.country, String, measure).bars.length,
     DEFAULT_BAR_LIMIT,
   );
+  // Uncolored, every group, the current one marked.
+  const all = rankedBars(
+    viz,
+    rows,
+    d => d.country,
+    d => d.country,
+    measure,
+    {
+      limit: Infinity,
+      colored: false,
+      current: d => d.country === "India",
+    },
+  );
+  assert.strictEqual(all.more, 0);
+  assert.deepStrictEqual(all.bars[1], {
+    label: "India",
+    value: 123,
+    current: true,
+  });
+  assert.ok(all.bars.every(b => !("color" in b)));
+  assert.strictEqual(all.bars.filter(b => b.current).length, 1);
 });
 
 it("memberBars: a threshold bucket's members, and a group's next level", () => {
@@ -339,7 +360,10 @@ it("memberBars: a threshold bucket's members, and a group's next level", () => {
       ["Brazil", 12],
     ],
   );
-  assert.ok(out.bars.every(b => typeof b.color === "string"));
+  assert.ok(
+    out.bars.every(b => b.color === undefined),
+    "a bucket's members take the bucket's color",
+  );
   assert.strictEqual(out.more, 0);
   assert.strictEqual(
     memberBars(viz, find(viz, "Japan"), 0, measure),
@@ -352,9 +376,14 @@ it("memberBars: a threshold bucket's members, and a group's next level", () => {
     year,
   );
   const asia = groups._filteredData.find(d => d.region === "Asia");
+  const asiaBars = memberBars(groups, asia, 0, measure).bars;
   assert.deepStrictEqual(
-    memberBars(groups, asia, 0, measure).bars.map(b => b.label),
+    asiaBars.map(b => b.label),
     ["Japan", "India", "China"],
+  );
+  assert.ok(
+    asiaBars.every(b => typeof b.color === "string"),
+    "drawn members keep their own colors",
   );
   assert.strictEqual(
     memberBars(groups, asia, 0, measure, true),
@@ -385,7 +414,7 @@ const sales = ["Q1", "Q2"].flatMap((quarter, q) =>
   })),
 );
 
-it("seriesBars: every series at a non-shared Plot's tick", () => {
+it("seriesBars: every series at a non-shared Plot's tick, the hovered one current", () => {
   const bars = () =>
     new BarChart()
       .groupBy("product")
@@ -398,14 +427,25 @@ it("seriesBars: every series at a non-shared Plot's tick", () => {
   const d = viz._filteredData.find(r => r.quarter === "Q2");
   const out = seriesBars(viz, d, measure);
   assert.deepStrictEqual(
-    out.bars.map(b => [b.label, b.value]),
+    out.bars.map(b => [b.label, b.value, Boolean(b.current)]),
     [
-      ["Services", 21],
-      ["Software", 16],
-      ["Hardware", 11],
+      ["Services", 21, false],
+      ["Software", 16, false],
+      ["Hardware", 11, true],
     ],
   );
   assert.strictEqual(out.rows.length, 3);
+  assert.strictEqual(out.more, 0);
+  // Every series, however many.
+  const many = Array.from({length: 8}, (_, p) => ({
+    quarter: "Q1",
+    product: `P${p}`,
+    sales: 10 + p,
+  }));
+  const wide = prepared(bars(), many);
+  const all = seriesBars(wide, wide._filteredData[0], measure);
+  assert.strictEqual(all.bars.length, 8);
+  assert.strictEqual(all.more, 0);
 
   const shared = prepared(bars().tooltipShared(true), sales);
   assert.strictEqual(seriesBars(shared, d, measure), undefined, "shared");
