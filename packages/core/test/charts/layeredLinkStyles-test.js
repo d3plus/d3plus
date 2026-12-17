@@ -189,6 +189,46 @@ it("layerSplinePoints: sampled, never swinging past its bends", () => {
   assert.deepStrictEqual(layerSplinePoints([[3, 4]], "x"), [[3, 4]]);
 });
 
+it("layerSplinePoints: small steps between bends straightened, as a route's are", () => {
+  // Steps 5px across in 100px layers (under 8px) are taken out: the link
+  // sweeps from its source to the column it runs in, and on into its
+  // target, square to the layers at each end.
+  const bends = [
+    [0, 0],
+    [100, 100],
+    [105, 200],
+    [100, 300],
+    [96, 400],
+    [40, 500],
+  ];
+  const points = layerSplinePoints(bends, "x", {}, 6);
+  const middle = points.slice(6, 6 * 4 + 1);
+  assert.ok(
+    middle.every(([x]) => Math.abs(x - 100) < 1e-9),
+    JSON.stringify(middle),
+  );
+  // Across, it moves one way out of its source, then one way into its
+  // target: no bump between.
+  const xs = points.map(([x]) => x);
+  const peak = xs.indexOf(Math.max(...xs));
+  for (let k = 1; k <= peak; k++) assert.ok(xs[k] >= xs[k - 1] - 1e-9);
+  for (let k = peak + 1; k < xs.length; k++)
+    assert.ok(xs[k] <= xs[k - 1] + 1e-9);
+  // Wider steps stay.
+  const wide = layerSplinePoints(
+    [
+      [0, 0],
+      [0, 100],
+      [20, 200],
+    ],
+    "x",
+    {},
+    4,
+  );
+  close(wide.at(-1)[0], 20);
+  assert.ok(wide.slice(1, 4).every(([x]) => x === 0));
+});
+
 it("layerSplinePoints: from each node's outline, a stub to its center", () => {
   const points = layerSplinePoints(
     [

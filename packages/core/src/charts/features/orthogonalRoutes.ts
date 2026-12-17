@@ -179,6 +179,22 @@ export function straightenColumns(
   return out;
 }
 
+/**
+    An edge's bends with the sideways steps between its virtual nodes
+    narrower than `share` of its smallest step between layers (and than
+    `ROUTE_STEP_MAX`) taken out (see `straightenColumns`).
+    @param points The bends as `[across, along]`, from source to target.
+    @param share The share of the step between layers a step across must
+    reach to be kept.
+*/
+export function straightenSteps(
+  points: readonly Point[],
+  share = ROUTE_CORNER_SHARE,
+): Point[] {
+  const step = Math.min(ROUTE_STEP_MAX, share * layerStep(points));
+  return straightenColumns(points, step);
+}
+
 /** Drops the points of a polyline that sit on the line between their neighbors. */
 export function dropStraightPoints(
   points: readonly Point[],
@@ -300,11 +316,7 @@ export function routeLayeredEdges(
   square = false,
 ): RoutedEdge[] {
   const flip = (p: Point): Point => (axis === "x" ? [p[0], p[1]] : swap(p));
-  const bends = edges.map(e => {
-    const points = e.points.map(flip);
-    const step = Math.min(ROUTE_STEP_MAX, share * layerStep(points));
-    return straightenColumns(points, step);
-  });
+  const bends = edges.map(e => straightenSteps(e.points.map(flip), share));
   const jogs = placeJogs(gapPieces(edges, bends), share);
   const lines = bends.map((pts, e) => {
     const out: Point[] = pts.length ? [pts[0]] : [];

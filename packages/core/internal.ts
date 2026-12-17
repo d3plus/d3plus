@@ -4120,6 +4120,7 @@ export {
   roundCorners,
   routeLayeredEdges,
   straightenColumns,
+  straightenSteps,
   straightRuns,
 } from "./src/charts/features/orthogonalRoutes.js";
 export type {

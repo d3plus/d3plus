@@ -5,7 +5,7 @@
     corners.
 */
 
-import {dropStraightPoints} from "./orthogonalRoutes.js";
+import {dropStraightPoints, straightenSteps} from "./orthogonalRoutes.js";
 import type {Point} from "./polyline.js";
 
 /** A `linkStyle` value. */
@@ -110,7 +110,10 @@ function cubicAt([p0, p1, p2, p3]: CubicSegment, t: number): Point {
 
 /**
     A layered link's spline (see `layerSplineSegments`), sampled `samples`
-    times along each segment, from its first bend to its last. With a
+    times along each segment, from its first bend to its last, the small
+    sideways steps between its bends taken out first, as a route's are
+    (see `straightenSteps`), so a long link sweeps through without
+    bumps. With a
     `reach` at an end, the spline starts (or ends) that far out from the
     node along the layers' direction, where the node's outline is, so it
     leaves the node square to its layer, a straight stub joining it to the
@@ -130,7 +133,9 @@ export function layerSplinePoints(
   const last = points.length - 1;
   if (last < 1) return points.map(p => [...p] as Point);
   const along = axis === "x" ? 1 : 0;
-  const inner = points.map(p => [...p] as Point);
+  const flip = (p: readonly number[]): Point =>
+    axis === "x" ? [p[0], p[1]] : [p[1], p[0]];
+  const inner = straightenSteps(points.map(flip)).map(flip);
   // An end moves at most 45% of the way along to its neighboring bend.
   const pull = (k: number, toward: number, r = 0): boolean => {
     const d = points[toward][along] - points[k][along];

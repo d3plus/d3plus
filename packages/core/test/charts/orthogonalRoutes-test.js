@@ -11,6 +11,7 @@ import {
   roundCorners,
   routeLayeredEdges,
   straightenColumns,
+  straightenSteps,
   straightRuns,
   trackCost,
   trackGroups,
@@ -334,6 +335,32 @@ it("routeLayeredEdges: a fan-out shares its stem, then splits in the gap", () =>
   // P→A's drop into A (65 to 90), longer than its jog (35 to 15).
   assert.ok(close(a.label.x, 0) && close(a.label.y, 77.5));
   assert.ok(close(a.label.angle, Math.PI / 2));
+});
+
+it("straightenSteps: steps under 15% of the layer step, and under 8px, taken out", () => {
+  const bends = [
+    [0, 0],
+    [50, 40],
+    [55, 80],
+    [50, 120],
+  ];
+  // 15% of 40 is 6: the 5px steps go.
+  assert.deepStrictEqual(straightenSteps(bends), [
+    [0, 0],
+    [50, 40],
+    [50, 80],
+    [50, 120],
+  ]);
+  // With wide layers, no more than 8px.
+  const wide = [
+    [0, 0],
+    [50, 100],
+    [59, 200],
+    [59, 300],
+  ];
+  assert.deepStrictEqual(straightenSteps(wide), wide);
+  assert.deepStrictEqual(straightenSteps(wide, 0.5), wide);
+  assert.deepStrictEqual(straightenSteps(bends, 0), bends);
 });
 
 it("routeLayeredEdges: square keeps the tracks, without rounding the corners", () => {
