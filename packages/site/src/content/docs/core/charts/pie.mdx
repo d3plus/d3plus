@@ -12,6 +12,7 @@ import backgroundImages from "~/examples/core/charts/pie/background-images.js?ra
 import quarterPie from "~/examples/core/charts/pie/quarter-pie.js?raw";
 import outsideLabels from "~/examples/core/charts/pie/outside-labels.js?raw";
 import sliceLabels from "~/examples/core/charts/pie/slice-labels.js?raw";
+import smallSlices from "~/examples/core/charts/pie/small-slices.js?raw";
 
 Uses the d3 pie layout to create SVG arcs based on an array of data.
 
@@ -56,5 +57,11 @@ Each slice shows its name, with its share on a smaller line beneath, at the larg
 Small slices are labelled outside the ring, joined to their slice by a leader line, and the ring shrinks to make room. `labelPosition: "outside"` labels every slice this way, and `"inside"` keeps every label inside.
 
 <Playground chart="Pie" code={outsideLabels} controls={["labelPosition"]} />
+
+## Grouping small slices
+
+`threshold: 0.05` folds every slice under 5% of the total into one slice, drawn after the others and named by `thresholdName` ("Values < 5%" by default). Hovering it draws its five largest slices as bars in its color, with a line counting the rest. A lone small slice stays as itself.
+
+<Playground chart="Pie" code={smallSlices} controls={["threshold"]} />
 
 <ApiReference name="Pie" pkg="core" />

@@ -82,29 +82,34 @@ or animation of its own.
 
 Until `tooltipConfig.chart` is set, a mark's tooltip draws a chart of its own
 wherever the data has one to show, plotting the chart's main measure (a
-Treemap's `sum`, a Pie's `value`, a Geomap's `colorScale`, a Plot's value
-axis) in the chart's own format:
+Treemap's `sum`, a Pie's `value`, a Geomap's `colorScale`, a Hexbin bin's
+count, a Plot's value axis) in the chart's own format:
 
 - **The mark's history.** On a chart with `time` whose timeline shows one
   period, a mark with data in two or more periods draws a sparkline of its
-  measure in every period, in its color, with a dot at the period shown.
-  Below, hovering a tile draws its six years, and the "Values < 12%" tile
-  lists the countries it holds. A chart that already plots
-  time on an axis, such as a LinePlot over the years, draws none.
-- **The members a mark holds.** A threshold bucket ("Values < 5%"), or a mark
-  drawn above the deepest `groupBy` level (a Treemap's group header), draws a
-  bar for each of its five largest members, in their colors, with a
-  "+ N more" line when it holds more.
+  measure in every period: a line in its color over a light fill, with a
+  dot at the period shown. Hovering a legend entry draws the same for the
+  rows it stands for, summed in each period. Below, hovering a tile or a
+  legend entry draws its six years. A chart that already plots time on an
+  axis, such as a LinePlot over the years, draws none.
+- **The members a mark holds.** A threshold bucket draws a bar for each of
+  its five largest members, in the bucket's color, in place of its list of
+  members, with a "+ N more" line when it holds more: below, the
+  "Values < 12%" tile. A mark drawn above the deepest `groupBy` level (a
+  Treemap's group header) draws its five largest members the same way, in
+  their own colors.
 - **Every series at a tick.** On a Plot whose tooltip isn't shared
   (`tooltipShared: false`) and whose category axis isn't time, hovering one
-  of several bars at a tick draws every series there. A shared tooltip keeps
-  its list.
+  of several bars at a tick draws a bar for every series there, the hovered
+  one in full color with its name in bold and the rest lighter. A shared
+  tooltip keeps its list.
 
 A bucket draws its members before its history (what it holds changes from
 period to period), and a mark's history comes before the members of a group.
-Set `tooltipConfig.chart` to `false` to turn these off, or to a chart of your
-own to draw it in their place. A chart with no measure (a Tree, a Gantt)
-draws none.
+Set `tooltipConfig.chart` to `false` to turn these off (a bucket then lists
+its members), or to a chart of your own to draw it in their place. A chart
+with no measure (a Tree, a Gantt) draws none, and so do the shared,
+selection, axis, trend-line, and marginal tooltips.
 
 <Playground chart="Treemap" code={tooltipDefaultCharts} controls={["threshold"]} height={320} />
 
