@@ -61,6 +61,7 @@ import {
   Streamgraph as StreamgraphClass,
   StripPlot as StripPlotClass,
   Sunburst as SunburstClass,
+  Table as TableClass,
   TileGridMap as TileGridMapClass,
   Tree as TreeClass,
   Treemap as TreemapClass,
@@ -346,6 +347,10 @@ export const StripPlot = (props: D3plusComponentProps) => (
 /** React component for rendering a d3plus Sunburst visualization. */
 export const Sunburst = (props: D3plusComponentProps) => (
   <Renderer className="chart" constructor={SunburstClass} {...props} />
+);
+/** React component for rendering a d3plus Table visualization. */
+export const Table = (props: D3plusComponentProps) => (
+  <Renderer className="chart" constructor={TableClass} {...props} />
 );
 /** React component for rendering a d3plus TileGridMap visualization. */
 export const TileGridMap = (props: D3plusComponentProps) => (

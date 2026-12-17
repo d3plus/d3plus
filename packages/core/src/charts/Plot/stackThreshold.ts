@@ -12,6 +12,7 @@ import {
   thresholdMemberList,
 } from "../features/thresholdMembers.js";
 import type {VizInstance} from "../viz/vizTypes.js";
+import {rememberBucketRows} from "../nested/rolledRows.js";
 import {vizDiscrete} from "../viz/discrete.js";
 
 type Accessor = (d: DataPoint, i: number) => unknown;
@@ -174,13 +175,15 @@ export function foldStackRows(
       if (at.some(v => group.every(d => valueKey(d[k]) === v)))
         row[k] = first[k];
     }
-    return {
+    const bucketRow = {
       ...row,
       ...bucket.identity,
       _isAggregation: true,
       _threshold: bucket.percent,
       [MEMBERS_KEY]: thresholdMemberList(group, id, label, measure),
     } as unknown as DataPoint;
+    rememberBucketRows(bucketRow, group);
+    return bucketRow;
   });
   return kept.concat(merged);
 }

@@ -145,6 +145,19 @@ it("thresholdMembers: appendThresholdMembers adds the member rows after a toolti
   assert.deepStrictEqual(plain.tbody(), [["Share", "1%"]], "not a bucket");
 });
 
+it("thresholdMembers: appendThresholdMembers lists none when the bucket's chart draws them", () => {
+  const bucket = {[MEMBERS_KEY]: [{label: "a", value: 2}]};
+  const tip = stubTooltip([["Share", "1%"]]);
+  appendThresholdMembers(tip, stubViz(), bucket, false);
+  assert.deepStrictEqual(tip.tbody()(bucket, 0), [["Share", "1%"]]);
+  // A later hover that lists them reuses the same rows.
+  appendThresholdMembers(tip, stubViz(), bucket);
+  assert.deepStrictEqual(tip.tbody()(bucket, 0), [
+    ["Share", "1%"],
+    [memberName("a"), "2"],
+  ]);
+});
+
 const items = [
   {id: "a", value: 60},
   {id: "b", value: 30},

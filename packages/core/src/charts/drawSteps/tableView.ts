@@ -35,7 +35,6 @@ import type {FeatureModule} from "../features/features.js";
 import type Viz from "../viz/Viz.js";
 import {
   bindTableViewOverlay,
-  downloadTableViewCsv,
   getTableViewDataSource,
   getTableViewPage,
   getTableViewSort,
@@ -47,6 +46,8 @@ import {
   syncSharedTableViewButton,
   tableViewOverlayHtml,
 } from "./tableViewMarkup.js";
+import {destroyViewCharts} from "./tableViewColumns.js";
+import {downloadTableViewCsv} from "./tableViewCsv.js";
 import {chartWidth} from "../viz/letterbox.js";
 import {showsNoData} from "../viz/noData.js";
 
@@ -121,6 +122,7 @@ function refreshTableViewOverlay(viz: Viz): void {
     else panels.push(panel);
   } else if (idx >= 0) {
     panels.splice(idx, 1);
+    destroyViewCharts(viz);
   }
   viz._featurePanels = panels;
   syncSharedTableViewButton(viz);

@@ -8,6 +8,8 @@ sidebar:
 import Playground from "~/components/Playground/Playground.astro";
 import tooltipDeepestLevel from "~/examples/guides/interactivity/tooltip-deepest-level.js?raw";
 import axisTooltips from "~/examples/guides/interactivity/axis-tooltips.js?raw";
+import tooltipChart from "~/examples/guides/interactivity/tooltip-chart.js?raw";
+import tooltipDefaultCharts from "~/examples/guides/interactivity/tooltip-default-charts.js?raw";
 import zoomWithoutButtons from "~/examples/guides/interactivity/zoom-without-buttons.js?raw";
 import boxAndLassoSelection from "~/examples/guides/interactivity/box-and-lasso-selection.js?raw";
 import controls from "~/examples/guides/interactivity/controls.js?raw";
@@ -54,6 +56,65 @@ to the leaves.
 The third argument also has `legend`, true when the hovered item is a legend
 entry, so `(d, i, {depth, maxDepth, legend}) => legend || depth === maxDepth`
 keeps the legend's tooltips at every level.
+
+## Charts in tooltips
+
+`tooltipConfig.chart` draws a small chart under a mark's tooltip, such as the
+trend behind a bar. `type` is any d3plus chart (a class, or its name, like
+`"LinePlot"`), and `config` its config, or a function `({d, i, rows, viz})`
+of the hovered row that returns one (or `false` for no chart on that mark). It
+draws `rows`, the raw rows the hovered mark was rolled up from, unless its
+config gives its own `data`: below, each bar sums seven years, and its tooltip
+draws those years. Every tooltip can show one: a Plot's shared tooltip draws
+every series' rows at the hovered value, a selection's the selected marks'
+rows, a trend line's the rows it is fit to, a marginal mark's the rows of the
+points it summarizes, and an axis label's the rows at that tick.
+
+The chart is as wide as the tooltip and 120 pixels tall unless its config sets
+`width` and `height`. It draws in the hovered mark's color (each series in its
+own color in a shared tooltip) unless its config sets `color`, takes the
+chart's renderer, theme, and locale, and draws no tooltip, legend, controls,
+or animation of its own.
+
+<Playground chart="BarChart" code={tooltipChart} controls={["tooltipConfig"]} />
+
+### Default charts
+
+Until `tooltipConfig.chart` is set, a mark's tooltip draws a chart of its own
+wherever the data has one to show, plotting the chart's main measure (a
+Treemap's `sum`, a Pie's `value`, a Geomap's `colorScale`, a Hexbin bin's
+`binValue`, a Plot's value axis) in the chart's own format:
+
+- **The mark's history.** On a chart with `time` whose timeline shows one
+  period, a mark with data in two or more periods draws a sparkline of its
+  measure in every period: a line in its color over a light fill, with a
+  dot at the period shown. Hovering a legend entry draws the same for the
+  rows it stands for, summed in each period, and a Hexbin bin draws its
+  cell's `binValue` (its count, or the sum or mean) in each period, binned
+  on the grid the chart shows: an empty period counts 0, and is a gap in a
+  mean. Below, hovering a tile or a
+  legend entry draws its six years. A chart that already plots time on an
+  axis, such as a LinePlot over the years, draws none.
+- **The members a mark holds.** A threshold bucket draws a bar for each of
+  its five largest members, in the bucket's color, in place of its list of
+  members, with a "+ N more" line when it holds more: below, the
+  "Values < 12%" tile. A mark drawn above the deepest `groupBy` level (a
+  Treemap's group header) draws its five largest members the same way, in
+  their own colors.
+- **Every series at a tick.** On a Plot whose tooltip isn't shared
+  (`tooltipShared: false`) and whose category axis isn't time, hovering one
+  of several bars at a tick draws a bar for every series there, the hovered
+  one in full color with its name in bold and the rest lighter. A shared
+  tooltip keeps its list.
+
+A bucket draws its members before its history (what it holds changes from
+period to period), and a mark's history comes before the members of a group.
+Set `tooltipConfig.chart` to `false` to turn these off (a bucket then lists
+its members), or to a chart of your own to draw it in their place. A chart
+with no measure (a Tree, a Gantt) draws none, and so do the shared,
+selection, axis, trend-line, and marginal tooltips.
+
+<Playground chart="Treemap" code={tooltipDefaultCharts} controls={["threshold"]} height={320} />
 
 ## Axis guides
 

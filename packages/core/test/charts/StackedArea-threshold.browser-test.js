@@ -215,14 +215,44 @@ for (const renderer of ["svg", "canvas"]) {
     }
   });
 
-  it(`StackedArea threshold: the bucket band's tooltip lists its series' values there (${renderer})`, async () => {
+  it(`StackedArea threshold: the bucket band's tooltip charts its series' values there (${renderer})`, async () => {
     const {page, close} = await chart(renderer, [["tooltipShared", false]]);
     try {
       const {band} = await painted(page);
       await moveTo(page, [band[0], band[1] - 1]);
       const {tooltip} = await painted(page);
       assert.ok(tooltip.includes("Values < 5%"), `tooltip: ${tooltip}`);
-      // The band's 8th point is 2022 (Golf skips 2018 only).
+      // The band's 8th point is 2022 (Golf skips 2018 only): its series
+      // draw as bars, in place of a list of them.
+      const bars = await page.evaluate(() => {
+        const nested = window.__viz._tooltipClass._chartSlot.chart;
+        return nested
+          ? nested._data.map(d => nested._yConfig.tickFormat(d.id))
+          : [];
+      });
+      assert.deepStrictEqual(
+        bars.map(b => b.split(" ")[0]),
+        membersAt(2022).slice(0, 5),
+      );
+      assert.ok(
+        !membersAt(2022).some(m => tooltip.includes(`${m}\t`)),
+        `no list of them: ${tooltip}`,
+      );
+    } finally {
+      await close();
+    }
+  });
+
+  it(`StackedArea threshold: with chart: false, the bucket band's tooltip lists its series' values there (${renderer})`, async () => {
+    const {page, close} = await chart(renderer, [
+      ["tooltipShared", false],
+      ["tooltipConfig", {chart: false}],
+    ]);
+    try {
+      const {band} = await painted(page);
+      await moveTo(page, [band[0], band[1] - 1]);
+      const {tooltip} = await painted(page);
+      assert.ok(tooltip.includes("Values < 5%"), `tooltip: ${tooltip}`);
       assertListed(tooltip, ["Share", ...membersAt(2022)]);
     } finally {
       await close();

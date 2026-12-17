@@ -95,23 +95,26 @@ export function thresholdMemberRows(
 
 /**
     Appends a bucket's member rows to `tooltip`'s `tbody`, after the rows it
-    already has, for each bucket the tooltip renders. Does nothing until a
-    hovered row is a bucket.
+    already has, for each bucket the tooltip renders (none when `listed` is
+    false: its chart draws them). Does nothing until a hovered row is a
+    bucket.
     @param tooltip The tooltip being rendered.
     @param viz The chart.
     @param d The hovered row.
+    @param listed Whether to list the members.
 */
 export function appendThresholdMembers<T extends TbodyHost>(
   tooltip: T,
   viz: VizInstance,
   d: unknown,
+  listed = true,
 ): T {
   if (!thresholdMembers(d).length && !hasTooltipRows(tooltip, "threshold"))
     return tooltip;
   return addTooltipRows(
     tooltip,
     "threshold",
-    dd => thresholdMemberRows(viz, dd),
+    dd => (listed ? thresholdMemberRows(viz, dd) : []),
     TOOLTIP_ROW_RANK.threshold,
   );
 }

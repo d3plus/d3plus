@@ -2,9 +2,13 @@ import {it} from "vitest";
 import assert from "assert";
 import {useJsdom} from "~test/jsdom.js";
 import {
+  datumColor,
   leadTitleWithSwatch,
   nodeColor,
   nodeSwatch,
+  paintedRowColors,
+  pickColor,
+  pickPaint,
   pickSwatch,
   textureStyle,
   tooltipSwatch,
@@ -12,6 +16,7 @@ import {
   withSwatch,
 } from "../../src/charts/features/tooltipSwatch.ts";
 import Tooltip from "../../src/components/Tooltip.ts";
+import {rememberRolledRows} from "../../src/charts/nested/rolledRows.ts";
 
 useJsdom();
 
@@ -513,4 +518,84 @@ it("nodeSwatch — a textured mark's swatch carries its texture", () => {
     texture: lines,
     outline: {stroke: "#1c3bb5", strokeWidth: 1},
   });
+});
+
+it("pickPaint and pickColor — the swatch's paint and shape, and its color", () => {
+  const node = {
+    type: "circle",
+    key: "Alpha",
+    shapeType: "Circle",
+    paint: {fill: "red"},
+    datum: {id: "Alpha"},
+  };
+  const picked = pickPaint({}, {node, d: node.datum});
+  assert.strictEqual(picked.shape, "Circle");
+  assert.strictEqual(picked.paint.color, "red");
+  assert.strictEqual(pickColor({}, {node, d: node.datum}), "red");
+  assert.strictEqual(pickPaint({}, null), undefined);
+  assert.strictEqual(pickColor({}, {}), undefined);
+});
+
+it("datumColor — the color of the painted mark drawing a row", () => {
+  const row = {id: "Alpha"};
+  const rect = {
+    type: "rect",
+    key: "Alpha",
+    shapeType: "Rect",
+    paint: {fill: "blue"},
+    datum: {__d3plus__: true, data: row},
+  };
+  const viz = {_paintedScene: {root: {type: "group", children: [rect]}}};
+  assert.strictEqual(datumColor(viz, row), "blue");
+  assert.strictEqual(datumColor(viz, {__d3plus__: true, data: row}), "blue");
+  assert.strictEqual(datumColor(viz, {id: "Other"}), undefined);
+  assert.strictEqual(datumColor({}, row), undefined);
+});
+
+it("paintedRowColors — every raw row behind a painted mark, by its color", () => {
+  const a = {id: "a", year: 1},
+    b = {id: "a", year: 2},
+    merged = {id: "a"},
+    other = {id: "b"};
+  rememberRolledRows(merged, [a, b]);
+  const scene = {
+    type: "group",
+    children: [
+      {
+        type: "rect",
+        key: "a",
+        shapeType: "Rect",
+        paint: {fill: "red"},
+        datum: {__d3plus__: true, data: merged},
+      },
+      {
+        type: "rect",
+        key: "a::hit",
+        shapeType: "Rect",
+        paint: {fill: "transparent"},
+        datum: {__d3plus__: true, data: other},
+      },
+      {
+        type: "rect",
+        key: "legend",
+        shapeType: "Rect",
+        interactionGroup: "legend",
+        paint: {fill: "green"},
+        datum: other,
+      },
+      {
+        type: "rect",
+        key: "b",
+        shapeType: "Rect",
+        paint: {fill: "blue"},
+        datum: other,
+      },
+    ],
+  };
+  const colors = paintedRowColors({_paintedScene: {root: scene}});
+  assert.strictEqual(colors.get(merged), "red");
+  assert.strictEqual(colors.get(a), "red");
+  assert.strictEqual(colors.get(b), "red");
+  assert.strictEqual(colors.get(other), "blue", "not the hit area or legend");
+  assert.strictEqual(paintedRowColors({}).size, 0);
 });

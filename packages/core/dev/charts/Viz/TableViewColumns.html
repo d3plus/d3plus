@@ -1,0 +1,139 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Table View Columns</title>
+    <meta
+      name="description"
+      content="tableViewColumns: the table view's data table with text, number, bar, sparkline, distribution, and chart columns, opened on load; sorting by a mark column, paging, and CSV export."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(620px, 1fr));
+        gap: 16px;
+        padding: 16px;
+      }
+      h3 {
+        font-size: 13px;
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+      .viz {
+        height: 420px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="grid">
+      <div>
+        <h3>
+          BarChart of GDP by country; its table view (opened on load) has text,
+          number, bar, sparkline, distribution, and chart columns
+        </h3>
+        <div class="viz" id="columns"></div>
+      </div>
+      <div>
+        <h3>Treemap, tableViewPageSize: 4, bar and sparkline columns</h3>
+        <div class="viz" id="paged"></div>
+      </div>
+    </div>
+
+    <script>
+      const regions = {
+        Brazil: "Americas",
+        Canada: "Americas",
+        France: "Europe",
+        Germany: "Europe",
+        India: "Asia",
+        Japan: "Asia",
+        Kenya: "Africa",
+      };
+      let seed = 11;
+      const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const cities = [];
+      Object.keys(regions).forEach((country, c) => {
+        for (let k = 0; k < 5; k++)
+          for (let year = 2018; year <= 2024; year++)
+            cities.push({
+              country,
+              region: regions[country],
+              city: `${country} ${k + 1}`,
+              year,
+              gdp:
+                Math.round(
+                  (40 + c * 9 + k * 6) *
+                    (1 + (year - 2018) * (0.02 + rand() * 0.04)) *
+                    10,
+                ) / 10,
+            });
+      });
+
+      const columns = new d3plus.BarChart()
+        .select("#columns")
+        .config({
+          data: cities,
+          groupBy: "country",
+          x: "country",
+          y: "gdp",
+          time: "year",
+          timeline: false,
+          tableViewColumns: [
+            {label: "Country", value: "country"},
+            {label: "Region", value: "region"},
+            {label: "GDP", value: "gdp", type: "bar"},
+            {label: "Trend", value: "gdp", type: "sparkline"},
+            {label: "Cities", value: "gdp", type: "distribution"},
+            {
+              label: "By year",
+              type: "chart",
+              chart: {
+                type: "LinePlot",
+                config: {
+                  x: "year",
+                  y: "gdp",
+                  groupBy: "country",
+                  xConfig: {title: false, labels: [], ticks: []},
+                  yConfig: {title: false, labels: [], ticks: [], gridSize: 0},
+                },
+              },
+            },
+          ],
+        })
+        .render(() => {
+          const toggle = document.querySelector("#columns .table-view-toggle");
+          if (toggle && !document.querySelector("#columns .d3plus-table-view"))
+            toggle.click();
+        });
+
+      new d3plus.Treemap()
+        .select("#paged")
+        .config({
+          data: cities,
+          groupBy: ["region", "country"],
+          sum: "gdp",
+          time: "year",
+          timeline: false,
+          tableViewPageSize: 4,
+          tableViewColumns: [
+            "country",
+            {label: "GDP", value: "gdp", type: "bar"},
+            {label: "Trend", value: "gdp", type: "sparkline", sparkline: "bar"},
+          ],
+        })
+        .render(() => {
+          const toggle = document.querySelector("#paged .table-view-toggle");
+          if (toggle && !document.querySelector("#paged .d3plus-table-view"))
+            toggle.click();
+        });
+    </script>
+  </body>
+</html>

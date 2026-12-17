@@ -2,6 +2,7 @@ import type {Column} from "./columns.js";
 import {codeSource, niceMax, prop, str, strList} from "./code.js";
 import type {Field, Plan} from "./code.js";
 import {geomapPlan, tileGridPlan} from "./places.js";
+import {tablePlan} from "./tablePlan.js";
 import type {Traits} from "./traits.js";
 import {pickCategory, relatable} from "./traits.js";
 
@@ -289,6 +290,7 @@ export const PLANS: Record<string, (t: Traits) => Plan> = {
       ],
     };
   },
+  Table: tablePlan,
   Gauge: t => ({
     fields: [
       ["data", "data"],

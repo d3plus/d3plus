@@ -1,0 +1,268 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Default Charts · Tooltip</title>
+    <meta
+      name="description"
+      content="The chart a tooltip shows when tooltipConfig.chart is unset: a mark's or legend entry's history beside a one-period timeline, a threshold bucket's or group's largest members, every series at a non-shared bar's tick; none where time is on an axis or with chart: false."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+        gap: 16px;
+        padding: 16px;
+      }
+      h3 {
+        font-size: 13px;
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+      .viz {
+        height: 360px;
+      }
+      .dark {
+        background: #1d1f23;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="grid">
+      <div>
+        <h3>
+          Treemap with a timeline: a tile's history, the shown year dotted
+        </h3>
+        <div class="viz" id="treemapTime"></div>
+      </div>
+      <div>
+        <h3>Geomap with a timeline: a state's colorScale value over time</h3>
+        <div class="viz" id="geomap"></div>
+      </div>
+      <div>
+        <h3>Pie with threshold: "Other" charts its five largest members</h3>
+        <div class="viz" id="pie"></div>
+      </div>
+      <div>
+        <h3>Treemap groups: a region's header lists its countries</h3>
+        <div class="viz" id="treemapGroups"></div>
+      </div>
+      <div>
+        <h3>
+          Grouped BarChart, tooltipShared(false): every series at the tick, the
+          hovered one emphasized
+        </h3>
+        <div class="viz" id="bars"></div>
+      </div>
+      <div>
+        <h3>Legend with a timeline: an entry's history, its rows summed</h3>
+        <div class="viz" id="legend"></div>
+      </div>
+      <div>
+        <h3>Hexbin with a timeline: a bin's count in every year</h3>
+        <div class="viz" id="hexbin"></div>
+      </div>
+      <div>
+        <h3>LinePlot over time: time is on the axis, so no chart</h3>
+        <div class="viz" id="line"></div>
+      </div>
+      <div>
+        <h3>tooltipConfig.chart: false turns the defaults off</h3>
+        <div class="viz" id="off"></div>
+      </div>
+      <div class="dark">
+        <h3 style="color: #e9ecef">theme: "dark": the sparkline follows it</h3>
+        <div class="viz" id="dark"></div>
+      </div>
+    </div>
+  </body>
+
+  <script>
+    const regions = {
+      Brazil: "Americas",
+      Canada: "Americas",
+      Mexico: "Americas",
+      China: "Asia",
+      India: "Asia",
+      Japan: "Asia",
+      Indonesia: "Asia",
+      France: "Europe",
+      Germany: "Europe",
+      Italy: "Europe",
+      Spain: "Europe",
+      Poland: "Europe",
+      Nigeria: "Africa",
+      Egypt: "Africa",
+      Kenya: "Africa",
+    };
+    const countries = Object.keys(regions);
+    const years = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023];
+    const data = [];
+    countries.forEach((country, c) => {
+      years.forEach((year, t) => {
+        data.push({
+          country,
+          region: regions[country],
+          year,
+          value: Math.round(
+            (20 + ((c * 37) % 90)) * (1 + 0.08 * t * (c % 3 ? 1 : -0.6)) +
+              6 * Math.sin(t + c),
+          ),
+        });
+      });
+    });
+
+    new d3plus.Treemap()
+      .select("#treemapTime")
+      .data(data)
+      .groupBy("country")
+      .sum("value")
+      .time("year")
+      .render();
+
+    const states = [
+      "CA",
+      "TX",
+      "NY",
+      "FL",
+      "IL",
+      "PA",
+      "OH",
+      "GA",
+      "NC",
+    ].concat(["MI", "WA", "AZ", "MA", "CO", "OR", "MN", "UT", "NV", "ME"]);
+    const stateData = [];
+    states.forEach((state, s) => {
+      years.forEach((year, t) => {
+        stateData.push({
+          state,
+          year,
+          rate: +(
+            3 +
+            ((s * 13) % 7) +
+            t * 0.4 * (s % 2 ? 1 : -0.5) +
+            Math.sin(s + t)
+          ).toFixed(1),
+        });
+      });
+    });
+
+    new d3plus.Geomap()
+      .select("#geomap")
+      .data(stateData)
+      .groupBy("state")
+      .colorScale("rate")
+      .colorScaleConfig({axisConfig: {tickFormat: d => `${d}%`}})
+      .tileGrid("us-states")
+      .topojson(false)
+      .time("year")
+      .render();
+
+    new d3plus.Pie()
+      .select("#pie")
+      .data(data.filter(d => d.year === 2023))
+      .groupBy("country")
+      .value("value")
+      .threshold(0.05)
+      .render();
+
+    new d3plus.Treemap()
+      .select("#treemapGroups")
+      .data(data.filter(d => d.year === 2023))
+      .groupBy(["region", "country"])
+      .sum("value")
+      .render();
+
+    const quarters = ["Q1", "Q2", "Q3", "Q4"];
+    const products = ["Hardware", "Software", "Services"];
+    const sales = [];
+    quarters.forEach((quarter, q) => {
+      products.forEach((product, p) => {
+        sales.push({
+          quarter,
+          product,
+          sales: 40 + p * 25 + q * 8 + ((q * 7 + p * 11) % 13),
+        });
+      });
+    });
+
+    new d3plus.BarChart()
+      .select("#bars")
+      .data(sales)
+      .groupBy("product")
+      .x("quarter")
+      .y("sales")
+      .discrete("x")
+      .tooltipShared(false)
+      .yConfig({tickFormat: d => `$${d}k`})
+      .render();
+
+    new d3plus.Treemap()
+      .select("#legend")
+      .data(data)
+      .groupBy(["region", "country"])
+      .sum("value")
+      .time("year")
+      .render();
+
+    // Observations drifting up and to the right, year by year.
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const observations = years.flatMap((year, t) =>
+      Array.from({length: 160}, (_, k) => {
+        const r = Math.sqrt(-2 * Math.log(random() || 1e-9));
+        const a = 2 * Math.PI * random();
+        return {
+          id: `${year}-${k}`,
+          year,
+          x: 50 + t * 3 + r * Math.cos(a) * 9,
+          y: 40 + t * 2 + r * Math.sin(a) * 7,
+        };
+      }),
+    );
+
+    new d3plus.Hexbin()
+      .select("#hexbin")
+      .data(observations)
+      .x("x")
+      .y("y")
+      .binSize(14)
+      .time("year")
+      .render();
+
+    new d3plus.LinePlot()
+      .select("#line")
+      .data(data.filter(d => regions[d.country] === "Europe"))
+      .groupBy("country")
+      .x("year")
+      .y("value")
+      .time("year")
+      .render();
+
+    new d3plus.Treemap()
+      .select("#off")
+      .data(data)
+      .groupBy("country")
+      .sum("value")
+      .time("year")
+      .tooltipConfig({chart: false})
+      .render();
+
+    new d3plus.Treemap()
+      .select("#dark")
+      .theme("dark")
+      .data(data)
+      .groupBy("country")
+      .sum("value")
+      .time("year")
+      .render();
+  </script>
+</html>

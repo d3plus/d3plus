@@ -1,0 +1,44 @@
+---
+title: Table
+description: "Creates a table from an array of data: a row per group, with columns of text, numbers, bars, sparklines, distributions, or whole charts, drawn on SVG or Canvas like any other chart."
+---
+
+import Playground from "~/components/Playground/Playground.astro";
+import ApiReference from "~/components/ApiReference.astro";
+import basicExample from "~/examples/core/charts/table/basic-example.js?raw";
+import sparklinesAndDistributions from "~/examples/core/charts/table/sparklines-and-distributions.js?raw";
+import chartColumns from "~/examples/core/charts/table/chart-columns.js?raw";
+import sortingAndPaging from "~/examples/core/charts/table/sorting-and-paging.js?raw";
+
+Creates a table from an array of data: a row per row (or `groupBy` group),
+with `columns` of text, numbers, bars, sparklines, distributions, or whole
+charts. It draws on SVG or Canvas like any other chart, so its rows hover,
+show tooltips, link, and fill the legend as marks do.
+
+## Basic example
+
+Each column takes a `value` (a data key or an accessor), a `label` for its header, and a `type`: `"text"`, `"number"` (right-aligned and abbreviated), or `"bar"` (a bar from zero with its value, along every row's extent). `format` writes a value as text. Without `columns`, the table shows the rows' labels and each numeric field. Clicking a header sorts by its column, and clicking it again reverses the sort; `tableSort` sets the sort the table starts in.
+
+<Playground chart="Table" code={basicExample} controls={["rowHeight"]} />
+
+## Sparklines and distributions
+
+A `"sparkline"` column draws each row's history: its `value` in every period (the chart's `time`, or the column's `x`), as a `"line"`, `"area"`, or `"bar"`s. A `"distribution"` column draws the raw values rolled up into the row in the current period, as a `"box"` plot or a `"strip"` of a tick per value, along every row's extent. A header click sorts a sparkline by its last value and a distribution by its median.
+
+<Playground chart="Table" code={sparklinesAndDistributions} />
+
+## Chart columns
+
+A column with a `chart` draws any d3plus chart in each of its cells: `type` is the chart (a class, or its name), and `config` its config or a function `({d, i, rows, viz})` of the row returning one (`false` draws none for that row). Each chart draws the raw rows behind its row in every period, unless its config gives its own `data`, in the row's color unless its config sets `color`, and takes the table's renderer, theme, and locale, with no tooltip, legend, or controls of its own. Rows are 60 pixels tall with a chart column (32 without); `rowHeight` sets them, and a column's `width` fixes its width.
+
+<Playground chart="Table" code={chartColumns} controls={["rowHeight"]} />
+
+## Sorting and paging
+
+Rows past the chart's height go on further pages, with the table view's pager under them. A column's `sort` is `false` to keep its header from sorting, or a comparator of two rows; chart columns don't sort.
+
+<Playground chart="Table" code={sortingAndPaging} controls={["rowHeight"]} />
+
+The same column types fill any chart's table view, through `tableViewColumns` (see [Exporting](/guides/exporting/#downloading-the-data-as-csv)).
+
+<ApiReference name="Table" pkg="core" />

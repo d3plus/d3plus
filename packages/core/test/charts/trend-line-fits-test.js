@@ -151,6 +151,11 @@ it("computeTrendFits — one fit per series", () => {
   assert.strictEqual(fits[0].samples.length, 50);
   assert.deepStrictEqual(fits[0].samples[0], {x: 1, y: 2});
   assert.strictEqual(fits[0].row, lineRows[0].data, "keeps a source row");
+  assert.deepStrictEqual(
+    fits[0].rows,
+    lineRows.filter(r => r.data.id === "A").map(r => r.data),
+    "and the rows it is fit to",
+  );
 });
 
 it("computeTrendFits — off returns nothing", () => {

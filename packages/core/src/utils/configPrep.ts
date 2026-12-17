@@ -105,11 +105,12 @@ export default function configPrep(
             newObj,
             obj[key] as unknown as Record<string, DataAccessor>,
           );
-        else if (key === "sort")
+        else if (key === "sort" || key === "chart")
           // `sort` is a two-argument layering comparator, not a per-datum
           // accessor — pass it through untouched so `wrapFunction` doesn't
           // rewrite it into a single-datum call (which would feed the index
-          // as its second argument).
+          // as its second argument). A tooltip's `chart` holds a chart class
+          // and a config for another chart, read as given.
           newObj[key] = obj[key];
         else if (typeof obj[key] === "function") {
           newObj[key] = wrapFunction(obj[key] as DataAccessor);

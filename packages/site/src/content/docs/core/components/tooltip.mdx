@@ -8,6 +8,7 @@ import ApiReference from "~/components/ApiReference.astro";
 import basicExample from "~/examples/core/components/tooltip/basic-example.js?raw";
 import tableContent from "~/examples/core/components/tooltip/table-content.js?raw";
 import styling from "~/examples/core/components/tooltip/styling.js?raw";
+import chart from "~/examples/core/components/tooltip/chart.js?raw";
 
 Creates HTML tooltips in the body of a webpage.
 
@@ -24,6 +25,14 @@ A tooltip is a small HTML panel positioned next to an element or a point. Give i
 ## Styling
 
 <Playground chart="Tooltip" code={styling} controls={["background","padding","borderRadius"]} height={240} />
+
+## A chart in the tooltip
+
+`chart` draws a small d3plus chart under the tooltip's table: `type` names the chart (a class, or its name) and `config` is its config, or a function `({d, i, rows, viz})` of the tooltip's datum returning one. A tooltip on its own draws its datum unless the config gives `data`; a chart's tooltip draws the raw rows behind the hovered mark (see [charts in tooltips](/guides/interactivity/#charts-in-tooltips)). It is as wide as the tooltip and 120 pixels tall unless its config sets a `width` and `height`; a `width` wider than the tooltip widens it.
+
+<Playground chart="Tooltip" code={chart} controls={["chart"]} height={300} />
+
+A chart's tooltip shows a small chart of its own while `chart` is unset, where the data has one to show: a mark's or legend entry's history beside a timeline that shows one period, the largest members of a threshold bucket (in place of its list of members) or a group, or every series at a non-shared Plot tooltip's tick (see [default charts](/guides/interactivity/#default-charts)). `chart: false` turns them off, and a chart of your own replaces them. A Tooltip on its own draws no chart until `chart` is set.
 
 ## Stacking above sticky headers
 

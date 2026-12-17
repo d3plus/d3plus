@@ -20,6 +20,7 @@ import {vizDiscrete} from "../viz/discrete.js";
 import {keepGroupLevels} from "../viz/groupByLevels.js";
 import {combineFilters, controlsRowFilter} from "../drawSteps/controlsState.js";
 import {linkRowFilter} from "../viz/linkFilter.js";
+import {rememberRolledRows} from "../nested/rolledRows.js";
 import {glyphRollup, isGlyphShape} from "../glyph/glyphData.js";
 import type {GlyphViz} from "../glyph/glyphData.js";
 
@@ -293,7 +294,10 @@ export function computeFilteredData(
         if (glyphKey && isGlyphShape(shape)) {
           const split = glyphRollup(viz, leaves, glyphKey, indexOf);
           legendData.push(...split.wedges);
-          if (split.glyph) filteredData.push(split.glyph);
+          if (split.glyph) {
+            rememberRolledRows(split.glyph, leaves);
+            filteredData.push(split.glyph);
+          }
           return;
         }
         const localId = id(leaves[0], index) as string | number;
@@ -302,6 +306,7 @@ export function computeFilteredData(
           ? viz._mergeRows(leaves)
           : (merge(leaves, viz.schema.aggs) as DataPoint);
         keepGroupLevels(viz.schema.groupBy, d, leaves, indexOf);
+        rememberRolledRows(d, leaves);
 
         if (
           !viz._hidden.includes(localId) &&

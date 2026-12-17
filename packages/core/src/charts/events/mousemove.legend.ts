@@ -4,8 +4,13 @@ import {keyTooltipAnchor} from "../features/keyTooltip.js";
 import {legendLabel} from "../features/legendLabel.js";
 import {legendEntryIds} from "../glyph/glyphData.js";
 import {appendThresholdMembers} from "../features/thresholdMembers.js";
-import {leadTitleWithSwatch, pickSwatch} from "../features/tooltipSwatch.js";
+import {
+  leadTitleWithSwatch,
+  pickColor,
+  pickSwatch,
+} from "../features/tooltipSwatch.js";
 import {ownTbody} from "../features/tooltipRows.js";
+import {hoverLegendChart} from "../nested/tooltipDefaultCharts.js";
 import {setMarkCursor} from "../viz/setCursor.js";
 import {tooltipEnabled} from "../viz/tooltipEnabled.js";
 import {hasOwnClick, hasUserClick} from "../viz/userClick.js";
@@ -109,6 +114,16 @@ export default function (
     );
   // A threshold bucket's entry lists what it holds.
   appendThresholdMembers(this._tooltipClass, this as unknown as VizInstance, d);
+  // A tooltip chart draws in the hovered entry's color.
+  this._tooltipClass._chartColors = {
+    color: pickColor(this as unknown as VizInstance, this._lastScenePick),
+  };
+  // Unless `tooltipConfig.chart` is set, the entry's history may give it one.
+  this._tooltipClass._chartDefault = hoverLegendChart(
+    this as unknown as VizInstance,
+    d,
+    i,
+  );
   // The title leads with the hovered entry's swatch, as on the chart.
   leadTitleWithSwatch(
     this._tooltipClass,

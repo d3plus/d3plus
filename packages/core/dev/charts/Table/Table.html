@@ -1,0 +1,214 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Table</title>
+    <meta
+      name="description"
+      content="Table: rows of a chart's groups with text, number, bar, sparkline, distribution, and chart columns (one in the row's color, one in a color its config sets); header clicks sort and reverse, rows past the height page, plus default columns, a starting sort, and a dark theme."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(620px, 1fr));
+        gap: 16px;
+        padding: 16px;
+      }
+      h3 {
+        font-size: 13px;
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+      .viz {
+        height: 380px;
+      }
+      .dark {
+        background: #1d1f23;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="grid">
+      <div>
+        <h3>
+          Every column type: text, number, bar, sparkline (by year),
+          distribution (cities), and two charts: a BarChart per year in the
+          row's color, and a LinePlot whose config sets its region's color
+        </h3>
+        <div class="viz" id="types"></div>
+      </div>
+      <div>
+        <h3>No columns: labels and each numeric field</h3>
+        <div class="viz" id="defaults"></div>
+      </div>
+      <div>
+        <h3>40 rows paged, tableSort: {column: "value", direction: "desc"}</h3>
+        <div class="viz" id="paged"></div>
+      </div>
+      <div class="dark">
+        <h3 style="color: #e9ecef">
+          Dark theme, sparkline: "area", distribution: "strip", legend
+        </h3>
+        <div class="viz" id="dark"></div>
+      </div>
+    </div>
+
+    <script>
+      const regions = {
+        Brazil: "Americas",
+        Canada: "Americas",
+        Chile: "Americas",
+        France: "Europe",
+        Germany: "Europe",
+        India: "Asia",
+        Japan: "Asia",
+        Kenya: "Africa",
+      };
+      const regionColors = {
+        Americas: "#1c7ed6",
+        Europe: "#7048e8",
+        Asia: "#c2255c",
+        Africa: "#2b8a3e",
+      };
+      let seed = 7;
+      const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const cities = [];
+      Object.keys(regions).forEach((country, c) => {
+        for (let k = 0; k < 6; k++)
+          for (let year = 2016; year <= 2024; year++)
+            cities.push({
+              country,
+              region: regions[country],
+              city: `${country} ${k + 1}`,
+              year,
+              gdp:
+                Math.round(
+                  (40 + c * 9 + k * 6) *
+                    (1 + (year - 2016) * (0.02 + rand() * 0.04)) *
+                    10,
+                ) / 10,
+              pop: Math.round((2 + rand() * 6 + c) * 10) / 10,
+            });
+      });
+
+      new d3plus.Table()
+        .select("#types")
+        .config({
+          data: cities,
+          groupBy: "country",
+          time: "year",
+          timeline: false,
+          columns: [
+            {label: "Country", value: "country"},
+            {label: "Region", value: "region"},
+            {label: "Population (M)", value: "pop", type: "number"},
+            {label: "GDP", value: "gdp", type: "bar"},
+            {label: "GDP trend", value: "gdp", type: "sparkline"},
+            {label: "City GDP", value: "gdp", type: "distribution"},
+            {
+              label: "By year",
+              type: "chart",
+              chart: {
+                type: "BarChart",
+                config: ({rows}) =>
+                  rows.length > 1 && {
+                    x: "year",
+                    y: "gdp",
+                    groupBy: "year",
+                    shapeConfig: {Bar: {label: false}},
+                    xConfig: {title: false, labels: [], ticks: []},
+                    yConfig: {title: false, labels: [], ticks: [], gridSize: 0},
+                  },
+              },
+            },
+            {
+              label: "Region color",
+              type: "chart",
+              chart: {
+                type: "LinePlot",
+                config: ({d}) => ({
+                  x: "year",
+                  y: "gdp",
+                  groupBy: "country",
+                  color: () => regionColors[d.region],
+                  xConfig: {title: false, labels: [], ticks: []},
+                  yConfig: {title: false, labels: [], ticks: [], gridSize: 0},
+                }),
+              },
+            },
+          ],
+        })
+        .render();
+
+      new d3plus.Table()
+        .select("#defaults")
+        .config({
+          data: Object.keys(regions).map((country, i) => ({
+            country,
+            gdp: 1000 + i * 731,
+            pop: 10 + i * 13,
+            growth: Math.round((i % 3) * 1.7 * 10) / 10,
+          })),
+          groupBy: "country",
+        })
+        .render();
+
+      new d3plus.Table()
+        .select("#paged")
+        .config({
+          data: Array.from({length: 40}, (_, i) => ({
+            id: `Item ${String(i + 1).padStart(2, "0")}`,
+            value: Math.round(rand() * 1000),
+            share: Math.round(rand() * 100) / 100,
+          })),
+          groupBy: "id",
+          columns: [
+            {label: "Item", value: "id"},
+            {label: "Value", value: "value", type: "bar"},
+            {
+              label: "Share",
+              value: "share",
+              format: d => `${Math.round(d * 100)}%`,
+            },
+          ],
+          tableSort: {column: "value", direction: "desc"},
+        })
+        .render();
+
+      new d3plus.Table()
+        .select("#dark")
+        .config({
+          theme: "dark",
+          data: cities,
+          groupBy: ["region", "country"],
+          time: "year",
+          timeline: false,
+          legend: true,
+          columns: [
+            {label: "Country", value: "country"},
+            {
+              label: "GDP trend",
+              value: "gdp",
+              type: "sparkline",
+              sparkline: "area",
+            },
+            {
+              label: "City GDP",
+              value: "gdp",
+              type: "distribution",
+              distribution: "strip",
+            },
+          ],
+        })
+        .render();
+    </script>
+  </body>
+</html>

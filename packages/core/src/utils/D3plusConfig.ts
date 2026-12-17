@@ -498,9 +498,105 @@ export type AxisTooltipConfig<Args extends unknown[]> = {
   [K in keyof TooltipConfig]: WithAccessorArgs<TooltipConfig[K], Args>;
 };
 
+/** What a nested chart's config function is given. */
+export interface NestedChartArgs {
+  /** The row the chart is drawn for: a tooltip's datum, or a Table's row. */
+  d: DataPoint;
+  /** Its index. */
+  i: number;
+  /** The raw rows the chart draws: those behind the row. */
+  rows: DataPoint[];
+  /** The chart the nested chart is drawn in (none for a Tooltip on its own). */
+  viz?: VizBase;
+}
+
+/**
+    A small chart drawn inside another chart's box: a tooltip's chart
+    (`tooltipConfig.chart`) or a Table's chart column. It draws in the color
+    of the mark or row it is drawn for (every group in that one color; in a
+    tooltip standing for several marks, each row in its own mark's color),
+    unless its config sets `color` or `colorScale`.
+*/
+export interface NestedChartConfig {
+  /** The chart to draw: a d3plus chart class, or its name, such as `"LinePlot"`. */
+  type: string | (new () => unknown);
+  /**
+      The chart's config, or a function `({d, i, rows, viz})` of the row it
+      is drawn for (the raw rows behind that row, and the chart around it)
+      returning one, or `false` to draw no chart for that row.
+  */
+  config?: D3plusConfig | ((args: NestedChartArgs) => D3plusConfig | false);
+}
+
+/**
+    A column of a Table (`columns`) or of the table view
+    (`tableViewColumns`).
+*/
+export interface TableColumnConfig {
+  /** The cell's value: a data key, or an accessor `(d, i)`. */
+  value?: string | ((d: DataPoint, i: number) => unknown);
+  /** The column's header. Defaults to its `value` key. */
+  label?: string;
+  /**
+      What its cells draw: `"text"`, `"number"` (right-aligned and
+      abbreviated), `"bar"` (a bar from zero, with its value), `"sparkline"`
+      (the row's history: `value` read from each raw row behind it in every
+      period, one point per `x`), `"distribution"` (the row's raw values in
+      the period), or `"chart"` (any d3plus chart, set by `chart`). Without
+      one, a column whose first value is a number is `"number"`, one with a
+      `chart` is `"chart"`, and the rest are `"text"`.
+  */
+  type?: "text" | "number" | "bar" | "sparkline" | "distribution" | "chart";
+  /** The value as text: `(value, d, i) => string`. */
+  format?: (value: unknown, d: DataPoint, i: number) => string;
+  /** Where its text sits. Defaults to `"right"` for a number column, else `"left"`. */
+  align?: "left" | "center" | "right";
+  /** Its width in pixels. Text and number columns fit their text by default, and the rest share the room left. */
+  width?: number;
+  /** `false` to keep a header click from sorting by it, or a comparator of two rows. Chart columns don't sort by default. */
+  sort?: false | ((a: DataPoint, b: DataPoint) => number);
+  /** A sparkline's order: a data key or accessor. Defaults to the chart's `time`. */
+  x?: string | ((d: DataPoint, i: number) => unknown);
+  /** A sparkline's form: `"line"` (the default), `"area"`, or `"bar"`. */
+  sparkline?: "line" | "area" | "bar";
+  /** A distribution's form: `"box"` (a box plot, the default) or `"strip"` (a tick per value). */
+  distribution?: "box" | "strip";
+  /** A chart column's chart. It draws the raw rows behind the row in every period, unless its config gives its own `data`. */
+  chart?: NestedChartConfig;
+  /** Its marks' color, or an accessor `(d, i)` for one. Defaults to the row's color. */
+  color?: string | ((d: DataPoint, i: number) => string);
+  /** A bar or distribution column's `[min, max]`. Defaults to what its values span. */
+  domain?: [number, number];
+}
+
 export interface TooltipConfig {
   /** The inner HTML content of the arrow element, empty by default. */
   arrow?: ((d: DataPoint) => string) | string;
+  /**
+      A small chart drawn under the tooltip's table, such as the trend
+      behind a bar: `type` is any d3plus chart (a class, or its name, like
+      `"LinePlot"`), and `config` its config, or a function
+      `({d, i, rows, viz})` of the hovered row returning one (`false` draws
+      no chart for that row). It draws `rows`, the raw rows the hovered
+      mark was rolled up from, unless its config gives its own `data`: in a
+      Plot's shared tooltip every series' rows at the hovered value, in a
+      selection's the selected marks' rows, in a trend line's the rows the
+      line is fit to, in a marginal mark's the rows of the points it
+      summarizes, and in an axis label's the rows at that tick (every row
+      for a title). It is as wide as the tooltip and 120 pixels tall unless
+      its config gives a `width` and `height` (a `width` wider than the
+      tooltip widens it), draws in the hovered mark's color unless its
+      config sets `color`, takes the chart's renderer, theme, and locale,
+      and has no tooltip, legend, controls, or animation of its own.
+      Unset, a chart's tooltip draws a default chart where the data has one
+      to show: a mark's (or legend entry's) history beside a timeline
+      showing one period, the largest members of a threshold bucket or of a
+      mark drawn above the deepest `groupBy` level, or every series at a
+      non-shared Plot tooltip's tick. `false` draws none.
+      @example
+      {chart: {type: "LinePlot", config: {x: "year", y: "value"}}}
+  */
+  chart?: NestedChartConfig | false;
   /**
       CSS classes added to each tooltip element, beside its fixed
       `d3plus-tooltip` class, so page CSS can style one chart's tooltips: a
@@ -3613,6 +3709,16 @@ export interface D3plusConfig {
   */
   tableViewClassName?: string;
   /**
+      The data table's columns, in place of one per data key: the same
+      column types a Table takes (text, numbers, bars, sparklines,
+      distributions, and charts; see `TableColumnConfig`), drawn into the
+      table's cells. A header click sorts by a column (a sparkline by its
+      last value, a distribution by its median), and the CSV download saves
+      each column but a chart's. The raw-data toggle shows the raw rows'
+      own keys.
+  */
+  tableViewColumns?: (TableColumnConfig | string)[];
+  /**
       An additional CSS class name (or space-separated list of class names) applied to the table-view toggle button, alongside the fixed `table-view-control`/`table-view-toggle` classes. Setting this automatically disables d3plus's built-in inline `tableViewControlStyle`/`tableViewControlStyleActive`/`tableViewControlStyleHover` defaults (as long as you haven't already customized them yourself), so a host page's own button styling applies through the cascade with no other configuration needed.
   */
   tableViewControlClassName?: string;
@@ -3674,10 +3780,13 @@ export interface D3plusConfig {
       across every position is under that share of the whole chart's total
       merge into one series, labelled by `thresholdName` and stacked on top.
       A bucket needs at least two items (a lone small item stays as
-      itself), and its tooltips list the items it holds with their values.
-      Off by default on Plot charts; `0.0001` (0.01%) elsewhere, as on
-      Treemap. On WordCloud the bucket is drawn as one more word, sized by
-      the summed value of the words it holds.
+      itself). Its tooltip draws its five largest items as bars, in its own
+      color, with a "+ N more" line; with `tooltipConfig.chart` set (or
+      `false`), and in a shared or legend tooltip, it lists the items it
+      holds with their values instead. Off by default on Plot charts;
+      `0.0001` (0.01%) elsewhere, as on Treemap. On Pie and Donut the
+      bucket is one slice, drawn after the others; on WordCloud it is one
+      more word, sized by the summed value of the words it holds.
   */
   threshold?: number;
   /** Label for the threshold group, or a `(datum, index)` accessor. */

@@ -6,7 +6,7 @@
 */
 import {isPlainObject} from "../../fluent.js";
 import {warnConfigOnce} from "../../utils/configWarnings.js";
-import {chartClass} from "../definition/chartRegistry.js";
+import {nestedChartClass} from "../nested/nestedChart.js";
 import type Viz from "../viz/Viz.js";
 import {NO_SIDES} from "./dashboardAlign.js";
 import type {DashboardSides} from "./dashboardAlign.js";
@@ -102,10 +102,7 @@ export function dashboardEntry(value: unknown): DashboardEntry | undefined {
 
 /** The class a source names (a class, or a registered class name), if any. */
 export function sourceClass(source: unknown): (new () => Viz) | undefined {
-  if (typeof source === "function") return source as new () => Viz;
-  if (typeof source === "string")
-    return chartClass(source) as (new () => Viz) | undefined;
-  return undefined;
+  return nestedChartClass(source);
 }
 
 /**

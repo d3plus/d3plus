@@ -1,6 +1,7 @@
 /**
     Markup, styling, and state helpers for the table-view toggle button + the
-    data-table overlay it swaps in (sorting, CSV export, pagination).
+    data-table overlay it swaps in (sorting, pagination; its CSV export is
+    `tableViewCsv.ts`).
 
     The button's html (`tableViewButtonHtml`) is consumed two ways: as
     `tableViewContribution`'s piece of the shared top-left controls panel
@@ -39,6 +40,15 @@ import {
 } from "../viz/vizDefaults.js";
 import {themeLight} from "../../utils/theme.js";
 import type {ThemeTableTokens} from "../../utils/theme.js";
+import {
+  drawViewCharts,
+  readViewColumns,
+  sortViewRows,
+  viewCellHtml,
+  viewColumnId,
+  viewColumnsConfig,
+} from "./tableViewColumns.js";
+import type {TableViewColumns} from "./tableViewColumns.js";
 
 /** Table-view mode is per-chart state, read/written via `viz._tableView`. */
 export function isTableView(viz: Viz): boolean {
@@ -206,43 +216,13 @@ function formatCell(value: unknown, locale: string): string {
 }
 
 /**
-    Renders one cell's value for CSV export: raw and machine-readable rather
-    than display-formatted — a plain (ungrouped) number and an ISO date
-    string, so the exported file round-trips through a spreadsheet without
-    locale-specific grouping/decimal separators getting misread as multiple
-    columns or the wrong magnitude.
-*/
-function csvCellValue(value: unknown): string {
-  if (value === null || value === undefined) return "";
-  if (value instanceof Date) return value.toISOString();
-  return String(value);
-}
-
-/** Quotes a CSV field per RFC 4046 whenever it contains a comma, quote, or line break (`\n` or a lone `\r`); doubles any interior quotes. */
-function csvField(value: unknown): string {
-  const str = csvCellValue(value);
-  return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
-}
-
-/** Serializes columns + rows into a CSV string (header row first, `\r\n` line endings per RFC 4046). */
-function toCsv(columns: string[], rows: DataPoint[]): string {
-  const lines = [columns.map(csvField).join(",")];
-  for (const row of rows) {
-    lines.push(
-      columns.map(c => csvField((row as Record<string, unknown>)[c])).join(","),
-    );
-  }
-  return lines.join("\r\n");
-}
-
-/**
     Compares two cell values for sorting: numeric for two numbers,
     chronological for two dates, else a locale-aware string compare (with
     `numeric: true` so "Q2" sorts before "Q10"). `null`/`undefined` always
     sort last, regardless of direction — a missing value isn't meaningfully
     "low" or "high".
 */
-function compareValues(a: unknown, b: unknown, locale: string): number {
+export function compareValues(a: unknown, b: unknown, locale: string): number {
   const aNil = a === null || a === undefined;
   const bNil = b === null || b === undefined;
   if (aNil || bNil) return aNil && bNil ? 0 : aNil ? 1 : -1;
@@ -388,6 +368,7 @@ function allColumns(rows: DataPoint[]): string[] {
 export function sortedTableViewRows(viz: Viz): {
   rows: DataPoint[];
   columns: string[];
+  view?: TableViewColumns;
 } {
   const custom = viz._tableData?.();
   const useRaw =
@@ -396,8 +377,17 @@ export function sortedTableViewRows(viz: Viz): {
     (useRaw ? viz._data : viz._filteredData || viz._data)) as
     DataPoint[] | undefined;
   let rows = (source || []).slice();
-  const columns = allColumns(rows);
   const sort = getTableViewSort(viz);
+  const config = useRaw ? undefined : viewColumnsConfig(viz);
+  if (config) {
+    const view = readViewColumns(viz, config, rows);
+    const columns = view.columns.map(c => viewColumnId(c.index));
+    if (sort && columns.includes(sort.column))
+      rows = sortViewRows(view, rows, sort, viz.schema.locale);
+    else if (!custom) rows = defaultRowOrder(viz, rows);
+    return {rows, columns, view};
+  }
+  const columns = allColumns(rows);
   if (sort && columns.includes(sort.column)) {
     const dir = sort.direction === "desc" ? -1 : 1;
     const {column} = sort;
@@ -504,19 +494,38 @@ const tableTheme = (viz: Viz): ThemeTableTokens =>
 const headerStyle = (viz: Viz): string =>
   `position:sticky;top:0;background:${tableTheme(viz).header};text-align:left;padding:6px 10px;border-bottom:2px solid ${tableTheme(viz).border};white-space:nowrap;`;
 
-/** One data row's `<td>` cells. */
-function rowCellsHtml(viz: Viz, columns: string[], row: DataPoint): string {
+/** One data row's `<td>` cells: each key's value, or each of `view`'s columns' cells. */
+function rowCellsHtml(
+  viz: Viz,
+  columns: string[],
+  row: DataPoint,
+  view?: TableViewColumns,
+): string {
+  const td = (html: string, align = "left") =>
+    `<td style="padding:${view ? "4px" : "6px"} 10px;border-bottom:1px solid ${tableTheme(viz).rule};text-align:${align};"><div class="d3plus-table-view-cell" style="max-width:${CELL_MAX_WIDTH};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${html}</div></td>`;
+  if (view)
+    return view.columns
+      .map(c => td(viewCellHtml(viz, view, c, row), c.align))
+      .join("");
   return columns
-    .map(
-      c =>
-        `<td style="padding:6px 10px;border-bottom:1px solid ${tableTheme(viz).rule};"><div class="d3plus-table-view-cell" style="max-width:${CELL_MAX_WIDTH};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(formatCell((row as Record<string, unknown>)[c], viz.schema.locale))}</div></td>`,
+    .map(c =>
+      td(
+        escapeHtml(
+          formatCell((row as Record<string, unknown>)[c], viz.schema.locale),
+        ),
+      ),
     )
     .join("");
 }
 
-/** One data row, at the fixed `ROW_HEIGHT` every virtualization calculation assumes. */
-function rowHtml(viz: Viz, columns: string[], row: DataPoint): string {
-  return `<tr style="height:${ROW_HEIGHT}px;">${rowCellsHtml(viz, columns, row)}</tr>`;
+/** One data row, at the fixed height (`ROW_HEIGHT`, or `view`'s) every virtualization calculation assumes. */
+function rowHtml(
+  viz: Viz,
+  columns: string[],
+  row: DataPoint,
+  view?: TableViewColumns,
+): string {
+  return `<tr style="height:${view?.rowHeight ?? ROW_HEIGHT}px;">${rowCellsHtml(viz, columns, row, view)}</tr>`;
 }
 
 /** An invisible, zero-content `<tr>` standing in for rows outside the rendered window — its height is however much scrollable space those rows would occupy, so the scrollbar still reflects the full row count. */
@@ -541,15 +550,17 @@ function tbodyRowsHtml(
   startIndex: number,
   endIndex: number,
   total: number,
+  view?: TableViewColumns,
 ): string {
   const colspan = Math.max(columns.length, 1);
+  const height = view?.rowHeight ?? ROW_HEIGHT;
   return (
-    spacerRowHtml(startIndex * ROW_HEIGHT, colspan) +
+    spacerRowHtml(startIndex * height, colspan) +
     rows
       .slice(startIndex, endIndex)
-      .map(row => rowHtml(viz, columns, row))
+      .map(row => rowHtml(viz, columns, row, view))
       .join("") +
-    spacerRowHtml((total - endIndex) * ROW_HEIGHT, colspan)
+    spacerRowHtml((total - endIndex) * height, colspan)
   );
 }
 
@@ -558,9 +569,11 @@ function headerCellHtml(
   viz: Viz,
   column: string,
   sort: TableViewSort | undefined,
+  header = column,
+  sortable = true,
 ): string {
-  const label = escapeHtml(column);
-  if (!showsTableViewSort(viz)) {
+  const label = escapeHtml(header);
+  if (!showsTableViewSort(viz) || !sortable) {
     return `<th style="${headerStyle(viz)}">${label}</th>`;
   }
   const active = sort?.column === column;
@@ -578,6 +591,27 @@ function headerCellHtml(
 }
 
 /**
+    The data table's pager: Previous and Next buttons around the rows the
+    page shows ("11–20 / 45"), over a rule. A Table chart's pager is the same.
+*/
+export function pagerHtml(
+  viz: Viz,
+  p: {
+    page: number;
+    totalPages: number;
+    start: number;
+    end: number;
+    total: number;
+  },
+): string {
+  return `<div class="d3plus-table-view-pagination" style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid ${tableTheme(viz).rule};font-size:12px;flex:0 0 auto;">
+          <button type="button" class="tableview-page-prev"${p.page <= 0 ? " disabled" : ""}>‹ ${viz.schema.translate("Previous")}</button>
+          <span>${p.total ? p.start + 1 : 0}–${p.end} / ${p.total}</span>
+          <button type="button" class="tableview-page-next"${p.page >= p.totalPages - 1 ? " disabled" : ""}>${viz.schema.translate("Next")} ›</button>
+        </div>`;
+}
+
+/**
     The full data-table overlay's markup: a toolbar (the toggle button, —
     unless disabled — a "download CSV" button, and — only when raw and
     aggregate data actually differ — the raw/aggregate source toggle), a
@@ -588,7 +622,7 @@ function headerCellHtml(
 */
 export function tableViewOverlayHtml(viz: Viz): string {
   const sort = getTableViewSort(viz);
-  const {rows, columns} = sortedTableViewRows(viz);
+  const {rows, columns, view} = sortedTableViewRows(viz);
   const {slice, page, totalPages, start, end, total} = paginate(viz, rows);
   // Only the CURRENT PAGE's row count matters here — with default pagination
   // (small `tableViewPageSize`) `slice.length` never approaches the
@@ -616,18 +650,19 @@ export function tableViewOverlayHtml(viz: Viz): string {
         0,
         virtualized ? Math.min(pageTotal, INITIAL_VIRTUAL_WINDOW) : pageTotal,
         pageTotal,
+        view,
       );
 
-  const headHtml = columns.map(c => headerCellHtml(viz, c, sort)).join("");
+  const headHtml = view
+    ? view.columns
+        .map((c, k) =>
+          headerCellHtml(viz, columns[k], sort, c.label, c.sortable),
+        )
+        .join("")
+    : columns.map(c => headerCellHtml(viz, c, sort)).join("");
 
   const paginationHtml =
-    totalPages > 1
-      ? `<div class="d3plus-table-view-pagination" style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid ${tableTheme(viz).rule};font-size:12px;flex:0 0 auto;">
-          <button type="button" class="tableview-page-prev"${page <= 0 ? " disabled" : ""}>‹ ${viz.schema.translate("Previous")}</button>
-          <span>${total ? start + 1 : 0}–${end} / ${total}</span>
-          <button type="button" class="tableview-page-next"${page >= totalPages - 1 ? " disabled" : ""}>${viz.schema.translate("Next")} ›</button>
-        </div>`
-      : "";
+    totalPages > 1 ? pagerHtml(viz, {page, totalPages, start, end, total}) : "";
 
   const extraClass = viz.schema.tableViewClassName
     ? ` ${viz.schema.tableViewClassName}`
@@ -659,21 +694,6 @@ export function tableViewOverlayHtml(viz: Viz): string {
     </div>`;
 }
 
-/** Builds the CSV and triggers a browser download of the chart's full (sorted, unpaginated) data-table rows. */
-export function downloadTableViewCsv(viz: Viz): void {
-  const {rows, columns} = sortedTableViewRows(viz);
-  const csv = toCsv(columns, rows);
-  const blob = new Blob([csv], {type: "text/csv;charset=utf-8;"});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "table-view.csv";
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
 /**
     Paints every `.table-view-control` button's inline style (base/active,
     plus hover — which can't be delegated like click, since mouseenter/
@@ -702,15 +722,14 @@ function renderVisibleRows(
   tbody: HTMLElement,
   rows: DataPoint[],
   columns: string[],
+  view?: TableViewColumns,
 ): void {
   const total = rows.length;
-  const visibleCount = Math.max(
-    1,
-    Math.ceil(wrapper.clientHeight / ROW_HEIGHT),
-  );
+  const height = view?.rowHeight ?? ROW_HEIGHT;
+  const visibleCount = Math.max(1, Math.ceil(wrapper.clientHeight / height));
   const startIndex = Math.max(
     0,
-    Math.floor(wrapper.scrollTop / ROW_HEIGHT) - OVERSCAN,
+    Math.floor(wrapper.scrollTop / height) - OVERSCAN,
   );
   const endIndex = Math.min(total, startIndex + visibleCount + OVERSCAN * 2);
   tbody.innerHTML = tbodyRowsHtml(
@@ -720,7 +739,9 @@ function renderVisibleRows(
     startIndex,
     endIndex,
     total,
+    view,
   );
+  if (view) drawViewCharts(wrapper, viz);
 }
 
 /**
@@ -756,13 +777,13 @@ function setupTableViewVirtualization(host: HTMLElement, viz: Viz): void {
   if (!tbody) return;
   wrapper.dataset.tableviewVirtualBound = "1";
 
-  const {rows, columns} = sortedTableViewRows(viz);
+  const {rows, columns, view} = sortedTableViewRows(viz);
   const {slice} = paginate(viz, rows);
 
   let raf = 0;
   const rerender = (): void => {
     raf = 0;
-    renderVisibleRows(viz, wrapper, tbody, slice, columns);
+    renderVisibleRows(viz, wrapper, tbody, slice, columns, view);
   };
   wrapper.addEventListener(
     "scroll",
@@ -781,6 +802,7 @@ function setupTableViewVirtualization(host: HTMLElement, viz: Viz): void {
 export function bindTableViewOverlay(host: HTMLElement, viz: Viz): void {
   bindTableViewButton(host, viz);
   setupTableViewVirtualization(host, viz);
+  drawViewCharts(host, viz);
 }
 
 /**

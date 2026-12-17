@@ -38,6 +38,10 @@ import {plotAxisUtc} from "./plotRangeBreaks.js";
 import {levelAxisName, levelAxisValue} from "./plotLevels.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {outlierRows, outlierSuffix} from "./outlierTooltip.js";
+import {rowsBehind} from "../nested/rowsBehind.js";
+import {colorNestedRows} from "../nested/nestedColor.js";
+import {hoverDefaultChart} from "../nested/tooltipDefaultCharts.js";
+import {chartsBucketMembers} from "../nested/tooltipDefaults.js";
 
 type Axis = "x" | "y";
 const other = (k: Axis): Axis => (k === "x" ? "y" : "x");
@@ -245,7 +249,17 @@ export function renderSharedTooltip(
   const cont = other(hover.axis);
   const {header, names} = markProjected(viz, hover);
   const own = viz._sharedTooltipValue?.();
-  prepareTooltip(viz)
+  const tip = prepareTooltip(viz);
+  // A tooltip chart draws the rows behind every series at this value, each
+  // in its series' color.
+  const colors = new Map<object, string>();
+  tip._chartRows = hover.rows.flatMap(r => {
+    const behind = rowsBehind(viz, r.datum, r.index);
+    colorNestedRows(colors, behind, r.color);
+    return behind;
+  });
+  tip._chartColors = {color: hover.rows[0]?.color, rows: colors};
+  tip
     .data([hover.rows[0].datum])
     .config(
       configPrep.bind(viz as unknown as ConfigPrepHost)(
@@ -318,6 +332,8 @@ export function renderSingleTooltip(
         viz.schema.tooltipConfig,
       ),
     );
+  // Unless `tooltipConfig.chart` is set, the data may give it a chart.
+  tip._chartDefault = hoverDefaultChart(viz, row.datum, row.index);
   // A `tbody` accessor resolves against the hovered datum, like any other cell.
   const tbody = tip.tbody();
   const extra =
@@ -339,7 +355,10 @@ export function renderSingleTooltip(
       ...outlierRows(viz, row.datum),
       ...colorScaleTooltipRows(viz, row.datum, row.index),
       ...(Array.isArray(extra) ? extra : []),
-      ...thresholdMemberRows(viz, row.datum),
+      // A bucket's chart draws its members in place of these rows.
+      ...(chartsBucketMembers(viz, tip.schema.chart, row.datum, row.index)
+        ? []
+        : thresholdMemberRows(viz, row.datum)),
     ])
     .arrow(false)
     .position(snappedPosition(viz, hover, event))

@@ -9,6 +9,7 @@ import type {PickResult, SceneNode} from "@d3plus/render";
 
 import type Tooltip from "../../components/Tooltip.js";
 
+import {rolledRows} from "../nested/rolledRows.js";
 import {chartBackground} from "../viz/backgroundInk.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {markSwatch, swatchOutline} from "./swatchPaint.js";
@@ -271,12 +272,31 @@ function markFor(
 */
 export function pickSwatch(
   viz: VizInstance,
-  pick:
-    | {node?: PickResult["node"]; d?: unknown; x?: unknown; isLegend?: boolean}
-    | null
-    | undefined,
+  pick: SwatchPick | null | undefined,
 ): string {
-  if (!pick || !pick.node) return "";
+  const picked = pickPaint(viz, pick);
+  return picked ? tooltipSwatch(picked.paint, picked.shape) : "";
+}
+
+/** A pointer pick a swatch is read from. */
+export interface SwatchPick {
+  node?: PickResult["node"];
+  d?: unknown;
+  x?: unknown;
+  isLegend?: boolean;
+}
+
+/**
+    The paint and shape of the swatch for a hovered scene node (see
+    `pickSwatch`), or undefined when no painted mark matches.
+    @param viz The chart, whose painted scene holds the marks.
+    @param pick The hovered node and its source datum.
+*/
+export function pickPaint(
+  viz: VizInstance,
+  pick: SwatchPick | null | undefined,
+): {paint: SwatchPaint; shape?: string} | undefined {
+  if (!pick || !pick.node) return undefined;
   const node = pick.node as PickedNode;
   // A mark colored along its values takes the hovered point's color.
   const pointColor =
@@ -284,23 +304,72 @@ export function pickSwatch(
       ? (viz._datumColor?.(pick.x) ?? viz._datumColor?.(node.datum))
       : undefined;
   if (pointColor)
-    return tooltipSwatch(
-      {...nodeSwatch(viz, node), color: pointColor},
-      shapeOf(node),
-    );
+    return {
+      paint: {...nodeSwatch(viz, node), color: pointColor},
+      shape: shapeOf(node),
+    };
   const own = isMark(node) ? nodeSwatch(viz, node) : undefined;
-  if (own?.color && !pick.isLegend) return tooltipSwatch(own, shapeOf(node));
+  if (own?.color && !pick.isLegend) return {paint: own, shape: shapeOf(node)};
   const root = viz._paintedScene?.root;
   const match = own?.color
     ? node
     : root && markFor([root], sourceRow(pick.d), !!pick.isLegend);
-  if (!match) return "";
+  if (!match) return undefined;
   // A legend entry names its own glyph (a Line draws as a stroke and a dot).
   const entry = (match.datum as {shape?: unknown} | undefined)?.shape;
-  return tooltipSwatch(
-    nodeSwatch(viz, match),
-    pick.isLegend && typeof entry === "string" ? entry : shapeOf(match),
-  );
+  return {
+    paint: nodeSwatch(viz, match),
+    shape: pick.isLegend && typeof entry === "string" ? entry : shapeOf(match),
+  };
+}
+
+/** The color of the swatch for a hovered scene node (see `pickSwatch`). */
+export function pickColor(
+  viz: VizInstance,
+  pick: SwatchPick | null | undefined,
+): string | undefined {
+  return pickPaint(viz, pick)?.paint.color;
+}
+
+/**
+    The color of the first painted mark drawing a row (outside the legend),
+    or undefined when none does.
+    @param viz The chart, whose painted scene holds the marks.
+    @param d The row, or a shape's wrapper around it.
+*/
+export function datumColor(viz: VizInstance, d: unknown): string | undefined {
+  const root = viz._paintedScene?.root;
+  const match = root && markFor([root], sourceRow(d), false);
+  return match ? nodeColor(viz, match) : undefined;
+}
+
+/**
+    The color of every raw row behind the chart's painted marks (and of each
+    mark's own row), read from the painted scene in one pass: a row takes
+    the first mark drawing it.
+    @param viz The chart, whose painted scene holds the marks.
+*/
+export function paintedRowColors(viz: VizInstance): Map<object, string> {
+  const colors = new Map<object, string>();
+  const walk = (nodes: SceneNode[]): void => {
+    for (const node of nodes as PickedNode[]) {
+      if (
+        isMark(node) &&
+        !`${node.key}`.endsWith("::hit") &&
+        node.interactionGroup !== "legend"
+      ) {
+        const color = paintColor(node) && nodeColor(viz, node);
+        const row = sourceRow(node.datum) as object | null | undefined;
+        if (color && row && typeof row === "object")
+          for (const r of [row, ...(rolledRows(row) ?? [])])
+            if (!colors.has(r)) colors.set(r, color);
+      }
+      if (node.children) walk(node.children);
+    }
+  };
+  const root = viz._paintedScene?.root;
+  if (root) walk([root]);
+  return colors;
 }
 
 /**

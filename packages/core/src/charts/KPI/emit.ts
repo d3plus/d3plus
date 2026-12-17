@@ -24,7 +24,8 @@ import {tileSettings} from "./applyLayout.js";
 import type {KpiTile} from "./applyLayout.js";
 import {deltaColors, deltaMode, deltaText, kpiPercentFormat} from "./delta.js";
 import type {DeltaColors, DeltaFormats} from "./delta.js";
-import {sparklinePoints, sparklineType, tileContent} from "./tileLayout.js";
+import {sparklineType, tileContent} from "./tileLayout.js";
+import {sparklineMarks} from "../nested/microCharts.js";
 import type {Box, SparklineType, TileContent} from "./tileLayout.js";
 
 /** The colors, fonts, and settings every tile is drawn with. */
@@ -161,68 +162,15 @@ function sparklineNodes(
   key: string,
   style: KpiStyle,
 ): SceneNode[] {
-  const placed = sparklinePoints(
-    tile.points.map(p => p.value),
+  return sparklineMarks(
+    tile.points,
     box,
     type,
+    color,
+    key,
+    {datum: tile.data, index: tile.i},
+    style.cardFill,
   );
-  const common = {datum: tile.data, index: tile.i, interactive: false};
-  if (type === "bar") {
-    const step = box.width / Math.max(1, placed.length);
-    const width = Math.max(1, step * 0.7);
-    return placed.flatMap((p, k): SceneNode[] =>
-      Number.isFinite(p.y)
-        ? [
-            {
-              type: "rect",
-              key: `${key}-bar-${k}`,
-              x: p.x - width / 2,
-              y: Math.min(p.y, p.base),
-              width,
-              height: Math.abs(p.base - p.y),
-              paint: {fill: color, opacity: tile.points[k].current ? 1 : 0.4},
-              ...common,
-            },
-          ]
-        : [],
-    );
-  }
-  const points = placed
-    .filter(p => Number.isFinite(p.y))
-    .map(p => [p.x, p.y] as [number, number]);
-  if (points.length < 2) return [];
-  const nodes: SceneNode[] = [];
-  if (type === "area")
-    nodes.push({
-      type: "area",
-      key: `${key}-area`,
-      topline: points,
-      baseline: points.map(([x]) => [x, box.y + box.height]),
-      paint: {fill: color, opacity: 0.15},
-      ...common,
-    });
-  nodes.push({
-    type: "line",
-    key: `${key}-line`,
-    points,
-    paint: {fill: "none", stroke: color, strokeWidth: 2},
-    ...common,
-  });
-  let last = -1;
-  tile.points.forEach((p, k) => {
-    if (p.current && Number.isFinite(placed[k].y)) last = k;
-  });
-  if (last >= 0)
-    nodes.push({
-      type: "circle",
-      key: `${key}-current`,
-      cx: placed[last].x,
-      cy: placed[last].y,
-      r: 3.5,
-      paint: {fill: color, stroke: style.cardFill, strokeWidth: 1.5},
-      ...common,
-    });
-  return nodes;
 }
 
 /**

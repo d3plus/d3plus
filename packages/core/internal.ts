@@ -926,6 +926,7 @@ export {
 export {referenceHighlightPredicate} from "./src/charts/viz/referenceHighlightPredicate.js";
 export {textHalo} from "./src/charts/features/textHalo.js";
 export {
+  axisLabelRows,
   bindAccessors,
   handleAxisTooltip,
   isAxisTooltipDatum,
@@ -1882,7 +1883,13 @@ export {
   refreshColorScale,
   sharedColorRows,
 } from "./src/charts/Hexbin/layers.js";
-export type {HexbinState, PlotFrame} from "./src/charts/Hexbin/layers.js";
+export type {
+  BinGrid,
+  HexbinState,
+  PlotFrame,
+} from "./src/charts/Hexbin/layers.js";
+export {binHistory} from "./src/charts/Hexbin/binHistory.js";
+export type {BinPeriod} from "./src/charts/Hexbin/binHistory.js";
 export {hexbinBuffer} from "./src/charts/Hexbin/buffer.js";
 export {hexbinEmit, pixelPoints} from "./src/charts/Hexbin/emit.js";
 export {
@@ -2327,6 +2334,219 @@ export {
   valueSize,
 } from "./src/charts/KPI/emit.js";
 export type {KpiStyle} from "./src/charts/KPI/emit.js";
+export {
+  barMarks,
+  boxStats,
+  distributionMarks,
+  distributionType,
+  sparklineMarks,
+} from "./src/charts/nested/microCharts.js";
+export type {
+  BoxStats,
+  DistributionType,
+  MarkCommon,
+  SparkValue,
+} from "./src/charts/nested/microCharts.js";
+export {
+  destroyNestedChart,
+  drawNestedChart,
+  inheritedConfig,
+  NESTED_CHART_CLASS,
+  NESTED_CHART_DEFAULTS,
+  nestedChartClass,
+  nestedChartConfig,
+  nestedChartSpec,
+  nestedSize,
+  sameDrawKey,
+  themeOnBackground,
+  withNestedColor,
+} from "./src/charts/nested/nestedChart.js";
+export {
+  colorNestedRows,
+  nestedColorAccessor,
+} from "./src/charts/nested/nestedColor.js";
+export type {NestedColors} from "./src/charts/nested/nestedColor.js";
+export {tableRowColor} from "./src/charts/Table/rowColor.js";
+export {
+  datumColor,
+  paintedRowColors,
+  pickColor,
+  pickPaint,
+} from "./src/charts/features/tooltipSwatch.js";
+export type {SwatchPick} from "./src/charts/features/tooltipSwatch.js";
+export type {
+  NestedChartClass,
+  NestedChartDraw,
+  NestedChartOptions,
+  NestedChartSlot,
+  NestedChartSpec,
+} from "./src/charts/nested/nestedChart.js";
+export {
+  bucketRows,
+  rememberBucketRows,
+  rememberRolledRows,
+  rolledRows,
+} from "./src/charts/nested/rolledRows.js";
+export {
+  chartMeasure,
+  MEASURE_FIELDS,
+  measureField,
+} from "./src/charts/nested/chartMeasure.js";
+export type {
+  ChartMeasure,
+  MeasureField,
+} from "./src/charts/nested/chartMeasure.js";
+export {
+  markRows,
+  mergeMarkRows,
+  chartPeriods,
+} from "./src/charts/nested/markRows.js";
+export type {TimePeriods} from "./src/charts/nested/markRows.js";
+export {
+  cachedTooltipDefault,
+  chartsBucketMembers,
+  DEFAULT_BAR_LIMIT,
+  legendDefault,
+  legendHistory,
+  markHistory,
+  measureRows,
+  memberBars,
+  rankedBars,
+  seriesBars,
+  timeOnAxis,
+  tooltipDefault,
+} from "./src/charts/nested/tooltipDefaults.js";
+export type {
+  DefaultBar,
+  HistoryPoint,
+  RankOptions,
+  TooltipDefault,
+} from "./src/charts/nested/tooltipDefaults.js";
+export {
+  barsDraw,
+  defaultChartDraw,
+  hoverDefaultChart,
+  hoverLegendChart,
+  sparklineDraw,
+} from "./src/charts/nested/tooltipDefaultCharts.js";
+export type {DefaultChartDraw} from "./src/charts/nested/tooltipDefaultCharts.js";
+export {
+  leafRows,
+  rowsBehind,
+  rowsBehindLookup,
+  sourceRow as nestedSourceRow,
+} from "./src/charts/nested/rowsBehind.js";
+export {
+  chartMaxWidth,
+  planTooltipChart,
+  TOOLTIP_CHART_CLASS,
+  TOOLTIP_CHART_HEIGHT,
+  TOOLTIP_CHART_NOTE_CLASS,
+  TOOLTIP_CHART_WIDTH,
+  tooltipChartBox,
+} from "./src/components/tooltipChart.js";
+export type {
+  TooltipChartHost,
+  TooltipChartOwner,
+  TooltipChartPlan,
+} from "./src/components/tooltipChart.js";
+export {
+  microSvg,
+  nodeMarkup,
+  paintAttrs,
+} from "./src/charts/nested/microMarkup.js";
+export {
+  destroyViewCharts,
+  drawViewCharts,
+  readViewColumns,
+  sortViewRows,
+  VIEW_CHART_CLASS,
+  VIEW_CHART_ROW_HEIGHT,
+  VIEW_ROW_HEIGHT,
+  viewCellHtml,
+  viewColumnId,
+  viewColumnsConfig,
+  viewCsvTable,
+  viewRowHeight,
+} from "./src/charts/drawSteps/tableViewColumns.js";
+export type {TableViewColumns} from "./src/charts/drawSteps/tableViewColumns.js";
+export {csvLines, toCsv} from "./src/charts/drawSteps/tableViewCsv.js";
+export {tableDef, tableTooltipRows} from "./src/charts/Table/index.js";
+export {
+  applyTableLayout,
+  CHART_ROW_HEIGHT,
+  columnDomain,
+  columnHost,
+  readTableRows,
+  sortValue,
+  sparkValues,
+} from "./src/charts/Table/applyLayout.js";
+export type {
+  TableCell,
+  TableColumnBox,
+  TableLayout,
+  TableRow,
+} from "./src/charts/Table/applyLayout.js";
+export {
+  barCell,
+  barLabelWidth,
+  cellText,
+  chartCell,
+  distributionCell,
+  sparklineCell,
+} from "./src/charts/Table/cellNodes.js";
+export type {CellContext, CellStyle} from "./src/charts/Table/cellNodes.js";
+export {
+  accessorKeys,
+  cellNumber,
+  defaultColumns,
+  readsRawRows,
+  tableColumn,
+  tableColumns,
+  valueText,
+} from "./src/charts/Table/columns.js";
+export type {
+  ColumnHost,
+  TableAlign,
+  TableColumn,
+  TableColumnType,
+} from "./src/charts/Table/columns.js";
+export {tableEmit} from "./src/charts/Table/emit.js";
+export {
+  chartCellKey,
+  destroyTableCharts,
+  planTableCharts,
+  tableChartScenes,
+  tableCharts,
+  tableChartSlot,
+} from "./src/charts/Table/tableCharts.js";
+export type {
+  TableChartCell,
+  TableCharts,
+} from "./src/charts/Table/tableCharts.js";
+export {
+  headerOverlay,
+  pagerOverlay,
+  pageTable,
+  sortTable,
+} from "./src/charts/Table/tableControls.js";
+export {
+  columnOffsets,
+  columnWidths,
+  tablePaging,
+} from "./src/charts/Table/tableLayout.js";
+export type {
+  ColumnSizing,
+  TablePaging,
+} from "./src/charts/Table/tableLayout.js";
+export {
+  clampPage,
+  nextSort,
+  resolveTableSort,
+  sortTableRows,
+  tableState,
+} from "./src/charts/Table/tableSort.js";
+export type {TableSort, TableState} from "./src/charts/Table/tableSort.js";
 export {
   horizonChartDef,
   rowLabelOpacity,

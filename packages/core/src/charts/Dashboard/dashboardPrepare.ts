@@ -12,21 +12,7 @@ import {linkChild} from "./dashboardLink.js";
 import {removeDashboardChart} from "./dashboardRender.js";
 import {passControlsFilter} from "../drawSteps/controlsState.js";
 import type {VizInstance} from "../viz/vizTypes.js";
-
-/**
-    What every chart in a dashboard takes from it, before `chartConfig` and
-    its own config: the dashboard's renderer, theme, and locale.
-*/
-export function inheritedConfig(dashboard: {
-  _renderer?: string;
-  schema: Record<string, unknown>;
-}): Record<string, unknown> {
-  return {
-    renderer: dashboard._renderer ?? "svg",
-    theme: dashboard.schema.theme,
-    locale: dashboard.schema.locale,
-  };
-}
+import {inheritedConfig} from "../nested/nestedChart.js";
 
 /**
     Readies the dashboard's charts: reads `charts` (tearing down the charts

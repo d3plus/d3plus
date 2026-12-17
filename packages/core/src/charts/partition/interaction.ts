@@ -9,7 +9,11 @@
 import {formatAbbreviate} from "@d3plus/format";
 import type {DataPoint} from "@d3plus/data";
 
-import {leadTitleWithSwatch, pickSwatch} from "../features/tooltipSwatch.js";
+import {
+  leadTitleWithSwatch,
+  pickColor,
+  pickSwatch,
+} from "../features/tooltipSwatch.js";
 import {latestDrillEntry, removeLatestDrillEntry} from "../viz/history.js";
 import {setMarkCursor} from "../viz/setCursor.js";
 import {tooltipEnabled} from "../viz/tooltipEnabled.js";
@@ -188,6 +192,11 @@ function partitionTooltip(
 ): void {
   const tooltip = viz._tooltipClass!;
   const config = viz.schema.tooltipConfig as Record<string, unknown>;
+  const pick = (
+    viz as VizInstance & {_lastScenePick?: Parameters<typeof pickSwatch>[1]}
+  )._lastScenePick;
+  // A tooltip chart draws in the hovered node's color.
+  tooltip._chartColors = {color: pickColor(viz, pick)};
   if (config.title === undefined) {
     const label = viz._drawLabel(
       node.datum,
