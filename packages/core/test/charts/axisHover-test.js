@@ -869,6 +869,43 @@ it("axisHover: hideOverlappedTicks hides the tick labels under a badge", () => {
   );
 });
 
+it("axisHover: labels drawn between ticks hide, cover and count like tick labels", () => {
+  const between = (id, x) => ({
+    type: "text",
+    key: `${id}_0`,
+    x,
+    y: 0,
+    lines: [{text: `${id}`, x: 0, y: 12, width: 10}],
+    font: {size: 10, anchor: "start", baseline: "alphabetic"},
+    datum: {data: {id, tick: false}},
+    paint: {fill: "#000", opacity: 1},
+  });
+  const axis = {
+    type: "group",
+    key: "plot-x-axis",
+    transform: {x: 0, y: 100},
+    children: [between(1.5, 0), between(2.5, 50)],
+  };
+  const out = hideOverlappedTicks(
+    [axis],
+    [{x: 45, y: 100, width: 20, height: 20, key: "badge-x"}],
+  );
+  assert.deepStrictEqual(
+    out[0].children.map(n => n.paint.opacity),
+    [1, 0],
+  );
+  assert.strictEqual(out[0].children[1].coveredBy, "badge-x");
+  assert.deepStrictEqual(tickLabelBox([axis], "x", 2.5), {
+    x: 50,
+    y: 104,
+    width: 10,
+    height: 10,
+  });
+  assert.ok(!axisLacksLabels([axis], "x"));
+  const untagged = {...axis, children: [{...between(3, 0), datum: {}}]};
+  assert.ok(axisLacksLabels([untagged], "x"), "a text without a record");
+});
+
 it("axisHover: axisLacksLabels finds an axis drawn without tick labels", () => {
   const nodes = [
     {

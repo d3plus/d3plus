@@ -171,6 +171,56 @@ function assertBadgeInside(result, axis, text) {
   );
 }
 
+/**
+    Each label of `axis` in the last paint, by text: its box in surface
+    pixels, its paint opacity, and (on SVG) its element's opacity.
+*/
+function axisLabels(page, axis) {
+  return page.evaluate(axis => {
+    const viz = window.__viz;
+    const out = {};
+    const walk = (nodes, o) =>
+      nodes.forEach(n => {
+        const t = n.transform || {};
+        const p = {x: o.x + (t.x || 0), y: o.y + (t.y || 0), axis: o.axis};
+        if (String(n.key).endsWith(`plot-${axis}-axis`)) p.axis = true;
+        if (p.axis && n.type === "text" && n.datum?.data && n.lines.length) {
+          const line = n.lines[0];
+          const shift =
+            n.font.anchor === "end"
+              ? line.width
+              : n.font.anchor === "middle"
+                ? line.width / 2
+                : 0;
+          out[line.text] = {
+            x: p.x + n.x + line.x - shift,
+            y: p.y + n.y + line.y - n.font.size * 0.8,
+            width: line.width,
+            height: n.font.size,
+            tick: n.datum.data.tick,
+            opacity: n.paint?.opacity ?? 1,
+          };
+        }
+        if (n.children) walk(n.children, p);
+      });
+    walk([viz._paintedScene.root], {x: 0, y: 0, axis: false});
+    if (window.__surface === "svg")
+      for (const el of document.querySelectorAll(
+        `#viz svg [data-key$="plot-${axis}-axis"] text`,
+      ))
+        if (out[el.textContent])
+          out[el.textContent].dom =
+            Number(getComputedStyle(el).opacity ?? 1) *
+            Number(el.getAttribute("opacity") ?? 1);
+    return out;
+  }, axis);
+}
+
+/** Whether two boxes overlap by more than half a pixel each way. */
+const overlaps = (a, b) =>
+  Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 0.5 &&
+  Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 0.5;
+
 /** A scatter whose y ticks read single digits, with values wider than any of them. */
 const scatter = [
   {id: "a", x: 0.25, y: 0},
@@ -324,6 +374,41 @@ for (const renderer of ["svg", "canvas"]) {
     try {
       const result = await hoverBadges(page, await markPoint(page, "gamma"));
       assertBadgeInside(result, "x", "9.75k");
+    } finally {
+      await close();
+    }
+  });
+
+  it(`${renderer}: labels drawn between set ticks hide under a moved badge`, async () => {
+    const {page, close} = await chart(
+      "Plot",
+      [
+        ["data", scatter],
+        ["groupBy", "id"],
+        ["x", "x"],
+        ["y", "y"],
+        ["xConfig", {domain: [0.25, 3.75], ticks: [1, 2, 3]}],
+        ["yConfig", yConfig],
+      ],
+      renderer,
+    );
+    try {
+      const before = await axisLabels(page, "x");
+      assert.strictEqual(before["3.6"]?.tick, false, "3.6 is a label only");
+      const result = await hoverBadges(page, await markPoint(page, "^c$"));
+      assertBadgeInside(result, "x", "3.75");
+      const during = await axisLabels(page, "x");
+      const label = during["3.6"];
+      assert.ok(overlaps(result.badges.x, label), "the badge reaches 3.6");
+      assert.strictEqual(label.opacity, 0, "3.6 hides under the badge");
+      if (label.dom !== undefined) assert.strictEqual(label.dom, 0, "in svg");
+      for (const [text, other] of Object.entries(during))
+        if (!overlaps(result.badges.x, other))
+          assert.notStrictEqual(other.opacity, 0, `"${text}" still shows`);
+      await page.mouse.move(5, 5);
+      await page.waitForTimeout(80);
+      const after = await axisLabels(page, "x");
+      assert.notStrictEqual(after["3.6"].opacity, 0, "3.6 shows again");
     } finally {
       await close();
     }

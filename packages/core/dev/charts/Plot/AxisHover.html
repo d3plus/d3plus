@@ -189,7 +189,7 @@
       .groupBy("id")
       .x("x")
       .y("y")
-      .xConfig({domain: [0.25, 3.75]})
+      .xConfig({domain: [0.25, 3.75], ticks: [1, 2, 3]})
       .yConfig({domain: [0, 9], ticks: [0, 3, 6, 9]})
       .select("#edges")
       .render();

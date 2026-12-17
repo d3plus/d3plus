@@ -210,6 +210,18 @@ interface TickDatum {
 }
 
 /**
+    The value an axis label stands for, or undefined when `node` isn't one:
+    a label at a tick, or one an axis draws between its ticks (its `labels`
+    set apart from its `ticks`), whose record's `tick` is false.
+*/
+function labelValue(node: SceneNode): {id: unknown} | undefined {
+  const data = (node.datum as TickDatum | undefined)?.data;
+  return node.type === "text" && data && typeof data.tick === "boolean"
+    ? {id: data.id}
+    : undefined;
+}
+
+/**
     The box, in the space of `nodes`, around the tick labels `axis` draws for
     `value` (an axis's labels sit in its `plot-<axis>-axis` group), or null
     when it draws none.
@@ -227,8 +239,8 @@ export function tickLabelBox(
   const boxes: BadgeBox[] = [];
   const walk = (node: SceneNode, chain: Transform[]) => {
     const next = node.transform ? [...chain, node.transform] : chain;
-    const tick = (node.datum as TickDatum | undefined)?.data;
-    if (node.type === "text" && tick?.tick && sameTick(tick.id, value)) {
+    const label = labelValue(node);
+    if (label && sameTick(label.id, value)) {
       const map = mapper(next);
       ownBoxes(node).forEach(b => boxes.push(mapBox(b, map)));
     }
@@ -249,8 +261,7 @@ export function tickLabelBox(
 export function axisLacksLabels(nodes: SceneNode[], axis: AxisName): boolean {
   const group = nodes.find(n => `${n.key}`.endsWith(`plot-${axis}-axis`));
   const walk = (node: SceneNode): boolean => {
-    const tick = (node.datum as TickDatum | undefined)?.data;
-    if (node.type === "text" && tick?.tick) return true;
+    if (labelValue(node)) return true;
     const children = (node as {children?: SceneNode[]}).children;
     return Boolean(children?.some(walk));
   };
@@ -347,8 +358,7 @@ export function hideOverlappedTicks(
   if (!boxes.length) return nodes;
   const visit = (node: SceneNode, chain: Transform[]): SceneNode => {
     const next = node.transform ? [...chain, node.transform] : chain;
-    const tick = (node.datum as TickDatum | undefined)?.data;
-    if (node.type === "text" && tick?.tick) {
+    if (labelValue(node)) {
       const map = mapper(next);
       const own = ownBoxes(node).map(b => mapBox(b, map));
       const over = boxes.find(box => own.some(b => boxesOverlap(b, box)));
