@@ -263,7 +263,7 @@ An axis config's `labelRotation` takes a number of degrees as well as `true` (-9
 
 ## Note and footer
 
-`note` is a short line above the chart, under the title and subtitle (and above the total), for its units; `footer` is a line at the very bottom, under the timeline and legend, for its source. Each takes a string or a function of the chart's rows, claims its own room like the title, follows the theme (the footer in its muted text color), and is kept when the chart is saved as an image. Both are centered, as the title is; `noteConfig` and `footerConfig` style them (here the footer reads from the right), and `notePadding` and `footerPadding` set whether they line up with the chart's inner padding, as `titlePadding` does. Every chart takes them; small multiples and a [Dashboard](/core/charts/dashboard/) draw them once for the whole figure.
+`note` is a short line above the chart, under the title and subtitle (and above the total), for its units; `footer` is a line at the very bottom, under the timeline and legend, for its source. Each takes a string or a function of the chart's rows, claims its own room like the title, follows the theme (the footer in its muted text color), and is kept when the chart is saved as an image. Both are centered, as the title is; `noteConfig` and `footerConfig` style them (`textAnchor: "start"` or `"end"` lines one up with a side), and `notePadding` and `footerPadding` set whether they line up with the chart's inner padding, as `titlePadding` does. Every chart takes them; small multiples and a [Dashboard](/core/charts/dashboard/) draw them once for the whole figure.
 
 <Playground chart="BarChart" code={noteAndFooter} controls={["note","footer","footerConfig","noteConfig"]} />
 

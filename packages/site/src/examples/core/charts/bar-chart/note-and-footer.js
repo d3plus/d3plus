@@ -21,5 +21,4 @@ const config = {
   note: "Dollars per month, adjusted for inflation",
   // The footer sits at the very bottom; a function receives the chart's rows.
   footer: rows => `Source: Household Survey (${rows.length} estimates)`,
-  footerConfig: {textAnchor: "end"},
 };
