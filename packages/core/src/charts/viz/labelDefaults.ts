@@ -35,7 +35,7 @@ export function initLabelDefaults(viz: Viz): void {
     fontColor: () => backgroundInk(viz),
     fontSize: 11,
     padding: 5,
-    textAnchor: "start",
+    textAnchor: "middle",
   };
   viz.schema.notePadding = defaultPadding;
 
@@ -44,7 +44,7 @@ export function initLabelDefaults(viz: Viz): void {
     fontColor: () => mutedInk(viz),
     fontSize: 10,
     padding: 5,
-    textAnchor: "start",
+    textAnchor: "middle",
   };
   viz.schema.footerPadding = defaultPadding;
 

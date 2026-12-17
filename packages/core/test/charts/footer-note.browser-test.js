@@ -27,7 +27,7 @@ const PRELUDE = `
   };
   const block = (chart, key) => {
     const found = entries(chart).filter(e => e.n.key === key);
-    return found.map(e => ({y: e.y, text: e.n.lines.map(l => l.text).join(" "), fill: e.n.paint.fill, size: e.n.font.size}));
+    return found.map(e => ({y: e.y, text: e.n.lines.map(l => l.text).join(" "), fill: e.n.paint.fill, size: e.n.font.size, anchor: e.n.font.anchor, center: e.x + e.n.x + e.n.lines[0].x}));
   };
   const rows = [];
   ["A", "B"].forEach((id, k) => [2021, 2022, 2023].forEach(year => rows.push({id, year, value: 10 + k * 5 + year - 2021})));
@@ -78,6 +78,14 @@ for (const renderer of ["svg", "canvas"]) {
       res.footer[0].y > 400 - res.bottom + res.timeline,
       `under the timeline, at the very bottom: ${res.footer[0].y}`,
     );
+    for (const key of ["note", "footer"]) {
+      const [line] = res[key];
+      assert.strictEqual(line.anchor, "middle", `the ${key} is centered`);
+      assert.ok(
+        Math.abs(line.center - res.title[0].center) < 2,
+        `the ${key} centers under the title: ${line.center} vs ${res.title[0].center}`,
+      );
+    }
   });
 }
 

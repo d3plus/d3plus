@@ -66,7 +66,7 @@ it("footerFeature: claims the bottom margin, its text at the very bottom", () =>
       out.panel.transform.y < bottom,
     `inside its claim: ${out.panel.transform.y}`,
   );
-  assert.strictEqual(out.panel.font.anchor, "start");
+  assert.strictEqual(out.panel.font.anchor, "middle", "centered");
   assert.strictEqual(out.panel.font.size, 10);
 });
 
@@ -77,6 +77,7 @@ it("noteFeature: claims the top margin below what is above it", () => {
   assert.strictEqual(out.panel.key, "viz-note");
   assert.strictEqual(out.panel.lines[0].text, "1 region, in dollars");
   assert.ok(out.panel.transform.y >= margin.top);
+  assert.strictEqual(out.panel.font.anchor, "middle", "centered");
   assert.strictEqual(out.panel.font.size, 11);
 });
 

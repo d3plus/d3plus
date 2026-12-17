@@ -2240,8 +2240,8 @@ export interface D3plusConfig {
   footer?: string | ((data: DataPoint[]) => string);
   /**
       Styles the `footer`: TextBox config (`fontColor`, `fontSize`,
-      `textAnchor`, `padding`, …). Defaults to 10px muted text aligned to the
-      start (the left, or the right in a right-to-left locale).
+      `textAnchor`, `padding`, …). Defaults to 10px muted text, centered
+      (`textAnchor: "middle"`) as the title is.
   */
   footerConfig?: Record<string, unknown>;
   /**
@@ -3008,7 +3008,7 @@ export interface D3plusConfig {
   /**
       Styles the `note`: TextBox config (`fontColor`, `fontSize`,
       `textAnchor`, `padding`, …). Defaults to 11px text in the chart's
-      text color, aligned to the start.
+      text color, centered (`textAnchor: "middle"`) as the title is.
   */
   noteConfig?: Record<string, unknown>;
   /**
