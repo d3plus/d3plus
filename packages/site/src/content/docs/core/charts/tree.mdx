@@ -11,6 +11,7 @@ import changingShapes from "~/examples/core/charts/tree/changing-shapes.js?raw";
 import radialOrientation from "~/examples/core/charts/tree/radial-orientation.js?raw";
 import dendrogram from "~/examples/core/charts/tree/dendrogram.js?raw";
 import multipleParents from "~/examples/core/charts/tree/multiple-parents.js?raw";
+import linkStyles from "~/examples/core/charts/tree/link-styles.js?raw";
 
 Uses d3's tree layout to create a tidy tree chart based on an array of data.
 
@@ -34,9 +35,15 @@ Set `orient` to `"radial"` to lay the tree around a circle: the root at the cent
 
 ## Multiple parents
 
-With `multiParent: true`, a node can have more than one parent: the same `groupBy` value at the same level under two or more parents, one row for each (here the "Design" project belongs to both the Web and Mobile teams). The node is drawn once, with a link from each parent, and its rows are merged as `aggs` sets (numbers summed). With any shared node, the levels are laid out in layers that keep the links crossing as little as they can, the same layered layout as Network's `layout: "hierarchical"`: `"vertical"` runs down, `"horizontal"` runs right. The links are routed as that layout's are, like an org chart's: straight out of each parent and into each child, turning across between the levels on rounded corners, a parent's links sharing one stem and a shared node's parents joining one stem into it. A tree with no shared node is laid out as a tidy tree, and a radial tree draws a shared node once under each parent. Without `multiParent` (the default), a value under two parents is drawn under each, so a repeated label such as "Other" in two categories stays two nodes.
+With `multiParent: true`, a node can have more than one parent: the same `groupBy` value at the same level under two or more parents, one row for each (here the "Design" project belongs to both the Web and Mobile teams). The node is drawn once, with a link from each parent, and its rows are merged as `aggs` sets (numbers summed). With any shared node, the levels are laid out in layers that keep the links crossing as little as they can, the same layered layout as Network's `layout: "hierarchical"`: `"vertical"` runs down, `"horizontal"` runs right. Each link is drawn as `linkStyle` sets (see [Link styles](#link-styles)): an S-curve by default, or, with `"orthogonal"`, routed like an org chart's, a parent's links sharing one stem and a shared node's parents joining one stem into it. The labels draw over a halo of the background, so the links that cross them break behind them. A tree with no shared node is laid out as a tidy tree, and a radial tree draws a shared node once under each parent. Without `multiParent` (the default), a value under two parents is drawn under each, so a repeated label such as "Other" in two categories stays two nodes.
 
-<Playground chart="Tree" code={multipleParents} controls={["multiParent","orient","groupBy"]} />
+<Playground chart="Tree" code={multipleParents} controls={["multiParent","linkStyle","orient","groupBy"]} />
+
+## Link styles
+
+`linkStyle` sets how the links between levels are drawn, in the `"vertical"` and `"horizontal"` orients, with or without `multiParent`: `"spline"` (the default) draws each as an S-curve that leaves its parent and meets its child square to their levels, `"orthogonal"` routes them like an org chart's (straight out of the parent, across between the levels on rounded corners, and straight into the child, a parent's links sharing one stem), `"step"` routes them the same way on square corners, and `"straight"` draws a straight line from each parent to its child. A radial tree ignores it.
+
+<Playground chart="Tree" code={linkStyles} controls={["linkStyle","orient"]} />
 
 ## Dendrogram
 

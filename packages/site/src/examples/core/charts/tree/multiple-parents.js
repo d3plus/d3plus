@@ -11,5 +11,6 @@ const config = {
   ],
   groupBy: ["division", "team", "project"],
   multiParent: true,
+  linkStyle: "spline",
   orient: "vertical",
 };

@@ -5,7 +5,7 @@
     <title>Hierarchical Layout</title>
     <meta
       name="description"
-      content="Network layout hierarchical: a module dependency graph with a cycle and long edges laid out in layers in all four layoutDirections, links routed like a flowchart's (shared stems, one arrowhead per stem, rounded corners), with arrows, link labels, a self-loop, a second unlinked part, lone nodes, sized nodes, and a dark theme; drag a node along its layer (double-click returns it)."
+      content="Network layout hierarchical: a module dependency graph with a cycle and long edges laid out in layers in all four layoutDirections, with a linkStyle switch (spline curves by default; orthogonal and step routes with shared stems, one arrowhead per stem and stem hover; straight lines), arrows, link labels, a self-loop, a second unlinked part, lone nodes, sized nodes, and a dark theme; drag a node along its layer (double-click returns it)."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -36,6 +36,17 @@
   </head>
 
   <body>
+    <p>
+      <label
+        >linkStyle
+        <select id="linkStyle">
+          <option value="spline" selected>spline (the default)</option>
+          <option value="orthogonal">orthogonal</option>
+          <option value="step">step</option>
+          <option value="straight">straight</option>
+        </select>
+      </label>
+    </p>
     <div class="grid">
       <div>
         <h3>layoutDirection("down") (the default)</h3>
@@ -107,48 +118,63 @@
     };
     const nodes = Object.keys(lines).map(id => ({id, lines: lines[id]}));
 
-    ["down", "right", "up", "left"].forEach(direction =>
+    // `?linkStyle=` picks the starting style.
+    const select = document.getElementById("linkStyle");
+    const linkStyle = new URLSearchParams(location.search).get("linkStyle");
+    if (linkStyle) select.value = linkStyle;
+    const charts = ["down", "right", "up", "left"].map(direction =>
       new d3plus.Network()
         .select(`#${direction}`)
         .layout("hierarchical")
         .layoutDirection(direction)
         .links(links)
         .arrows(true)
+        .linkStyle(select.value)
         .render(),
     );
 
-    new d3plus.Network()
-      .select("#parts")
-      .layout("hierarchical")
-      .links([
-        ...links.slice(0, 8),
-        {source: "store", target: "store", weight: 1},
-        {source: "build", target: "bundle", weight: 2},
-        {source: "bundle", target: "deploy", weight: 1},
-        {source: "build", target: "deploy", weight: 1},
-      ])
-      .nodes([
-        ...nodes.slice(0, 8),
-        {id: "build"},
-        {id: "bundle"},
-        {id: "deploy"},
-        {id: "README"},
-        {id: "LICENSE"},
-      ])
-      .arrows(true)
-      .linkLabel(d => d.weight)
-      .render();
+    charts.push(
+      new d3plus.Network()
+        .select("#parts")
+        .layout("hierarchical")
+        .links([
+          ...links.slice(0, 8),
+          {source: "store", target: "store", weight: 1},
+          {source: "build", target: "bundle", weight: 2},
+          {source: "bundle", target: "deploy", weight: 1},
+          {source: "build", target: "deploy", weight: 1},
+        ])
+        .nodes([
+          ...nodes.slice(0, 8),
+          {id: "build"},
+          {id: "bundle"},
+          {id: "deploy"},
+          {id: "README"},
+          {id: "LICENSE"},
+        ])
+        .arrows(true)
+        .linkLabel(d => d.weight)
+        .linkStyle(select.value)
+        .render(),
+    );
 
-    new d3plus.Network()
-      .select("#dark")
-      .theme("dark")
-      .layout("hierarchical")
-      .layoutDirection("right")
-      .nodes(nodes)
-      .links(links)
-      .size("lines")
-      .linkSize(d => d.weight)
-      .arrows(true)
-      .render();
+    charts.push(
+      new d3plus.Network()
+        .select("#dark")
+        .theme("dark")
+        .layout("hierarchical")
+        .layoutDirection("right")
+        .nodes(nodes)
+        .links(links)
+        .size("lines")
+        .linkSize(d => d.weight)
+        .arrows(true)
+        .linkStyle(select.value)
+        .render(),
+    );
+
+    select.addEventListener("change", () =>
+      charts.forEach(chart => chart.linkStyle(select.value).render()),
+    );
   </script>
 </html>

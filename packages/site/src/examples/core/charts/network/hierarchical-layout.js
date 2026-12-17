@@ -23,5 +23,6 @@ const config = {
   links: imports.map(([source, target]) => ({source, target})),
   layout: "hierarchical",
   layoutDirection: "down",
+  linkStyle: "spline",
   arrows: true,
 };
