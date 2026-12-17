@@ -27,6 +27,7 @@ import type {ArcBox} from "./arcFit.js";
 import {pieEmit} from "./emit.js";
 import {sceneInsetRegion} from "../pipeline/insetPlacement.js";
 import {chartBackground} from "../viz/backgroundInk.js";
+import {thresholdFunction} from "../Treemap/thresholdFunction.js";
 
 export const pieDef: DataDrivenChartDefinition = {
   name: "Pie",
@@ -68,6 +69,19 @@ export const pieDef: DataDrivenChartDefinition = {
   // square as the grid allows for a full circle, twice as wide as tall for a
   // half ring.
   facet: {aspect: pieAspect},
+
+  // Slices under `threshold` of the whole fold into one "Other" slice.
+  thresholdFunction: (viz: VizInstance, data: unknown[]) =>
+    thresholdFunction(data as DataPoint[], {
+      aggs: viz.schema.aggs,
+      drawDepth: viz._drawDepth,
+      groupBy: viz.schema.groupBy as ((
+        d: DataPoint,
+      ) => DataPoint[keyof DataPoint])[],
+      threshold: viz.schema.threshold as (branchData: DataPoint[]) => number,
+      thresholdKey: viz.schema.thresholdKey as (d: DataPoint) => number,
+      label: (d: DataPoint, i: number) => viz._drawLabel(d, i),
+    }),
 
   ctx: {
     pie: d3Pie(),
@@ -124,16 +138,21 @@ export const pieDef: DataDrivenChartDefinition = {
       key: "value",
       default: accessor("value"),
       coerce: v => (typeof v === "function" ? v : fieldAccessor(v as string)),
+      onSet: (viz, v) => {
+        viz.schema.thresholdKey = v;
+      },
     },
     /**
         A comparator function that sorts the Pie slices. Defaults to descending
-        by `value`.
+        by `value`, with any threshold bucket last.
     */
     {
       key: "sort",
       factory: (viz: VizInstance) => {
         const valueFn = viz.schema.value as (d: DataPoint) => number;
-        return (a: DataPoint, b: DataPoint) => valueFn(b) - valueFn(a);
+        const bucket = (d: DataPoint) => (d._isAggregation === true ? 1 : 0);
+        return (a: DataPoint, b: DataPoint) =>
+          bucket(a) - bucket(b) || valueFn(b) - valueFn(a);
       },
     },
     {
