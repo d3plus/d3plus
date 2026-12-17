@@ -8,6 +8,8 @@ import {group, sum} from "d3-array";
 import {merge} from "@d3plus/data";
 import type {DataPoint} from "@d3plus/data";
 
+import {rememberBucketRows} from "../nested/rolledRows.js";
+
 import {
   MEMBERS_KEY,
   thresholdMemberList,
@@ -92,6 +94,7 @@ export function thresholdFunction(
         label ?? (d => groupBy[depth](d) as string),
         thresholdKey,
       ) as unknown as (typeof mergedItem)[string];
+      rememberBucketRows(mergedItem as unknown as DataPoint, removedItems);
       kept.push(mergedItem as unknown as DataPoint);
 
       return kept;

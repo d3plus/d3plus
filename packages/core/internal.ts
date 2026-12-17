@@ -2376,9 +2376,48 @@ export type {
   NestedChartSpec,
 } from "./src/charts/nested/nestedChart.js";
 export {
+  bucketRows,
+  rememberBucketRows,
   rememberRolledRows,
   rolledRows,
 } from "./src/charts/nested/rolledRows.js";
+export {
+  chartMeasure,
+  MEASURE_FIELDS,
+  measureField,
+} from "./src/charts/nested/chartMeasure.js";
+export type {
+  ChartMeasure,
+  MeasureField,
+} from "./src/charts/nested/chartMeasure.js";
+export {
+  markRows,
+  mergeMarkRows,
+  chartPeriods,
+} from "./src/charts/nested/markRows.js";
+export type {TimePeriods} from "./src/charts/nested/markRows.js";
+export {
+  cachedTooltipDefault,
+  DEFAULT_BAR_LIMIT,
+  memberBars,
+  rankedBars,
+  seriesBars,
+  markHistory,
+  timeOnAxis,
+  tooltipDefault,
+} from "./src/charts/nested/tooltipDefaults.js";
+export type {
+  DefaultBar,
+  HistoryPoint,
+  TooltipDefault,
+} from "./src/charts/nested/tooltipDefaults.js";
+export {
+  barsDraw,
+  defaultChartDraw,
+  hoverDefaultChart,
+  sparklineDraw,
+} from "./src/charts/nested/tooltipDefaultCharts.js";
+export type {DefaultChartDraw} from "./src/charts/nested/tooltipDefaultCharts.js";
 export {
   leafRows,
   rowsBehind,
@@ -2390,12 +2429,14 @@ export {
   planTooltipChart,
   TOOLTIP_CHART_CLASS,
   TOOLTIP_CHART_HEIGHT,
+  TOOLTIP_CHART_NOTE_CLASS,
   TOOLTIP_CHART_WIDTH,
   tooltipChartBox,
 } from "./src/components/tooltipChart.js";
 export type {
   TooltipChartHost,
   TooltipChartOwner,
+  TooltipChartPlan,
 } from "./src/components/tooltipChart.js";
 export {
   microSvg,

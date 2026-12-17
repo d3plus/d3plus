@@ -14,6 +14,7 @@ import {
   pickSwatch,
 } from "../features/tooltipSwatch.js";
 import {pointTooltipAnchor} from "../viz/pointTooltipAnchor.js";
+import {hoverDefaultChart} from "../nested/tooltipDefaultCharts.js";
 import {
   renderSelectionTooltip,
   selectionTooltipRows,
@@ -140,6 +141,12 @@ export default function (
   this._tooltipClass._chartColors = {
     color: pickColor(this as unknown as VizInstance, this._lastScenePick),
   };
+  // Unless `tooltipConfig.chart` is set, the data may give it a chart.
+  this._tooltipClass._chartDefault = hoverDefaultChart(
+    this as unknown as VizInstance,
+    tooltipDatum,
+    i,
+  );
   // The title leads with a swatch of the hovered mark, as in the legend.
   leadTitleWithSwatch(
     this._tooltipClass,

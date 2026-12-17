@@ -1,6 +1,7 @@
 export interface TranslationStrings {
   "% of First Stage": string;
   "% of Previous Stage": string;
+  "+ {0} more": string;
   All: string;
   and: string;
   Back: string;
@@ -212,6 +213,7 @@ const translateLocale: Record<string, TranslationStrings> = {
       "% \u0645\u0646 \u0627\u0644\u0645\u0631\u062d\u0644\u0629 \u0627\u0644\u0623\u0648\u0644\u0649",
     "% of Previous Stage":
       "% \u0645\u0646 \u0627\u0644\u0645\u0631\u062d\u0644\u0629 \u0627\u0644\u0633\u0627\u0628\u0642\u0629",
+    "+ {0} more": "+ {0} \u0623\u062e\u0631\u0649",
     All: "\u0627\u0644\u0643\u0644",
     and: "\u0648",
     Back: "\u0644\u0644\u062e\u0644\u0641",
@@ -483,6 +485,7 @@ const translateLocale: Record<string, TranslationStrings> = {
   "es-ES": {
     "% of First Stage": "% de la Primera Etapa",
     "% of Previous Stage": "% de la Etapa Anterior",
+    "+ {0} more": "+ {0} m\u00e1s",
     All: "Todo",
     and: "y",
     Back: "Atr\u00e1s",
@@ -693,6 +696,7 @@ const translateLocale: Record<string, TranslationStrings> = {
   "pt-BR": {
     "% of First Stage": "% da Primeira Etapa",
     "% of Previous Stage": "% da Etapa Anterior",
+    "+ {0} more": "+ {0} mais",
     All: "Tudo",
     and: "e",
     Back: "Voltar",
@@ -905,6 +909,7 @@ const translateLocale: Record<string, TranslationStrings> = {
       "\u5360\u7b2c\u4e00\u9636\u6bb5\u7684\u767e\u5206\u6bd4",
     "% of Previous Stage":
       "\u5360\u4e0a\u4e00\u9636\u6bb5\u7684\u767e\u5206\u6bd4",
+    "+ {0} more": "\u8fd8\u6709 {0} \u9879",
     All: "\u5168\u90e8",
     and: "\u548c",
     Back: "\u540e\u9762",

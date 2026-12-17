@@ -40,6 +40,7 @@ import {vizDiscrete} from "../viz/discrete.js";
 import {outlierRows, outlierSuffix} from "./outlierTooltip.js";
 import {rowsBehind} from "../nested/rowsBehind.js";
 import {colorNestedRows} from "../nested/nestedColor.js";
+import {hoverDefaultChart} from "../nested/tooltipDefaultCharts.js";
 
 type Axis = "x" | "y";
 const other = (k: Axis): Axis => (k === "x" ? "y" : "x");
@@ -330,6 +331,8 @@ export function renderSingleTooltip(
         viz.schema.tooltipConfig,
       ),
     );
+  // Unless `tooltipConfig.chart` is set, the data may give it a chart.
+  tip._chartDefault = hoverDefaultChart(viz, row.datum, row.index);
   // A `tbody` accessor resolves against the hovered datum, like any other cell.
   const tbody = tip.tbody();
   const extra =

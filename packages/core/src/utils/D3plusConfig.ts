@@ -588,7 +588,11 @@ export interface TooltipConfig {
       tooltip widens it), draws in the hovered mark's color unless its
       config sets `color`, takes the chart's renderer, theme, and locale,
       and has no tooltip, legend, controls, or animation of its own.
-      `false` (the default) draws none.
+      Unset, a chart's tooltip draws a default chart where the data has one
+      to show: a mark's history beside a timeline showing one period, the
+      largest members of a threshold bucket or of a mark drawn above the
+      deepest `groupBy` level, or every series at a non-shared Plot
+      tooltip's tick. `false` draws none.
       @example
       {chart: {type: "LinePlot", config: {x: "year", y: "value"}}}
   */

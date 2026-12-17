@@ -26,6 +26,7 @@ import {tooltipChartBox} from "./tooltipChart.js";
 import type {TooltipChartHost} from "./tooltipChart.js";
 import type {NestedChartSlot} from "../charts/nested/nestedChart.js";
 import type {NestedColors} from "../charts/nested/nestedColor.js";
+import type {DefaultChartDraw} from "../charts/nested/tooltipDefaultCharts.js";
 
 /** The tooltip colors of the theme of the chart showing it (light when shown alone). */
 const tokens = (t: {_theme?: ResolvedTheme}): ThemeTooltipTokens =>
@@ -64,7 +65,7 @@ const tooltipSchema: ConfigField[] = [
     factory: t => () => `1px solid ${tokens(t).border}`,
   },
   {key: "borderRadius", coerce: "const", default: constant("4px")},
-  {key: "chart", coerce: "identity", default: false},
+  {key: "chart", coerce: "identity"},
   {key: "footer", coerce: "const", default: accessor("footer", "")},
   {key: "height", coerce: "const", default: constant("auto")},
   {key: "id", coerce: "const", default: (d: DataPoint, i: number) => `${i}`},
@@ -113,6 +114,8 @@ export default class Tooltip extends BaseClass {
   _chartRows?: DataPoint[];
   /** The colors this render's tooltip chart draws in (see `tooltipChart.ts`). */
   _chartColors?: NestedColors;
+  /** The chart this render's hovered mark shows when `chart` is unset (see `tooltipDefaults.ts`). */
+  _chartDefault?: () => DefaultChartDraw | undefined;
   /** The width of the chart shown this render, or 0. */
   _chartWidth = 0;
   _tooltipRefs: Record<

@@ -28,9 +28,16 @@ import type {
 import {nestedColorAccessor} from "../charts/nested/nestedColor.js";
 import type {NestedColors} from "../charts/nested/nestedColor.js";
 import {warnConfigOnce} from "../utils/configWarnings.js";
+import type {DefaultChartDraw} from "../charts/nested/tooltipDefaultCharts.js";
 
 /** The class on the element a tooltip's chart draws into. */
 export const TOOLTIP_CHART_CLASS = "d3plus-tooltip-chart";
+
+/** The class on the line of text under a default chart ("+ 3 more"). */
+export const TOOLTIP_CHART_NOTE_CLASS = "d3plus-tooltip-chart-note";
+
+/** The height of the line of text under a default chart, in pixels. */
+const NOTE_HEIGHT = 16;
 
 /** A tooltip chart's height when its config gives none, in pixels. */
 export const TOOLTIP_CHART_HEIGHT = 120;
@@ -65,25 +72,67 @@ export interface TooltipChartOwner {
   _chartRows?: DataPoint[];
   /** The colors those rows (or the hovered mark) draw in, for this render. */
   _chartColors?: NestedColors;
+  /** The chart this render's hovered mark shows when `chart` is unset (see `tooltipDefaults.ts`). */
+  _chartDefault?: () => DefaultChartDraw | undefined;
   /** The width of the chart this render shows, or 0. */
   _chartWidth: number;
 }
 
+/** What a tooltip's chart draws: its chart, and whether the tooltip sizes it, with any line of text under it. */
+export type TooltipChartPlan = NestedChartDraw & {auto: boolean; note?: string};
+
+/**
+    The plan for a default chart (see `tooltipDefaults.ts`): as wide as the
+    tooltip, at its own height, in the hovered mark's color unless its
+    config colors it.
+*/
+function defaultPlan(
+  that: TooltipChartOwner,
+  d: DataPoint,
+  drawn: DefaultChartDraw | undefined,
+  presetColors: NestedColors | undefined,
+): TooltipChartPlan | undefined {
+  const Chart = drawn && nestedChartClass(drawn.type);
+  if (!drawn || !Chart) return undefined;
+  const colors = presetColors ?? {color: that._chartHost?.color?.(d, 0)};
+  return {
+    Chart,
+    config: drawn.config,
+    data: drawn.data,
+    width: TOOLTIP_CHART_WIDTH,
+    height: drawn.height,
+    inherited: withNestedColor(
+      tooltipInherited(that, d),
+      drawn.config,
+      nestedColorAccessor(colors),
+    ),
+    auto: true,
+    ...(drawn.note ? {note: drawn.note} : {}),
+    key: [Chart, ...drawn.key, colors.color],
+  };
+}
+
 /**
     What the tooltip's chart draws this render, or undefined when it shows
-    none: no `chart` set, no data, a config function that returned `false`,
-    or a `type` that names no chart.
+    none: no `chart` set and no default for the hovered mark, `chart: false`,
+    no data, a config function that returned `false`, or a `type` that
+    names no chart.
 */
 export function planTooltipChart(
   that: TooltipChartOwner,
-): (NestedChartDraw & {auto: boolean}) | undefined {
-  // Rows and colors set for one render (a shared or selection tooltip) last that render.
+): TooltipChartPlan | undefined {
+  // Rows, colors, and a default set for one render (a shared or selection
+  // tooltip, or a hovered mark) last that render.
   const preset = that._chartRows;
   const presetColors = that._chartColors;
+  const fallback = that._chartDefault;
   that._chartRows = undefined;
   that._chartColors = undefined;
-  const spec = nestedChartSpec(that.schema.chart);
+  that._chartDefault = undefined;
   const d = that._data[0];
+  if (that.schema.chart === undefined && fallback && d)
+    return defaultPlan(that, d, fallback(), presetColors);
+  const spec = nestedChartSpec(that.schema.chart);
   if (!spec || !d) return undefined;
   const Chart = nestedChartClass(spec.type);
   if (!Chart) {
@@ -162,8 +211,9 @@ export function tooltipChartBox(
     box = this;
     this.style.position = "relative";
     this.style.width = plan.auto ? "auto" : `${plan.width}px`;
-    this.style.height = `${plan.height}px`;
+    this.style.height = `${plan.height + (plan.note ? NOTE_HEIGHT : 0)}px`;
     this.style.marginTop = `${CHART_GAP}px`;
+    chartNote(this, plan);
   } as never);
   return () => {
     if (!plan || !box) return destroyNestedChart(that._chartSlot);
@@ -175,6 +225,29 @@ export function tooltipChartBox(
       key: [...(plan.key ?? []), width],
     });
   };
+}
+
+/** Shows the line of text under the chart (`plan.note`) in `box`, or removes it. */
+function chartNote(box: HTMLElement, plan: TooltipChartPlan): void {
+  let note = box.querySelector<HTMLElement>(`.${TOOLTIP_CHART_NOTE_CLASS}`);
+  if (!plan.note) {
+    note?.remove();
+    return;
+  }
+  if (!note) {
+    note = box.ownerDocument.createElement("div");
+    note.className = TOOLTIP_CHART_NOTE_CLASS;
+    box.appendChild(note);
+  }
+  note.textContent = plan.note;
+  Object.assign(note.style, {
+    position: "absolute",
+    left: "0",
+    top: `${plan.height}px`,
+    fontSize: "11px",
+    lineHeight: `${NOTE_HEIGHT}px`,
+    opacity: "0.75",
+  });
 }
 
 /**
