@@ -5,7 +5,7 @@
     <title>Default Charts · Tooltip</title>
     <meta
       name="description"
-      content="The chart a tooltip shows when tooltipConfig.chart is unset: a mark's history beside a one-period timeline, a threshold bucket's or group's largest members, every series at a non-shared bar's tick; none where time is on an axis or with chart: false."
+      content="The chart a tooltip shows when tooltipConfig.chart is unset: a mark's or legend entry's history beside a one-period timeline, a threshold bucket's or group's largest members, every series at a non-shared bar's tick; none where time is on an axis or with chart: false."
     />
     <script src="/umd/d3plus-core.full.js"></script>
     <script src="/dev.js"></script>
@@ -48,7 +48,7 @@
         <div class="viz" id="geomap"></div>
       </div>
       <div>
-        <h3>Pie with threshold: "Other" lists its five largest members</h3>
+        <h3>Pie with threshold: "Other" charts its five largest members</h3>
         <div class="viz" id="pie"></div>
       </div>
       <div>
@@ -57,9 +57,14 @@
       </div>
       <div>
         <h3>
-          Grouped BarChart, tooltipShared(false): every series at the tick
+          Grouped BarChart, tooltipShared(false): every series at the tick, the
+          hovered one emphasized
         </h3>
         <div class="viz" id="bars"></div>
+      </div>
+      <div>
+        <h3>Legend with a timeline: an entry's history, its rows summed</h3>
+        <div class="viz" id="legend"></div>
       </div>
       <div>
         <h3>LinePlot over time: time is on the axis, so no chart</h3>
@@ -194,6 +199,14 @@
       .discrete("x")
       .tooltipShared(false)
       .yConfig({tickFormat: d => `$${d}k`})
+      .render();
+
+    new d3plus.Treemap()
+      .select("#legend")
+      .data(data)
+      .groupBy(["region", "country"])
+      .sum("value")
+      .time("year")
       .render();
 
     new d3plus.LinePlot()
