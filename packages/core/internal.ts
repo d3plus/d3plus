@@ -4119,6 +4119,8 @@ export {
   ROUTE_STEP_MAX,
   roundCorners,
   routeLayeredEdges,
+  STEP_TRACK_CLEARANCE,
+  STEP_TRACK_PITCH,
   straightenColumns,
   straightenSteps,
   straightRuns,

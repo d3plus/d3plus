@@ -89,7 +89,8 @@ export const treeDef: DataDrivenChartDefinition = {
         out of the parent, across between the levels on rounded corners,
         and straight into the child, a parent's links sharing one stem
         and, with `multiParent`, a child's parents joining one stem into
-        it. `"step"` routes them the same way on square corners. Routed
+        it. `"step"` routes them the same way on square corners, its
+        tracks packed closer. Routed
         links run through the labels on their stems, which draw over a
         halo of the background. `"straight"` draws a straight line from
         parent to child. The `"radial"` orient ignores it.

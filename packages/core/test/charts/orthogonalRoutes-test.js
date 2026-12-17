@@ -10,6 +10,8 @@ import {
   layerStep,
   roundCorners,
   routeLayeredEdges,
+  STEP_TRACK_CLEARANCE,
+  STEP_TRACK_PITCH,
   straightenColumns,
   straightenSteps,
   straightRuns,
@@ -105,6 +107,19 @@ it("trackPositions: spread through the gap, clear of the nodes", () => {
   // Nodes that fill the gap: the whole gap.
   assert.deepStrictEqual(trackPositions(0, 100, 1, {lo: 60, hi: 60}), [50]);
   assert.deepStrictEqual(trackPositions(0, 100, 0), []);
+});
+
+it("trackPositions: a pitch packs them about the middle, while they fit", () => {
+  assert.deepStrictEqual(
+    trackPositions(0, 100, 3, {lo: 10, hi: 10}, 10),
+    [40, 50, 60],
+  );
+  assert.deepStrictEqual(trackPositions(0, 100, 2, undefined, 10), [45, 55]);
+  // Too many to fit 10 apart in the 20px left: spread through it.
+  assert.deepStrictEqual(
+    trackPositions(0, 40, 3, {lo: 10, hi: 10}, 10),
+    [15, 20, 25],
+  );
 });
 
 it("groupRadius: no more than half a jog, or than the stems leave room for", () => {
@@ -363,7 +378,7 @@ it("straightenSteps: steps under 15% of the layer step, and under 8px, taken out
   assert.deepStrictEqual(straightenSteps(bends, 0), bends);
 });
 
-it("routeLayeredEdges: square keeps the tracks, without rounding the corners", () => {
+it("routeLayeredEdges: square corners, not rounded", () => {
   const P = [50, 0];
   const edges = [
     {points: [P, [0, 100]], source: "P", target: "A", sourceReach: 10},
@@ -384,6 +399,67 @@ it("routeLayeredEdges: square keeps the tracks, without rounding the corners", (
   // The label sits on its longest free run, the jog, which runs the
   // whole way to each square corner (50 long, past the 45 long drop).
   assert.ok(close(square[0].label.x, 25) && close(square[0].label.y, 55));
+});
+
+it("routeLayeredEdges: square routes pack their tracks closer", () => {
+  const edges = [
+    {
+      points: [
+        [0, 0],
+        [100, 100],
+      ],
+      source: "a",
+      target: "b",
+    },
+    {
+      points: [
+        [10, 0],
+        [110, 100],
+      ],
+      source: "c",
+      target: "d",
+    },
+  ];
+  // Where each route runs across the gap.
+  const jogs = routes =>
+    routes.map(({points}) => {
+      const k = points.findIndex(
+        (p, i) => i && points[i + 1] && p[1] === points[i + 1][1],
+      );
+      return points[k][1];
+    });
+  // Rounded: spread through the gap, a third of it apart.
+  const rounded = jogs(routeLayeredEdges(edges, "x"));
+  assert.ok(close(rounded[0], 200 / 3) && close(rounded[1], 100 / 3));
+  // Square: STEP_TRACK_PITCH apart about the middle.
+  assert.deepStrictEqual(jogs(routeLayeredEdges(edges, "x", undefined, true)), [
+    50 + STEP_TRACK_PITCH / 2,
+    50 - STEP_TRACK_PITCH / 2,
+  ]);
+  // Jogs further apart than STEP_TRACK_CLEARANCE share a track when square,
+  // though a rounded route keeps twice its corner radius between them.
+  const apart = [
+    {
+      points: [
+        [0, 0],
+        [40, 100],
+      ],
+      source: "a",
+      target: "b",
+    },
+    {
+      points: [
+        [40 + STEP_TRACK_CLEARANCE + 1, 0],
+        [100, 100],
+      ],
+      source: "c",
+      target: "d",
+    },
+  ];
+  const [p, q] = jogs(routeLayeredEdges(apart, "x", undefined, true));
+  assert.strictEqual(p, q);
+  const [r, s] = jogs(routeLayeredEdges(apart, "x"));
+  assert.notStrictEqual(r, s);
 });
 
 it("routeLayeredEdges: a fan-in joins one stem into its node", () => {

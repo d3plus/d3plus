@@ -164,24 +164,34 @@ export function assignTracks(
 /**
     Where each of `count` tracks runs along the layers' direction, spread
     evenly between the gap's two layers, clear of the nodes that reach
-    into it. A gap with no room left between its nodes spreads them over
-    the whole gap.
+    into it, or, with a `pitch`, that far apart about the middle of that
+    room while they fit in it. A gap with no room left between its nodes
+    spreads them over the whole gap.
     @param lo The position of the gap's `lo` layer.
     @param hi The position of its `hi` layer, past `lo`.
     @param count How many tracks the gap takes.
     @param reach How far the nodes reach into the gap from each layer.
+    @param pitch How far apart to pack the tracks.
 */
 export function trackPositions(
   lo: number,
   hi: number,
   count: number,
   reach: {lo: number; hi: number} = {lo: 0, hi: 0},
+  pitch?: number,
 ): number[] {
   let start = lo + reach.lo;
   let end = hi - reach.hi;
   if (end <= start) {
     start = lo;
     end = hi;
+  }
+  if (pitch && pitch * (count + 1) <= end - start) {
+    const middle = (start + end) / 2;
+    return Array.from(
+      {length: count},
+      (_, t) => middle + (t - (count - 1) / 2) * pitch,
+    );
   }
   return Array.from(
     {length: count},

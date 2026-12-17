@@ -266,26 +266,44 @@ function gapPieces(edges: readonly RouteEdge[], bends: Point[][]) {
   return gaps;
 }
 
+/** How close two square-cornered jogs may come on one track, in pixels. */
+export const STEP_TRACK_CLEARANCE = 6;
+
+/** How far apart square-cornered routes' tracks are packed, in pixels. */
+export const STEP_TRACK_PITCH = 10;
+
 /**
     Where each piece that jogs does so, and the radius of its corners,
     keyed `edge:index`. Each gap's corners round to at most `share` of the
     gap (and `ROUTE_CORNER_MAX`), and jogs closer than twice that take
-    separate tracks.
+    separate tracks, spread across the gap. Square corners need less room:
+    jogs closer than `STEP_TRACK_CLEARANCE` take separate tracks, packed
+    `STEP_TRACK_PITCH` apart about the middle of the gap.
 */
 function placeJogs(
   gaps: Map<string, GapPiece[]>,
   share: number,
+  square: boolean,
 ): Map<string, {at: number; radius: number}> {
   const jogs = new Map<string, {at: number; radius: number}>();
   for (const pieces of gaps.values()) {
     const gap = pieces[0].hi.along - pieces[0].lo.along;
     const radius = Math.min(ROUTE_CORNER_MAX, share * gap);
     const groups = trackGroups(pieces);
-    const {tracks, count} = assignTracks(groups, radius * 2);
-    const at = trackPositions(pieces[0].lo.along, pieces[0].hi.along, count, {
-      lo: Math.max(...pieces.map(p => p.lo.reach)),
-      hi: Math.max(...pieces.map(p => p.hi.reach)),
-    });
+    const {tracks, count} = assignTracks(
+      groups,
+      square ? Math.min(STEP_TRACK_CLEARANCE, radius * 2) : radius * 2,
+    );
+    const at = trackPositions(
+      pieces[0].lo.along,
+      pieces[0].hi.along,
+      count,
+      {
+        lo: Math.max(...pieces.map(p => p.lo.reach)),
+        hi: Math.max(...pieces.map(p => p.hi.reach)),
+      },
+      square ? STEP_TRACK_PITCH : undefined,
+    );
     groups.forEach((g, k) => {
       if (tracks[k] < 0) return;
       const h = at[tracks[k]];
@@ -306,8 +324,8 @@ function placeJogs(
     gap it turns in (and no more than `ROUTE_CORNER_MAX`); a long edge runs straight past steps between its
     virtual nodes narrower than that (and than `ROUTE_STEP_MAX`, see
     `straightenColumns`).
-    @param square Whether the corners stay square: the routes keep the
-    tracks and clearance rounded corners would take, without the rounding.
+    @param square Whether the corners stay square, the tracks packed
+    closer (see `placeJogs`).
 */
 export function routeLayeredEdges(
   edges: readonly RouteEdge[],
@@ -317,7 +335,7 @@ export function routeLayeredEdges(
 ): RoutedEdge[] {
   const flip = (p: Point): Point => (axis === "x" ? [p[0], p[1]] : swap(p));
   const bends = edges.map(e => straightenSteps(e.points.map(flip), share));
-  const jogs = placeJogs(gapPieces(edges, bends), share);
+  const jogs = placeJogs(gapPieces(edges, bends), share, square);
   const lines = bends.map((pts, e) => {
     const out: Point[] = pts.length ? [pts[0]] : [];
     const radii: number[] = pts.length ? [0] : [];
