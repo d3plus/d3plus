@@ -22,9 +22,11 @@ import {
   axisHoverDefaults,
   axisHoverNodes,
   axisLacksLabels,
+  badgeBounds,
   badgeBox,
   badgeRect,
   boxesOverlap,
+  clampBox,
   coverLabel,
   guidePoints,
   hideOverlappedTicks,
@@ -688,6 +690,83 @@ it("axisHover: axisHoverNodes covers the hovered value's tick label", () => {
   assert.strictEqual(text.transform.x, covered.x + covered.width / 2);
 });
 
+it("axisHover: badgeBounds is the chart area in content space", () => {
+  assert.strictEqual(badgeBounds({schema: {}}), null, "before layout");
+  const viz = {
+    schema: {width: 600, height: 400},
+    _margin: {top: 10, right: 5, bottom: 20, left: 5},
+    _chartTransform: {x: 5, y: 40},
+  };
+  assert.deepStrictEqual(badgeBounds(viz), {
+    x: 0,
+    y: -30,
+    width: 590,
+    height: 370,
+  });
+  delete viz._chartTransform;
+  assert.deepStrictEqual(badgeBounds(viz), {
+    x: 5,
+    y: 10,
+    width: 590,
+    height: 370,
+  });
+});
+
+it("axisHover: clampBox slides a box the least it takes to fit", () => {
+  const bounds = {x: 0, y: -30, width: 590, height: 370};
+  const box = {x: 100, y: 50, width: 30, height: 20};
+  assert.deepStrictEqual(clampBox(box, bounds), box, "inside stays put");
+  assert.strictEqual(clampBox(box, null), box, "no bounds");
+  assert.deepStrictEqual(
+    clampBox({...box, x: -6, y: -40}, bounds),
+    {...box, x: 0, y: -30},
+    "past the left and top",
+  );
+  assert.deepStrictEqual(
+    clampBox({...box, x: 575, y: 335}, bounds),
+    {...box, x: 560, y: 320},
+    "past the right and bottom",
+  );
+  assert.deepStrictEqual(
+    clampBox({...box, x: 10, width: 600}, bounds),
+    {...box, x: 0, width: 600},
+    "wider than the bounds lines up with their start",
+  );
+});
+
+it("axisHover: axisHoverNodes keeps a badge inside the chart area", () => {
+  const viz = scatter({width: 300, height: 140});
+  viz._plotArea = {x: 20, y: 0, width: 270, height: 100};
+  viz._margin = {top: 10, right: 5, bottom: 10, left: 5};
+  viz._chartTransform = {x: 5, y: 10};
+  const state = {
+    point: {x: 290, y: 0},
+    color: "#000000",
+    datum: {id: "b"},
+    index: 0,
+    badges: [
+      {axis: "x", at: 290, text: "12,345.6", guide: true},
+      {axis: "y", at: 0, text: "12,345.6", guide: true},
+      {axis: "y", at: 50, text: "1", guide: true},
+    ],
+  };
+  const [x, y, short] = axisHoverNodes(viz, state).badges.map(b => [
+    b.children[0],
+    b.children[1],
+  ]);
+  const [xBox, xText] = x;
+  assert.strictEqual(xBox.x + xBox.width, 290, "back from the right edge");
+  assert.strictEqual(xText.transform.x, xBox.x + xBox.width / 2);
+  const [yBox, yText] = y;
+  assert.strictEqual(yBox.x, 0, "back from the left edge, over the plot");
+  assert.ok(yBox.x + yBox.width > 20);
+  assert.strictEqual(yBox.y, 0, "down from the top edge");
+  assert.strictEqual(yText.transform.y, yBox.y + yBox.height / 2);
+  const [shortBox] = short;
+  assert.strictEqual(shortBox.x + shortBox.width, 20, "a badge with room");
+  assert.strictEqual(shortBox.y + shortBox.height / 2, 50, "stays centered");
+});
+
 it("axisHover: boxesOverlap needs more than half a pixel each way", () => {
   const a = {x: 0, y: 0, width: 10, height: 10};
   assert.ok(boxesOverlap(a, {x: 5, y: 5, width: 10, height: 10}));
@@ -788,6 +867,43 @@ it("axisHover: hideOverlappedTicks hides the tick labels under a badge", () => {
     0,
     "a rotated label by its turned bounding box",
   );
+});
+
+it("axisHover: labels drawn between ticks hide, cover and count like tick labels", () => {
+  const between = (id, x) => ({
+    type: "text",
+    key: `${id}_0`,
+    x,
+    y: 0,
+    lines: [{text: `${id}`, x: 0, y: 12, width: 10}],
+    font: {size: 10, anchor: "start", baseline: "alphabetic"},
+    datum: {data: {id, tick: false}},
+    paint: {fill: "#000", opacity: 1},
+  });
+  const axis = {
+    type: "group",
+    key: "plot-x-axis",
+    transform: {x: 0, y: 100},
+    children: [between(1.5, 0), between(2.5, 50)],
+  };
+  const out = hideOverlappedTicks(
+    [axis],
+    [{x: 45, y: 100, width: 20, height: 20, key: "badge-x"}],
+  );
+  assert.deepStrictEqual(
+    out[0].children.map(n => n.paint.opacity),
+    [1, 0],
+  );
+  assert.strictEqual(out[0].children[1].coveredBy, "badge-x");
+  assert.deepStrictEqual(tickLabelBox([axis], "x", 2.5), {
+    x: 50,
+    y: 104,
+    width: 10,
+    height: 10,
+  });
+  assert.ok(!axisLacksLabels([axis], "x"));
+  const untagged = {...axis, children: [{...between(3, 0), datum: {}}]};
+  assert.ok(axisLacksLabels([untagged], "x"), "a text without a record");
 });
 
 it("axisHover: axisLacksLabels finds an axis drawn without tick labels", () => {

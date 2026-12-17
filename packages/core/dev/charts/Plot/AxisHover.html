@@ -61,6 +61,10 @@
       <div class="viz" id="area"></div>
     </div>
     <div>
+      <h3>Plot (short tick labels: badges stay inside the chart)</h3>
+      <div class="viz" id="edges"></div>
+    </div>
+    <div>
       <h3>Plot (axisHover: false)</h3>
       <div class="viz" id="off"></div>
     </div>
@@ -174,6 +178,20 @@
       .x("year")
       .y("exports")
       .select("#area")
+      .render();
+
+    new d3plus.Plot()
+      .data([
+        {id: "a", x: 0.25, y: 0},
+        {id: "b", x: 2, y: 7.35},
+        {id: "c", x: 3.75, y: 9},
+      ])
+      .groupBy("id")
+      .x("x")
+      .y("y")
+      .xConfig({domain: [0.25, 3.75], ticks: [1, 2, 3]})
+      .yConfig({domain: [0, 9], ticks: [0, 3, 6, 9]})
+      .select("#edges")
       .render();
 
     new d3plus.Plot()

@@ -9,6 +9,7 @@ import {textWidth} from "@d3plus/dom";
 import type {SceneNode, Transform} from "@d3plus/render";
 
 import {parseDash} from "../../shapes/Shape.js";
+import {chartBounds} from "../features/chartGeometry.js";
 import {mapBox, mapper, ownBoxes} from "../features/sceneBounds.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import type {AxisHoverBadge, AxisHoverState} from "./axisHover.js";
@@ -154,6 +155,42 @@ export function badgeBox(
   };
 }
 
+/**
+    The chart area in chart content space: the room a badge stays inside.
+    Null before the chart has laid out.
+    @param viz The Plot, with the hovered panel's state in place.
+*/
+export function badgeBounds(viz: VizInstance): BadgeBox | null {
+  if (!viz._margin) return null;
+  const {width, height} = chartBounds(viz);
+  const origin = viz._chartTransform;
+  return {
+    x: viz._margin.left - (origin?.x ?? 0),
+    y: viz._margin.top - (origin?.y ?? 0),
+    width,
+    height,
+  };
+}
+
+/**
+    `box` moved the least it takes to lie inside `bounds` each way, so a
+    badge wider or taller than the room its axis claimed slides over the
+    plot instead of past the chart's edge. A box larger than `bounds` lines
+    up with its start.
+    @param box The badge's box.
+    @param bounds The room it stays inside (see `badgeBounds`).
+*/
+export function clampBox(box: BadgeBox, bounds: BadgeBox | null): BadgeBox {
+  if (!bounds) return box;
+  const fit = (start: number, size: number, low: number, span: number) =>
+    Math.max(low, Math.min(start, low + span - size));
+  return {
+    ...box,
+    x: fit(box.x, box.width, bounds.x, bounds.width),
+    y: fit(box.y, box.height, bounds.y, bounds.height),
+  };
+}
+
 /** Whether a tick's value is `value`: the same number or date, or the same text. */
 export function sameTick(tick: unknown, value: unknown): boolean {
   const unset = (v: unknown) => v === undefined || v === null;
@@ -170,6 +207,18 @@ export function sameTick(tick: unknown, value: unknown): boolean {
 /** A tick label's record: its tick's value sits on `data.id`. */
 interface TickDatum {
   data?: {id?: unknown; tick?: unknown};
+}
+
+/**
+    The value an axis label stands for, or undefined when `node` isn't one:
+    a label at a tick, or one an axis draws between its ticks (its `labels`
+    set apart from its `ticks`), whose record's `tick` is false.
+*/
+function labelValue(node: SceneNode): {id: unknown} | undefined {
+  const data = (node.datum as TickDatum | undefined)?.data;
+  return node.type === "text" && data && typeof data.tick === "boolean"
+    ? {id: data.id}
+    : undefined;
 }
 
 /**
@@ -190,8 +239,8 @@ export function tickLabelBox(
   const boxes: BadgeBox[] = [];
   const walk = (node: SceneNode, chain: Transform[]) => {
     const next = node.transform ? [...chain, node.transform] : chain;
-    const tick = (node.datum as TickDatum | undefined)?.data;
-    if (node.type === "text" && tick?.tick && sameTick(tick.id, value)) {
+    const label = labelValue(node);
+    if (label && sameTick(label.id, value)) {
       const map = mapper(next);
       ownBoxes(node).forEach(b => boxes.push(mapBox(b, map)));
     }
@@ -212,8 +261,7 @@ export function tickLabelBox(
 export function axisLacksLabels(nodes: SceneNode[], axis: AxisName): boolean {
   const group = nodes.find(n => `${n.key}`.endsWith(`plot-${axis}-axis`));
   const walk = (node: SceneNode): boolean => {
-    const tick = (node.datum as TickDatum | undefined)?.data;
-    if (node.type === "text" && tick?.tick) return true;
+    if (labelValue(node)) return true;
     const children = (node as {children?: SceneNode[]}).children;
     return Boolean(children?.some(walk));
   };
@@ -310,8 +358,7 @@ export function hideOverlappedTicks(
   if (!boxes.length) return nodes;
   const visit = (node: SceneNode, chain: Transform[]): SceneNode => {
     const next = node.transform ? [...chain, node.transform] : chain;
-    const tick = (node.datum as TickDatum | undefined)?.data;
-    if (node.type === "text" && tick?.tick) {
+    if (labelValue(node)) {
       const map = mapper(next);
       const own = ownBoxes(node).map(b => mapBox(b, map));
       const over = boxes.find(box => own.some(b => boxesOverlap(b, box)));
@@ -375,7 +422,7 @@ function guideNodes(
 
 /**
     One axis's badge: a filled box with the value centered in it, covering
-    the axis's own label for that value.
+    the axis's own label for that value, and kept inside the chart area.
 */
 function badgeNode(
   viz: VizInstance,
@@ -398,16 +445,19 @@ function badgeNode(
     "font-size": size,
     "font-weight": weight,
   });
-  const box = coverLabel(
-    badgeBox(
-      badge.axis,
-      badge.at,
-      {width: width + pad * 2, height: size + pad * 2},
-      edges,
-      axisLacksLabels(nodes, badge.axis),
+  const box = clampBox(
+    coverLabel(
+      badgeBox(
+        badge.axis,
+        badge.at,
+        {width: width + pad * 2, height: size + pad * 2},
+        edges,
+        axisLacksLabels(nodes, badge.axis),
+      ),
+      tickLabelBox(nodes, badge.axis, badge.value),
+      pad,
     ),
-    tickLabelBox(nodes, badge.axis, badge.value),
-    pad,
+    badgeBounds(viz),
   );
   const key = `plot-axis-hover-badge-${badge.axis}`;
   return inert({
