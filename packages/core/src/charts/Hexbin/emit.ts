@@ -194,6 +194,16 @@ export const hexbinEmit: ShapeEmitter = (ctx: ShapeEmitContext) => {
   const pixelBins = settings.shape
     ? binPoints(points, {shape: settings.shape, size: settings.size, origin})
     : [];
+  // A bin's history bins every period on this grid.
+  hexbinState(viz).grid = settings.shape
+    ? {
+        x: v => ctx.x(v),
+        y: v => ctx.y(v),
+        origin,
+        shape: settings.shape,
+        size: settings.size,
+      }
+    : undefined;
   const bins = binRows(pixelBins, settings, invert);
   const contours = settings.contours
     ? contourRows(points, frame, settings)

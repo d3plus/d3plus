@@ -22,6 +22,7 @@ import {
   binMeasure,
   binPath,
   binPoints,
+  type BinShape,
   type PixelBin,
   type PixelPoint,
 } from "./binning.js";
@@ -49,6 +50,17 @@ export interface HexbinState {
   panels?: DataPoint[][];
   /** The colorScale's rows, once this draw's paint has measured them. */
   colorRows?: DataPoint[];
+  /** The grid the last paint binned on, for a bin's history (see `binHistory.ts`). */
+  grid?: BinGrid;
+}
+
+/** The grid a paint binned on: data value to pixel on each axis, the grid's origin, and its cells. */
+export interface BinGrid {
+  x: (v: unknown) => number;
+  y: (v: unknown) => number;
+  origin: [number, number];
+  shape: BinShape;
+  size: number;
 }
 
 /** A Hexbin's state. */

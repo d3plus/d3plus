@@ -9,6 +9,8 @@
 import type {DataPoint} from "@d3plus/data";
 
 import {legendEntryIds} from "../glyph/glyphData.js";
+import {binHistory} from "../Hexbin/binHistory.js";
+import {hexbinMeta} from "../Hexbin/settings.js";
 import {dataFilter} from "../pipeline/preDrawData.js";
 import {vizDiscrete} from "../viz/discrete.js";
 import {groupDepthOf} from "../viz/groupRow.js";
@@ -139,7 +141,8 @@ function historyOf(
 /**
     The hovered mark's measure in every period, when the chart has `time`,
     shows one period, doesn't plot time on an axis, and the mark has rows in
-    two periods or more. Undefined otherwise.
+    two periods or more (a Hexbin bin: its cell's count in every period, see
+    `binHistory`). Undefined otherwise.
     @param viz The chart.
     @param d The hovered row.
     @param i Its index.
@@ -153,6 +156,25 @@ export function markHistory(
 ): {points: HistoryPoint[]; rows: DataPoint[]} | undefined {
   const shown = shownPeriod(viz);
   if (shown === undefined) return;
+  const row = sourceRow(d);
+  // A Hexbin bin's cell, binned again in every period.
+  if (row && typeof row === "object" && hexbinMeta(row)) {
+    const periods = binHistory(
+      viz,
+      row,
+      chartPeriods(viz)!.all,
+      periodOf(viz)!,
+    );
+    if (!periods || periods.length < 2) return;
+    return {
+      points: periods.map(p => ({
+        period: new Date(p.period),
+        value: p.count,
+        current: p.period === shown,
+      })),
+      rows: periods.flatMap(p => p.rows),
+    };
+  }
   const rows = markRows(viz, d, i, true);
   const points = historyOf(viz, rows, measure, shown);
   return points ? {points, rows} : undefined;

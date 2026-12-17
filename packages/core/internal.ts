@@ -1883,7 +1883,13 @@ export {
   refreshColorScale,
   sharedColorRows,
 } from "./src/charts/Hexbin/layers.js";
-export type {HexbinState, PlotFrame} from "./src/charts/Hexbin/layers.js";
+export type {
+  BinGrid,
+  HexbinState,
+  PlotFrame,
+} from "./src/charts/Hexbin/layers.js";
+export {binHistory} from "./src/charts/Hexbin/binHistory.js";
+export type {BinPeriod} from "./src/charts/Hexbin/binHistory.js";
 export {hexbinBuffer} from "./src/charts/Hexbin/buffer.js";
 export {hexbinEmit, pixelPoints} from "./src/charts/Hexbin/emit.js";
 export {
