@@ -410,3 +410,84 @@ it("a Geomap's tile credit takes its strip on the first draw, keeps it on redraw
     "without its credit the map claims no strip",
   );
 });
+
+it("a Plot redrawn with no data aligns its credit to the chart area", async function () {
+  const out = await render(
+    '<div id="viz" style="width:600px;height:360px"></div>',
+    ({data, credit, config}) =>
+      new Promise(resolve => {
+        const viz = new window.d3plus.BarChart()
+          .select("#viz")
+          .duration(0)
+          .data(data)
+          .config({...config, attribution: credit});
+        const right = () =>
+          document.querySelector("#viz .d3plus-attribution").style.right;
+        viz.render(() => {
+          const drawn = {right: right(), margin: viz._margin.right};
+          viz.data([]).render(() => {
+            resolve({
+              drawn,
+              empty: {right: right(), margin: viz._margin.right},
+              plotArea: viz._plotArea ?? null,
+            });
+          });
+        });
+      }),
+    {data: DATA, credit: CREDIT, config: PLOT},
+  );
+  assert.notStrictEqual(
+    out.drawn.right,
+    `${out.drawn.margin}px`,
+    "with data, the credit ends at the x axis",
+  );
+  assert.strictEqual(out.plotArea, null, "the empty draw has no plot area");
+  assert.strictEqual(
+    out.empty.right,
+    `${out.empty.margin}px`,
+    "with none, it ends at the chart area",
+  );
+});
+
+it("a saved long credit on a Plot is cut to the width from the plot area's left edge", async function () {
+  const out = await render(
+    '<div id="viz" style="width:600px;height:360px"></div>',
+    ({data, credit, config}) =>
+      new Promise(resolve => {
+        const viz = new window.d3plus.BarChart()
+          .select("#viz")
+          .duration(0)
+          .data(data)
+          .config({...config, attribution: credit});
+        viz.render(() => {
+          window.HTMLAnchorElement.prototype.click = async function () {
+            const markup = await (await fetch(this.href)).text();
+            const host = document.body.appendChild(
+              document.createElement("div"),
+            );
+            host.innerHTML = markup;
+            const text = host.querySelector("text.d3plus-attribution-save");
+            const box = text.getBBox();
+            resolve({
+              text: text.textContent,
+              left: box.x,
+              right: box.x + box.width,
+              plotLeft: viz._margin.left + viz._plotArea.x,
+              plotRight:
+                viz._margin.left + viz._plotArea.x + viz._plotArea.width,
+            });
+          };
+          window.d3plus.saveChart(viz, "svg");
+        });
+      }),
+    {data: DATA, credit: LONG_CREDIT, config: PLOT},
+  );
+  assert.ok(out.text.endsWith("…"), "the credit is cut short");
+  assert.ok(out.plotLeft > 20, "the plot starts right of the y axis labels");
+  assert.ok(
+    out.left >= out.plotLeft - 1,
+    `it starts no further left than the plot area (${out.left} vs ${out.plotLeft})`,
+  );
+  assert.ok(out.left < out.plotLeft + 40, "and fills the width up to it");
+  assert.ok(Math.abs(out.right - out.plotRight) < 1, "ending at the x axis");
+});

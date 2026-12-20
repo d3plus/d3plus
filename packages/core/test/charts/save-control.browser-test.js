@@ -468,7 +468,10 @@ for (const renderer of ["svg", "canvas"])
   it(`a ${renderer} chart's saved SVG and PNG draw the attribution credit in its strip`, async function () {
     const {page, close} = await chart(
       [
-        ["attribution", "Data &copy; <a href='https://d3plus.org'>Example</a>"],
+        [
+          "attribution",
+          "Data &copy; <a href='https://d3plus.org'>Example</a> <a href='javascript:alert(1)'>Bad</a>",
+        ],
         ["saveControlConfig", {pixelRatio: 1}],
       ],
       renderer,
@@ -493,11 +496,30 @@ for (const renderer of ["svg", "canvas"])
               x: Number(text.getAttribute("x")),
               y: Number(text.getAttribute("y")),
               anchor: text.getAttribute("text-anchor"),
+              links: [...text.querySelectorAll("a")].map(a => [
+                a.getAttribute("href"),
+                a.textContent,
+              ]),
             }
           : null;
       }, file.text);
       assert.ok(credit, "the saved SVG has the credit");
-      assert.strictEqual(credit.text, "Data © Example", "as plain text");
+      assert.strictEqual(credit.text, "Data © Example Bad", "as text");
+      assert.deepStrictEqual(
+        credit.links,
+        [["https://d3plus.org", "Example"]],
+        "keeping its https link, and dropping the javascript: one",
+      );
+      assert.ok(!file.text.includes("javascript:"));
+      await page.evaluate(() => {
+        const viz = window.__viz;
+        const toSVGString = viz.toSVGString.bind(viz);
+        window.__svgCalls = 0;
+        viz.toSVGString = () => {
+          window.__svgCalls++;
+          return toSVGString();
+        };
+      });
       assert.strictEqual(credit.anchor, "end");
       assert.ok(Math.abs(credit.x - strip.right) < 1, "right-aligned");
       assert.ok(
@@ -515,6 +537,14 @@ for (const renderer of ["svg", "canvas"])
           if (a > 0 && (r < 200 || g < 200 || b < 200)) ink++;
         }
       assert.ok(ink > 20, `the PNG draws the credit in its strip (${ink})`);
+      const svgCalls = await page.evaluate(() => window.__svgCalls);
+      assert.strictEqual(
+        svgCalls,
+        0,
+        renderer === "canvas"
+          ? "a Canvas chart paints the credit onto a copy of its canvas"
+          : "an SVG chart rasterizes its own svg copy",
+      );
     } finally {
       await close();
     }
