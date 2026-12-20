@@ -92,11 +92,21 @@ function claimInnerBottom(
   claimSides(viz, attributionFeature, running, delta, ["bottom"]);
 }
 
+/**
+    Clears what the previous draw left: its chart nodes and transform, and
+    its plot area, which a Plot's paint sets again (one that draws nothing
+    leaves none).
+*/
+function resetDrawState(viz: Viz): void {
+  viz._chartScene = [];
+  viz._chartTransform = undefined;
+  viz._plotArea = undefined;
+}
+
 export function vizDraw(viz: Viz): VizDrawResult {
   // `viz._featurePanels` is a cross-stage accumulator: seeded here, appended
   // to later by the post-draw features, and read by Viz.toScene.
-  viz._chartScene = [];
-  viz._chartTransform = undefined;
+  resetDrawState(viz);
   // A small-multiples panel draws only the chart body, inside the margins
   // the facet layout set; the chrome was laid out once for every panel.
   if (viz._facetStep === "panel") {
