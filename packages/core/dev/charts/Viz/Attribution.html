@@ -1,0 +1,137 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Attribution · Viz</title>
+    <meta
+      name="description"
+      content="The attribution credit in its own strip under the chart area: Plots, a timeline, a bottom legend, a Treemap, small multiples, a long credit's badge, and a dark theme."
+    />
+    <script src="/umd/d3plus-core.full.js"></script>
+    <script src="/dev.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+
+      section {
+        display: flex;
+        flex-wrap: wrap;
+      }
+
+      .viz {
+        width: 480px;
+        height: 340px;
+        margin: 0 24px 24px 0;
+      }
+
+      .dark {
+        background: #212529;
+      }
+    </style>
+  </head>
+
+  <body>
+    <section>
+      <div class="viz" id="bar"></div>
+      <div class="viz" id="line"></div>
+      <div class="viz" id="legend"></div>
+      <div class="viz" id="treemap"></div>
+      <div class="viz" id="facet"></div>
+      <div class="viz" id="long"></div>
+      <div class="viz" id="styled"></div>
+      <div class="viz dark" id="dark"></div>
+    </section>
+  </body>
+
+  <script>
+    const data = ["Housing", "Food", "Transport"].flatMap((category, i) =>
+      [2021, 2022, 2023, 2024].map((year, j) => ({
+        category,
+        region: j % 2 ? "East" : "West",
+        year,
+        spending: 120 + i * 60 + j * 12,
+      })),
+    );
+    const credit =
+      "Data &copy; <a href='https://d3plus.org' target='_blank'>Example Agency</a>";
+    const long =
+      "Source: U.S. Bureau of Economic Analysis, Personal Consumption Expenditures by Type of Product, Table 2.4.5U, retrieved December 2026";
+    const plot = {data, groupBy: "category", x: "year", y: "spending"};
+
+    new d3plus.BarChart()
+      .config({...plot, legend: false, attribution: credit})
+      .title("BarChart")
+      .select("#bar")
+      .render();
+
+    new d3plus.LinePlot()
+      .config({...plot, legend: false, time: "year", attribution: credit})
+      .title("LinePlot with a timeline")
+      .select("#line")
+      .render();
+
+    new d3plus.BarChart()
+      .config({
+        ...plot,
+        stacked: true,
+        legendPosition: "bottom",
+        attribution: credit,
+      })
+      .title("Bottom legend")
+      .select("#legend")
+      .render();
+
+    new d3plus.Treemap()
+      .config({
+        data,
+        groupBy: "category",
+        sum: "spending",
+        legend: false,
+        attribution: credit,
+      })
+      .title("Treemap")
+      .select("#treemap")
+      .render();
+
+    new d3plus.BarChart()
+      .config({...plot, legend: false, facet: "region", attribution: credit})
+      .title("Small multiples: one strip")
+      .select("#facet")
+      .render();
+
+    new d3plus.BarChart()
+      .config({...plot, legend: false, attribution: long})
+      .title("A long credit collapses to a badge")
+      .select("#long")
+      .render();
+
+    new d3plus.BarChart()
+      .config({
+        ...plot,
+        legend: false,
+        attribution: credit,
+        attributionStyle: {
+          background: "#fff3bf",
+          padding: "2px 6px",
+          "border-radius": "3px",
+        },
+      })
+      .title("attributionStyle adds a background")
+      .select("#styled")
+      .render();
+
+    new d3plus.LinePlot()
+      .config({
+        ...plot,
+        theme: "dark",
+        time: "year",
+        attribution: long,
+      })
+      .title("Dark theme")
+      .select("#dark")
+      .render();
+  </script>
+</html>
