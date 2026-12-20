@@ -463,3 +463,86 @@ it("the menu takes saveControlMenuClassName and the menu style keys", async func
     await close();
   }
 });
+
+for (const renderer of ["svg", "canvas"])
+  it(`a ${renderer} chart's saved SVG and PNG draw the attribution credit in its strip`, async function () {
+    const {page, close} = await chart(
+      [
+        ["attribution", "Data &copy; <a href='https://d3plus.org'>Example</a>"],
+        ["saveControlConfig", {pixelRatio: 1}],
+      ],
+      renderer,
+    );
+    try {
+      const strip = await page.evaluate(() => {
+        const viz = window.__viz;
+        return {
+          top: viz.schema.height - viz._margin.bottom,
+          bottom: viz.schema.height,
+          right: 400 - viz._margin.right,
+        };
+      });
+      await page.evaluate(() => window.d3plus.saveChart(window.__viz, "svg"));
+      const [file] = await downloads(page, 1);
+      const credit = await page.evaluate(markup => {
+        const doc = new DOMParser().parseFromString(markup, "image/svg+xml");
+        const text = doc.querySelector("text.d3plus-attribution-save");
+        return text
+          ? {
+              text: text.textContent,
+              x: Number(text.getAttribute("x")),
+              y: Number(text.getAttribute("y")),
+              anchor: text.getAttribute("text-anchor"),
+            }
+          : null;
+      }, file.text);
+      assert.ok(credit, "the saved SVG has the credit");
+      assert.strictEqual(credit.text, "Data © Example", "as plain text");
+      assert.strictEqual(credit.anchor, "end");
+      assert.ok(Math.abs(credit.x - strip.right) < 1, "right-aligned");
+      assert.ok(
+        credit.y > strip.top && credit.y < strip.bottom,
+        "on a baseline inside the strip",
+      );
+
+      const png = await pngPixels(page);
+      const [width] = png.size;
+      let ink = 0;
+      for (let y = Math.ceil(strip.top); y < strip.bottom; y++)
+        for (let x = Math.floor(strip.right - 120); x < strip.right; x++) {
+          const i = (y * width + x) * 4;
+          const [r, g, b, a] = png.data.slice(i, i + 4);
+          if (a > 0 && (r < 200 || g < 200 || b < 200)) ink++;
+        }
+      assert.ok(ink > 20, `the PNG draws the credit in its strip (${ink})`);
+    } finally {
+      await close();
+    }
+  });
+
+it("a collapsed credit saves as its full text, cut short with an ellipsis when the strip is too narrow", async function () {
+  const long =
+    "Source: U.S. Bureau of Economic Analysis, Personal Consumption Expenditures by Type of Product, Table 2.4.5U, retrieved December 2026";
+  const {page, close} = await chart([["attribution", long]]);
+  try {
+    const badge = await page.evaluate(
+      () =>
+        document.querySelector("#viz .d3plus-attribution-text").style.display,
+    );
+    assert.strictEqual(badge, "none", "the page shows the badge");
+    await page.evaluate(() => window.d3plus.saveChart(window.__viz, "svg"));
+    const [file] = await downloads(page, 1);
+    const text = await page.evaluate(markup => {
+      const doc = new DOMParser().parseFromString(markup, "image/svg+xml");
+      return doc.querySelector("text.d3plus-attribution-save").textContent;
+    }, file.text);
+    assert.ok(text.endsWith("…"), "cut short");
+    assert.ok(
+      long.startsWith(text.slice(0, -1)),
+      "from the start of the credit",
+    );
+    assert.ok(text.length > 40, "filling the strip");
+  } finally {
+    await close();
+  }
+});
