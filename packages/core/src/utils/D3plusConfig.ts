@@ -1346,14 +1346,14 @@ export interface D3plusConfig {
     badgeConfig?: Record<string, unknown>;
   };
   /**
-      Sets text to be shown positioned absolute on top of the visualization in the bottom-right corner. This is most often used in Geomaps to display the copyright of map tiles. The text is rendered as HTML, so any valid HTML string will render as expected (eg. anchor links work).
+      A credit (a data source, or the copyright of map tiles) shown in a strip of its own directly under the chart area, right-aligned to its right edge, so it never covers the chart's marks, labels, or axis ticks. The strip sits above the timeline, a bottom legend or color scale, and the size legend; the chart area shrinks by its height. The text is rendered as HTML, so any valid HTML string will render as expected (eg. anchor links work). A credit wider than half the chart collapses to an "ⓘ" badge, and the strip is one line tall; hovering, focusing, or clicking the badge opens the full credit upward over the chart. Geomap sets it from its tile server, unless it is set by hand. `false` (the default) shows no credit and reserves no space.
   */
   attribution?: string | boolean;
   /**
       Overrides the "ⓘ" icon a long attribution collapses to (see `attribution`), which otherwise renders as an inline SVG. Accepts an HTML string — used as the toggle button's content — or a mount function, `(el: HTMLElement) => void | (() => void)`, called once with the button's reserved icon slot so a live component (a React tree via `createRoot(el).render(...)`, or anything else imperative) can be mounted into it. A returned cleanup function runs right before that slot is discarded, which happens whenever the credit's markup regenerates (its text or theme changes), not just once per chart.
   */
   attributionIcon?: string | ((el: HTMLElement) => void | (() => void));
-  /** CSS key/value pairs used to style the attribution text. */
+  /** CSS key/value pairs used to style the attribution credit. By default it is plain small text in the chart's text color (a theme's `text` color); add a `background` (and `padding`) to box it. */
   attributionStyle?: Record<string, unknown>;
   /**
       An additional CSS class name (or space-separated list of class names) applied to the back button, alongside its fixed `back-control` class. Setting this automatically disables d3plus's built-in inline `backControlStyle` default (as long as you haven't already customized it yourself), so a host page's own button styling — Tailwind, Bootstrap, a design system — applies through the cascade with no other configuration needed.

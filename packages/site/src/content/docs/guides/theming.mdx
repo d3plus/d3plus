@@ -10,8 +10,8 @@ detail is configurable.
 ## Themes
 
 `theme` sets every chrome color at once: the background, the title, axes,
-gridlines, legend, timeline, tooltip, table view, and the overlays drawn over
-the chart (minimap, search count, attribution).
+gridlines, legend, timeline, attribution, tooltip, table view, and the
+overlays drawn over the chart (minimap, search count).
 
 ```jsx
 <BarChart config={{data, groupBy: "region", x: "quarter", y: "revenue", theme: "dark"}} />
@@ -51,7 +51,7 @@ the chart (minimap, search count, attribution).
 | Token | Colors |
 | --- | --- |
 | `background` | Behind the chart (painted for every theme but `"auto"`) |
-| `text` | Title, subtitle, total, legend, and timeline labels |
+| `text` | Title, subtitle, total, legend, timeline labels, and the attribution credit |
 | `textMuted` | The table view's empty state, the crosshair, and axis hover marks |
 | `axis` | Axis lines, ticks, and tick labels |
 | `gridline` | Gridlines |
@@ -65,7 +65,7 @@ the chart (minimap, search count, attribution).
 | `sequential` | The hue magnitudes ramp toward: Waterfall totals, Dumbbell bars, KPI tiles, `colorOrdinal` ramps, and the color scale's `max` unless set |
 | `neutral` | A neutral fill: the color scale's `mid` unless set, the tooltip's background on the light preset, and the timeline's handles |
 | `tooltip` | `{background, text, border, shadow, divider}` |
-| `overlay` | `{background, text, border}` for the minimap, search count, and attribution |
+| `overlay` | `{background, text, border}` for the minimap and search count (`border` also edges an expanded attribution credit) |
 | `table` | `{background, text, header, border, rule}` for the table view |
 | `colorScale` | `{max, mid, min, missing}` for color scales (see [Color scales on a dark theme](#color-scales-on-a-dark-theme)) |
 
