@@ -340,3 +340,24 @@ it("renderToStaticSVG leaves a Network's node measures to its tooltips, worked o
     ["Cluster", "b cluster"],
   ]);
 });
+
+it("renderToStaticSVG reserves no strip for an attribution credit it can't draw", async () => {
+  const chart = attribution =>
+    new Treemap().data(data).groupBy(["parent", "id"]).attribution(attribution);
+  const plain = await renderToStaticSVG(chart(false), {
+    width: 500,
+    height: 350,
+  });
+  const credited = await renderToStaticSVG(chart("Data &copy; Agency"), {
+    width: 500,
+    height: 350,
+  });
+  // Each render numbers its clip paths and keys afresh.
+  const ids = s =>
+    s.replace(/d3plus-clip-\d+/g, "clip").replace(/-[0-9a-f]{8}"/g, '"');
+  assert.strictEqual(
+    ids(credited),
+    ids(plain),
+    "the credit leaves the SVG unchanged",
+  );
+});
