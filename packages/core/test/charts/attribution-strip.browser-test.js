@@ -74,6 +74,14 @@ const measure = (type, config) =>
                   .display !== "none"
               : null,
             texts,
+            // Where each x axis ends: the right end of its axis line.
+            xAxisEnds: [
+              ...svg.querySelectorAll('[data-key$="plot-x-axis"]'),
+            ].map(
+              g =>
+                box(g.querySelector('[data-key="bar"], [data-key$="/bar"]'))
+                  .right,
+            ),
             timeline: extent(
               svg.querySelectorAll(
                 ".d3plus-viz-timeline text, .d3plus-viz-timeline rect",
@@ -116,9 +124,10 @@ for (const type of ["BarChart", "LinePlot"]) {
       out.credit.top >= area.bottom - 0.5,
       "the credit starts below the chart area",
     );
+    assert.strictEqual(out.xAxisEnds.length, 1, "one x axis");
     assert.ok(
-      Math.abs(out.credit.right - area.right) < 1,
-      "the credit is right-aligned to the chart area",
+      Math.abs(out.credit.right - out.xAxisEnds[0]) < 1,
+      `the credit ends where the x axis does (${out.credit.right} vs ${out.xAxisEnds[0]})`,
     );
     assert.ok(out.textShown && !out.badgeShown, "a short credit reads in full");
   });
@@ -188,6 +197,10 @@ it("a Treemap's credit takes a strip under its rectangles", async function () {
     attribution: CREDIT,
   });
   assert.ok(out.margin.bottom > none.margin.bottom, "the strip is claimed");
+  assert.ok(
+    Math.abs(out.credit.right - chartArea(out).right) < 1,
+    "the credit is right-aligned to the chart area",
+  );
   assert.ok(
     out.credit.top >= chartArea(out).bottom - 0.5,
     "the credit is below the rectangles",
@@ -290,6 +303,15 @@ it("small multiples share one strip under the grid", async function () {
             count: node.length,
             panels: viz._facetPanels.length,
             creditTop: r.top,
+            creditRight: r.right,
+            xAxisEnds: [
+              ...svg.querySelectorAll('[data-key$="plot-x-axis"]'),
+            ].map(
+              g =>
+                g
+                  .querySelector('[data-key="bar"], [data-key$="/bar"]')
+                  .getBoundingClientRect().right,
+            ),
             textBottom,
             areaBottom:
               svg.getBoundingClientRect().top +
@@ -305,6 +327,11 @@ it("small multiples share one strip under the grid", async function () {
   assert.ok(
     out.creditTop >= out.areaBottom - 0.5,
     "the credit is under the grid",
+  );
+  assert.strictEqual(out.xAxisEnds.length, 2, "an x axis per panel");
+  assert.ok(
+    Math.abs(out.creditRight - Math.max(...out.xAxisEnds)) < 1,
+    "the credit ends where the rightmost panel's x axis does",
   );
   assert.ok(
     out.creditTop >= out.textBottom - 0.5,

@@ -1,6 +1,7 @@
 /**
     The tile/data credit, an HTML element in a strip of its own directly under
-    the chart area, right-aligned to the chart area's right edge. It sits
+    the chart area, right-aligned to the plot area on a chart with axes, and
+    to the chart area otherwise. It sits
     outside the SVG plane (so its links stay clickable), so rather than encode
     it into the scene graph these features create it imperatively from inside
     `layout()` and emit no panel.
@@ -10,8 +11,8 @@
     the timeline, a bottom legend or colorScale, and the bottom-right corner
     panel): it builds the element, measures the strip, and claims it.
     `attributionPlacementFeature` runs after the draw, once the left and right
-    margins are final: it right-aligns the credit and decides whether it
-    collapses.
+    margins and a Plot's axes are final: it right-aligns the credit (to where
+    the x axis ends on a chart with axes) and decides whether it collapses.
 
     A credit that would take up more than half the chart's width collapses to
     an ⓘ badge that expands upward over the chart on hover, focus, or click
@@ -36,6 +37,7 @@ import type {D3Selection} from "@d3plus/dom";
 import type {FeatureModule} from "./features.js";
 import {chartBounds} from "./chartGeometry.js";
 import {attributionStyleDefault} from "../viz/vizDefaults.js";
+import {chartWidth} from "../viz/letterbox.js";
 import type {VizInstance} from "../viz/vizTypes.js";
 import {themeLight, themed, themeStyle} from "../../utils/theme.js";
 
@@ -231,8 +233,28 @@ export const attributionFeature: FeatureModule = {
 };
 
 /**
-    Right-aligns the credit to the chart area, and collapses it to a badge
-    when it's wider than half the chart.
+    Where the credit's right edge sits, in chart pixels: the right edge of a
+    chart's plot area (where its x axis ends), or of the rightmost panel's
+    in a small-multiples grid, and the chart area's for a chart without
+    axes.
+*/
+export function attributionRight(viz: VizInstance): number {
+  const panels = viz._facetPanels;
+  if (panels?.length) {
+    const rights = panels.flatMap(p =>
+      p.plotArea ? [p.area.x + p.plotArea.x + p.plotArea.width] : [],
+    );
+    if (rights.length) return Math.max(...rights);
+  } else if (viz._plotArea) {
+    const area = viz._plotArea;
+    return viz._margin.left + area.x + area.width;
+  }
+  return chartWidth(viz) - viz._margin.right;
+}
+
+/**
+    Right-aligns the credit (see `attributionRight`), and collapses it to a
+    badge when it's wider than half the chart.
 */
 export const attributionPlacementFeature: FeatureModule = {
   name: "attributionPlacement",
@@ -240,7 +262,7 @@ export const attributionPlacementFeature: FeatureModule = {
     const node = attributionElement(viz);
     if (!node) return {panel: null, margin: {}};
     const {width} = chartBounds(viz);
-    node.style.right = `${viz._margin.right}px`;
+    node.style.right = `${chartWidth(viz) - attributionRight(viz)}px`;
 
     setState(viz, node, "line");
     const {text, toggle} = parts(node);
