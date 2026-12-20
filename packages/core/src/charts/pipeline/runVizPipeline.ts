@@ -19,7 +19,8 @@
       4. `minimapFeature.layout(viz)` — zoomed-chart viewport indicator
       5. `topLeftControlsFeature.layout(viz)` — back/table-view/search panel
       5b. `bottomRightControlsFeature.layout(viz)` — size-legend corner panel
-      6. `attributionFeature.layout(viz)` — bottom-right attribution panel
+      6. `attributionPlacementFeature.layout(viz)` — right-aligns the
+         attribution credit in the strip `vizDraw` claimed for it
       7. `tableViewFeature.layout(viz)` — chart-sized data-table overlay
       8. `viz._drawSceneToTarget()` — paint scene via SvgRenderer/CanvasRenderer
 
@@ -33,7 +34,7 @@
     @param viz A Viz instance (or any subclass: Plot, Treemap, Pack, …).
 */
 
-import {attributionFeature, runLayout} from "../features/features.js";
+import {attributionPlacementFeature, runLayout} from "../features/features.js";
 import {minimapFeature} from "../drawSteps/minimap.js";
 import {zoomFeature} from "../drawSteps/zoomControls.js";
 import {overviewFeature} from "../drawSteps/overview.js";
@@ -84,12 +85,12 @@ function runVizStages(viz: Viz): void {
   drawChart(viz);
   // Post-draw features: zoom + brush event wiring, the minimap, the shared
   // top-left controls panel (back / table-view button / search), the
-  // attribution overlay, and the table-view data-table overlay. All run
+  // attribution credit's placement, and the table-view data-table overlay. All run
   // after `_draw()` (zoom needs the rendered chart body + `_container`/
   // `_zoomGroup`), claim zero margin, and wire DOM the serializable scene
   // graph can't carry. `minimapFeature` runs right after `zoomFeature` — it
   // needs `_zoomBehavior`'s `translateExtent()`/`scaleExtent()` already
-  // configured for this draw — and before `attributionFeature` to preserve
+  // configured for this draw — and before `attributionPlacementFeature` to preserve
   // the prior step order; `topLeftControlsFeature` has no ordering
   // dependency on either. `tableViewFeature` runs LAST so its panel — a
   // chart-sized overlay, present only while table view is active — stacks
@@ -130,7 +131,7 @@ export function runPostDrawFeatures(viz: Viz): void {
     minimapFeature,
     topLeftControlsFeature,
     bottomRightControlsFeature,
-    attributionFeature,
+    attributionPlacementFeature,
     tableViewFeature,
   ]);
   if (post.panels.length)

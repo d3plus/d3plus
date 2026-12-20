@@ -246,16 +246,11 @@ export function fitInset(
   );
 }
 
-/** Rough height of the attribution credit, a single line of small text. */
-const ATTRIBUTION_HEIGHT = 22;
-
 /**
     Boxes of the chrome overlaid on the chart that inset chrome must also
     stay clear of: the zoom buttons (and the minimap that opens beneath
-    them once zoomed), the top-left controls, and the attribution credit in
-    the chart area's bottom-right corner (sized from its rendered node when
-    there is one, otherwise from its text, up to the half of the chart it
-    may span before collapsing to a badge).
+    them once zoomed) and the top-left controls. (The attribution credit
+    has a strip of its own under the chart area.)
 */
 function chromeBoxes(viz: VizInstance): Bounds[] {
   const boxes: Bounds[] = [];
@@ -285,18 +280,6 @@ function chromeBoxes(viz: VizInstance): Bounds[] {
   );
   if (topLeft)
     boxes.push({x: 0, y: 0, width: topLeft.width, height: topLeft.height});
-  if (viz.schema.attribution) {
-    const parent = viz._select?.node?.()?.parentNode as
-      Element | null | undefined;
-    const node = parent?.querySelector?.("div.d3plus-attribution") as
-      HTMLElement | null | undefined;
-    const text = String(viz.schema.attribution).replace(/<[^>]*>/g, "");
-    const w = Math.min(node?.offsetWidth || text.length * 6 + 30, width / 2);
-    const h = node?.offsetHeight || ATTRIBUTION_HEIGHT;
-    const right = chartWidth(viz) - viz._margin.right,
-      bottom = viz.schema.height - viz._margin.bottom;
-    boxes.push({x: right - w, y: bottom - h, width: w, height: h});
-  }
   return boxes;
 }
 

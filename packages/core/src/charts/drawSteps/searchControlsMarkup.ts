@@ -167,9 +167,8 @@ const SEARCH_CLEAR_STYLE_HIDDEN: Record<string, string> = {
 
 /**
     The match-count feedback sits directly below the input, at its same
-    width, styled like the attribution box (`vizDefaults.ts`'s
-    `attributionStyle` default) — a translucent white pill overlaying
-    whatever chart content is beneath it. `pointer-events: none` so it never
+    width: a translucent white pill overlaying whatever chart content is
+    beneath it. `pointer-events: none` so it never
     intercepts a click meant for the chart.
 */
 const SEARCH_COUNT_STYLE_SHOWN: Record<string, string> = {

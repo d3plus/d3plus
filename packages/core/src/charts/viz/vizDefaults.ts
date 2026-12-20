@@ -359,22 +359,17 @@ function initShapeDefaults(viz: Viz): void {
 }
 
 /**
-    Default attribution style: flush to the chart area's bottom-right corner
-    like the credit on a slippy map, in small type on a translucent backing
-    that keeps it legible over busy tiles without boxing it in. A dark theme
-    swaps its colors for the theme's overlay colors while they are still
-    these defaults.
+    Default attribution style: small type in the chart's text color, in the
+    strip it claims under the chart area. A theme swaps the color for its
+    own text color while it is still this default.
     @private
 */
-const attributionLightBg = "rgba(255, 255, 255, 0.7)";
 export const attributionStyleDefault = {
-  "border-radius": "3px 0 0 0",
   display: "flex",
   "align-items": "center",
   gap: "4px",
   font: `400 10px/1.4 ${fontFamilyStringify(fontFamily)}`,
-  background: attributionLightBg,
-  color: colorContrast(attributionLightBg),
+  color: colorDefaults.dark,
 };
 
 /**

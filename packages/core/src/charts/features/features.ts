@@ -724,7 +724,10 @@ export {colorScaleFeature} from "./featuresColorScale.js";
 
 /* ------------------------------ Attribution ------------------------------ */
 
-export {attributionFeature} from "./attributionFeature.js";
+export {
+  attributionFeature,
+  attributionPlacementFeature,
+} from "./attributionFeature.js";
 
 /**
     Converts `drawTotal.ts` to a FeatureModule. Slightly different from title/

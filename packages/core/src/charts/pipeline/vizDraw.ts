@@ -8,12 +8,13 @@
 
     The first pass lays out everything positioned top or bottom (title /
     subtitle / total, timeline, the bottom-right corner panel, a top/bottom
-    legend or colorScale). The second lays out a left/right legend or
+    legend or colorScale, and last the attribution credit's strip, so it
+    sits nearest the chart area). The second lays out a left/right legend or
     colorScale in the vertical band left between those claims, each starting
     below the corner control panel on its side (see `sideControlsDrop`).
 
     The post-layout consumers (axes, chartGeometry, plotPaint, ensureZoomDom,
-    attribution) read the final margin off `viz._margin`. Plot and other Viz
+    the credit's placement) read the final margin off `viz._margin`. Plot and other Viz
     subclasses override `_draw` and reach this through `super._draw()`.
 
     Returns the margin added on each side, the panels, and the sanitized
@@ -21,6 +22,7 @@
 */
 
 import {
+  attributionFeature,
   colorScaleFeature,
   cornerControlsHeight,
   legendFeature,
@@ -71,6 +73,23 @@ function claimSides(
     delta[side] += claim.margin[side];
     running[side] += claim.margin[side];
   }
+}
+
+/**
+    The bottom claims nearest the chart area: a bottom-side corner panel
+    needs the chart body to end above it, so if the bottom claims so far are
+    shorter than it, top the bottom margin up; then the attribution credit's
+    strip goes directly under the chart area.
+*/
+function claimInnerBottom(
+  viz: Viz,
+  running: MarginSides,
+  delta: MarginSides,
+): void {
+  const shortfall = bottomRightControlsShortfall(viz, running.bottom);
+  delta.bottom += shortfall;
+  running.bottom += shortfall;
+  claimSides(viz, attributionFeature, running, delta, ["bottom"]);
 }
 
 export function vizDraw(viz: Viz): VizDrawResult {
@@ -164,11 +183,7 @@ export function vizDraw(viz: Viz): VizDrawResult {
   }
   running.right -= rightColumn;
 
-  // A bottom-side panel: the chart body must end above it, so if the bottom
-  // claims so far are shorter than it, top the bottom margin up.
-  const shortfall = bottomRightControlsShortfall(viz, running.bottom);
-  out.marginDelta.bottom += shortfall;
-  running.bottom += shortfall;
+  claimInnerBottom(viz, running, out.marginDelta);
 
   // Left/right legend + colorScale claims, within the band the top/bottom
   // claims left (each also starts below the corner controls on its side).
