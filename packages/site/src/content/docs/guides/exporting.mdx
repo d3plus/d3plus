@@ -63,6 +63,14 @@ SVG and rasterized from that, so the image stays sharp. That costs more on a
 dense chart, the kind the Canvas backend is for, since every mark becomes an
 SVG element for the moment it takes to save.
 
+An `attribution` credit is HTML on the page, outside the `<svg>` or
+`<canvas>`, so a saved file draws it again as plain text in its strip under
+the chart: right-aligned as on the page, in its color and size, with links
+reduced to their text. A long credit the page collapses to its "ⓘ" badge is
+saved in full, cut short with an ellipsis if the strip is too narrow. A chart
+with a credit draws its PNG or JPG from the SVG copy that holds it (the Canvas
+backend re-renders its scene for that), so the credit is in every format.
+
 The button and its menu are translated with the chart's `locale`. The React,
 Vue, Svelte, Angular, and custom-element wrappers render the same button,
 since it is part of the chart, and `saveControl: false` in their `config`
