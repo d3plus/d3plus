@@ -72,6 +72,12 @@
 .d3p-required {
   color: var(--sl-color-orange-high);
 }
+/* A long type or default (an array of font names, say) has no spaces to
+   wrap at, so its code may break anywhere rather than widen the page. */
+.d3p-type code,
+.d3p-default code {
+  overflow-wrap: anywhere;
+}
 .d3p-default details {
   display: inline;
 }
