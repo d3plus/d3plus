@@ -5,7 +5,9 @@
     Only the drawing is saved: the chart's `<svg>` on the SVG backend, its
     `<canvas>` on the Canvas backend. The controls, the open menu, and
     tooltips live in HTML outside that element, so they never reach the
-    file. An SVG file from a Canvas chart re-renders the retained scene
+    file; the attribution credit does, drawn as text into a copy of the
+    `<svg>` (or of the scene, re-rendered as SVG), or, for a Canvas chart's
+    PNG or JPG, painted onto a copy of its `<canvas>`. An SVG file from a Canvas chart re-renders the retained scene
     through the SVG backend (`viz.toSVGString()`), and a Dashboard is always
     saved from that scene, which holds its charts, as is a chart whose
     legend is drawn in a `legendTarget` element (composed back in).
@@ -16,6 +18,11 @@ import {saveElement} from "@d3plus/export";
 
 import type {SaveControlConfig, SaveFormat} from "../../utils/D3plusConfig.js";
 import {hasTargetLegend} from "../features/legendExport.js";
+import {
+  addSavedCredit,
+  canvasWithCredit,
+  savedCredit,
+} from "./saveAttribution.js";
 import {chartBackground} from "../viz/backgroundInk.js";
 import type Viz from "../viz/Viz.js";
 import type {VizInstance} from "../viz/vizTypes.js";
@@ -148,7 +155,8 @@ function standalone(svg: SVGSVGElement): void {
     A detached copy of the chart's `<svg>` to save as a file, with a rect
     filling `background` behind everything (none when `false`). The SVG
     backend copies its live `<svg>`; the Canvas backend parses the scene
-    re-rendered as SVG markup.
+    re-rendered as SVG markup. The attribution credit, which the page shows
+    outside the drawing, is drawn into the copy (see `saveAttribution.ts`).
 */
 export function svgForSave(
   viz: Viz,
@@ -167,6 +175,7 @@ export function svgForSave(
     if (svg) standalone(svg as SVGSVGElement);
   }
   if (!svg || svg.localName !== "svg") return null;
+  addSavedCredit(svg as SVGSVGElement, viz as unknown as VizInstance);
   if (background) {
     const rect = svg.ownerDocument.createElementNS(SVG_NS, "rect");
     rect.setAttribute("class", "d3plus-save-background");
@@ -216,16 +225,34 @@ function saveFromVector(
     viz,
     typeof backgroundColor === "string" ? backgroundColor : false,
   );
-  const doc = canvas.ownerDocument;
-  if (!svg || !doc.body) return false;
+  if (!svg) return false;
+  return saveOffscreen(canvas, svg, options, renderOptions, done);
+}
+
+/**
+    Saves `node`, a copy made for the file, mounted off-screen (in the
+    document `source` is in) while it renders, since html-to-image measures
+    and styles live nodes. False when there's no document body to mount in.
+*/
+function saveOffscreen(
+  source: HTMLElement | SVGElement,
+  node: HTMLElement | SVGElement,
+  options: {filename: string; type: SaveFormat},
+  renderOptions: Record<string, unknown>,
+  done: (error?: Error) => void,
+): boolean {
+  const doc = source.ownerDocument;
+  if (!doc.body) return false;
   const holder = doc.createElement("div");
   holder.setAttribute("aria-hidden", "true");
   holder.style.cssText = "position:fixed;left:-100000px;top:0;";
-  const copy = doc.importNode(svg, true);
+  // A canvas's pixels don't survive `importNode`, so a node already in the
+  // document mounts as it is.
+  const copy = node.ownerDocument === doc ? node : doc.importNode(node, true);
   holder.appendChild(copy);
   doc.body.appendChild(holder);
   saveElement(
-    copy,
+    copy as HTMLElement | SVGElement,
     {
       ...options,
       callback: error => {
@@ -291,16 +318,25 @@ export function saveChart(viz: Viz, format: SaveFormat): void {
   // A Canvas chart's pixels are fixed at its own density, so a sharper
   // image comes from the scene re-rendered as SVG.
   // A chart drawn partly outside its own surface (a Dashboard) only has all of
-  // itself in that scene.
+  // itself in that scene. The attribution credit, drawn outside the chart's
+  // surface, is drawn into its SVG copy, or into a copy of its canvas.
+  const canvas = viz._renderer === "canvas";
+  const credited = savedCredit(viz as unknown as VizInstance) !== null;
   if (
     (savesFromScene(viz) ||
-      (viz._renderer === "canvas" &&
-        canvasTooCoarse(
-          target as HTMLCanvasElement,
-          savePixelRatio(raster),
-        ))) &&
+      (canvas &&
+        canvasTooCoarse(target as HTMLCanvasElement, savePixelRatio(raster))) ||
+      (credited && !canvas)) &&
     saveFromVector(viz, target, options, raster, done)
   )
     return;
+  const painted =
+    credited && canvas
+      ? canvasWithCredit(
+          target as HTMLCanvasElement,
+          viz as unknown as VizInstance,
+        )
+      : null;
+  if (painted && saveOffscreen(target, painted, options, raster, done)) return;
   saveElement(target, {...options, callback: done}, raster);
 }

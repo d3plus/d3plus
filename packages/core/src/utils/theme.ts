@@ -34,7 +34,7 @@ export interface ThemeTooltipTokens {
   divider: string;
 }
 
-/** The colors of the small panels drawn over the chart: the minimap, the search match count, and the attribution. */
+/** The colors of the small panels drawn over the chart: the minimap and the search match count (and the border of an expanded attribution credit). */
 export interface ThemeOverlayTokens {
   /** Panel fill (usually translucent). */
   background: string;
