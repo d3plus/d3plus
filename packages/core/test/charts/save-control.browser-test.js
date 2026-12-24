@@ -470,7 +470,7 @@ for (const renderer of ["svg", "canvas"])
       [
         [
           "attribution",
-          "Data &copy; <a href='https://d3plus.org'>Example</a> <a href='javascript:alert(1)'>Bad</a>",
+          "Data &copy; <a href='https://d3plus.org'>Example</a> <a href='javascript:alert(1)'>Bad</a> <a href='/about'>About</a>",
         ],
         ["saveControlConfig", {pixelRatio: 1}],
       ],
@@ -500,15 +500,20 @@ for (const renderer of ["svg", "canvas"])
                 a.getAttribute("href"),
                 a.textContent,
               ]),
+              about: new URL("/about", document.baseURI).href,
             }
           : null;
       }, file.text);
       assert.ok(credit, "the saved SVG has the credit");
-      assert.strictEqual(credit.text, "Data © Example Bad", "as text");
+      assert.strictEqual(credit.text, "Data © Example Bad About", "as text");
+      assert.ok(/^https?:\/\//.test(credit.about), "an absolute link");
       assert.deepStrictEqual(
         credit.links,
-        [["https://d3plus.org", "Example"]],
-        "keeping its https link, and dropping the javascript: one",
+        [
+          ["https://d3plus.org", "Example"],
+          [credit.about, "About"],
+        ],
+        "keeping its https link and resolving its relative one, and dropping the javascript: one",
       );
       assert.ok(!file.text.includes("javascript:"));
       await page.evaluate(() => {

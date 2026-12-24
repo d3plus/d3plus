@@ -197,3 +197,46 @@ it("canvasWithCredit is null without a credit", () => {
   assert.strictEqual(canvasWithCredit(canvas, viz), null);
   host.remove();
 });
+
+it("safeHref resolves a relative href against the page's URL, keeping it when that makes an http(s) link", () => {
+  const base = "https://example.org/charts/page.html";
+  assert.strictEqual(safeHref("/about", base), "https://example.org/about");
+  assert.strictEqual(
+    safeHref("about.html", base),
+    "https://example.org/charts/about.html",
+  );
+  assert.strictEqual(safeHref("//cdn.org/x", base), "https://cdn.org/x");
+  assert.strictEqual(
+    safeHref("javascript:alert(1)", base),
+    undefined,
+    "a scheme of its own isn't resolved",
+  );
+  assert.strictEqual(safeHref("/about", "file:///tmp/page.html"), undefined);
+  assert.strictEqual(safeHref("/about", "about:blank"), undefined);
+  assert.strictEqual(safeHref("/about"), undefined, "no page URL");
+});
+
+it("creditSegments keeps a relative link as an absolute https link on an http(s) page, and as text elsewhere", () => {
+  const html = "Data from <a href='/about'>Us</a>";
+  assert.deepStrictEqual(creditSegments(html, "https://example.org/x/"), [
+    {text: "Data from "},
+    {text: "Us", href: "https://example.org/about"},
+  ]);
+  assert.deepStrictEqual(creditSegments(html, "about:blank"), [
+    {text: "Data from Us"},
+  ]);
+  assert.deepStrictEqual(creditSegments(html, "file:///tmp/page.html"), [
+    {text: "Data from Us"},
+  ]);
+});
+
+it("a saved SVG on a page that isn't http(s) keeps a relative link as plain text", () => {
+  const {viz, host} = credited("Data from <a href='/about'>Us</a>");
+  assert.strictEqual(document.baseURI, "about:blank");
+  const text = svgForSave(viz, false).querySelector(
+    "text.d3plus-attribution-save",
+  );
+  assert.strictEqual(text.textContent, "Data from Us");
+  assert.strictEqual(text.querySelector("a"), null);
+  host.remove();
+});

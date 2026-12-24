@@ -66,8 +66,9 @@ SVG element for the moment it takes to save.
 An `attribution` credit is HTML on the page, outside the `<svg>` or
 `<canvas>`, so a saved file draws it again as text in its strip under the
 chart: right-aligned as on the page, in its color and size. An SVG file keeps
-the credit's `http`, `https`, and `mailto` links; other links, and the whole
-credit in a PNG or JPG, become plain text. A long credit the page collapses to
+the credit's `http`, `https`, and `mailto` links (a relative link, resolved
+against the page's URL, when that makes it `http` or `https`); other links,
+and the whole credit in a PNG or JPG, become plain text. A long credit the page collapses to
 its "ⓘ" badge is saved in full, cut short with an ellipsis where it would run
 past the plot area's left edge (the chart area's, on a chart without axes). A
 Canvas chart paints the credit onto a copy of its `<canvas>` for a PNG or JPG.

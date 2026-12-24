@@ -45,10 +45,28 @@ export interface SavedCredit {
 /** The schemes a saved link may use. */
 const SAFE_HREF = /^(https?:|mailto:)/i;
 
-/** `href` when it is an http(s) or mailto link, else undefined. */
-export function safeHref(href: string | null | undefined): string | undefined {
+/** An href that names its own scheme. */
+const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+/**
+    `href` when it is an http(s) or mailto link, else undefined. A relative
+    href (`/about`, `//host/x`) is resolved against `base`, the page's URL,
+    and kept when that makes it an http(s) link.
+*/
+export function safeHref(
+  href: string | null | undefined,
+  base?: string,
+): string | undefined {
   const value = href?.trim();
-  return value && SAFE_HREF.test(value) ? value : undefined;
+  if (!value) return undefined;
+  if (HAS_SCHEME.test(value)) return SAFE_HREF.test(value) ? value : undefined;
+  if (!base) return undefined;
+  try {
+    const url = new URL(value, base);
+    return /^https?:$/.test(url.protocol) ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Elements whose content is never credit text. */
@@ -56,10 +74,14 @@ const SKIPPED = new Set(["script", "style", "template", "noscript"]);
 
 /**
     An HTML credit as runs of text, each with the safe link it sat on (see
-    `safeHref`): tags dropped, entities decoded, whitespace collapsed, and
-    neighboring runs on the same link merged.
+    `safeHref`, which resolves a relative link against `base`, the page's
+    URL by default): tags dropped, entities decoded, whitespace collapsed,
+    and neighboring runs on the same link merged.
 */
-export function creditSegments(html: string): CreditSegment[] {
+export function creditSegments(
+  html: string,
+  base: string | undefined = globalThis.document?.baseURI,
+): CreditSegment[] {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const raw: CreditSegment[] = [];
   const walk = (node: Node, href: string | undefined): void => {
@@ -72,7 +94,9 @@ export function creditSegments(html: string): CreditSegment[] {
         else
           walk(
             el,
-            el.localName === "a" ? safeHref(el.getAttribute("href")) : href,
+            el.localName === "a"
+              ? safeHref(el.getAttribute("href"), base)
+              : href,
           );
       }
     });
@@ -184,7 +208,7 @@ export function savedCredit(viz: VizInstance): SavedCredit | null {
   const fontWeight = computed.fontWeight || "400";
   const right = attributionRight(viz);
   const segments = fitSegments(
-    creditSegments(String(viz.schema.attribution)),
+    creditSegments(String(viz.schema.attribution), node.ownerDocument.baseURI),
     right - attributionLeft(viz),
     {
       "font-size": fontSize,
