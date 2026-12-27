@@ -98,7 +98,7 @@ export default function formatAbbreviate(
   else val = d3plusFormatLocale.format(".3g")(n as number);
 
   // d3's minus sign (\u2212) as a hyphen-minus (-)
-  const sign = negative && val.charAt(0) !== "\u2212" ? "-" : "";
+  const sign = !precision && negative && val.charAt(0) !== "\u2212" ? "-" : "";
   const text = `${sign}${val.replace(/\u2212/g, "-")}`;
   if (precision) return text;
   const point = decimal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
