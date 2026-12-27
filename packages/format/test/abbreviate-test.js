@@ -113,6 +113,13 @@ it("abbreviate: an explicit precision keeps its trailing zeros", () => {
   }
 });
 
+it("abbreviate: an explicit format controls the sign and padding", () => {
+  assert.strictEqual(abbreviate(-1234.5, "en-US", "(,.2f"), "(1,234.50)");
+  assert.strictEqual(abbreviate(-1234.5, "es-ES", "(,.2f"), "(1.234,50)");
+  assert.strictEqual(abbreviate(-12, "en-US", "6d"), "   -12");
+  assert.strictEqual(abbreviate(-0.001, "en-US", ".2f"), "0.00");
+});
+
 it("abbreviate: every locale", () => {
   for (const [name, locale] of Object.entries(formatLocale)) {
     const point = locale.delimiters.decimal;
