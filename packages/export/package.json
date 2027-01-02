@@ -41,6 +41,6 @@
     "test:coverage": "vitest run --config ../../vitest.config.ts --project export --coverage --coverage.exclude='packages/!(export)/**' --coverage.exclude='test/**' --coverage.reportsDirectory=packages/export/coverage"
   },
   "dependencies": {
-    "html-to-image": "^1.11.11"
+    "html-to-image": "^2.3.84"
   }
 }
